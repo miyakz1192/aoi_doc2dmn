@@ -83,6 +83,8 @@ from .fact_extractor import (
     OllamaJsonLlm,
     normalize_value,
 )
+from src.common import mem_guard
+
 from .fact_gold import DEV_GOLD_FILE
 from .fact_gold import load_items as load_fact_gold_items
 from .fact_ledger import NO_MATCH, FactEntry, FactLedger
@@ -1172,7 +1174,12 @@ def run(
     # P37 改訂: 寄せ先を「同じ行為の決定表が使う fact」に限るので、層3だけでなく
     # 層1・層2の配線も読む
     ledger = FactLedger.from_registry(registry)
-    llm = OracleFactLlm(items) if use_oracle else OllamaJsonLlm()
+    if use_oracle:
+        llm = OracleFactLlm(items)
+    else:
+        # 流す前に空きメモリを確かめる(足りなければここで止まる)
+        mem_guard.check(verbose=verbose)
+        llm = OllamaJsonLlm()
     extractor = FactExtractor(llm)
 
     started = time.monotonic()
@@ -1274,6 +1281,9 @@ def run(
         "ledger_log": ledger_log,
         "ledger_after": ledger.to_json(),
     }
+    if not use_oracle:
+        # 次の作業のためにモデルを降ろす(匿名メモリを返させる)
+        mem_guard.release()
     if verbose:
         print_summary(out)
     return out

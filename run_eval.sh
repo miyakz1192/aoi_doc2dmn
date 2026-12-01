@@ -11,6 +11,7 @@
 #   - Ollamaが起動していて、qwen2.5:14b-instructがロード済みであること
 #     (未起動なら 'ollama serve'、モデル未取得なら 'ollama pull qwen2.5:14b-instruct')
 #   - Python 3 (venvモジュール込み)。.venv/が無ければ自動作成しrequirements.txtを導入する。
+#   - 空きメモリがモデルの約1.3倍＋2 GiB あること(足りなければ起動時に止まる)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -46,6 +47,15 @@ if ! echo "$TAGS_JSON" | grep -q "\"${MODEL}\""; then
   exit 1
 fi
 echo "OK: Ollama稼働中、モデル ${MODEL} 利用可能"
+
+# 空きメモリの事前チェック(2026-11-30 の VM ダウンを受けて追加)。
+# Ollama は重みを匿名メモリに丸写しするので、モデルの約2倍の RAM を使う。
+# 足りないまま流すとゲストごと落ちるため、流す前に止める。
+if ! "$PYTHON" -m src.common.mem_guard "$MODEL"; then
+  echo "  対処: 'ollama ps' で載っているモデルを 'ollama stop <名前>' で降ろす。" >&2
+  echo "        それでも足りなければ、このモデルはこの VM では流せない。" >&2
+  exit 1
+fi
 echo
 
 if [ "${1:-}" = "check" ]; then

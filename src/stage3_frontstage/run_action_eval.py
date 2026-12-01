@@ -88,6 +88,8 @@ from .action_normalizer import (
     OllamaJsonLlm,
     core_verbs_match,
 )
+from src.common import mem_guard
+
 from .modality import check_surface
 
 GOLD_PATH = "testdata/action_gold/action_gold_v3.json"
@@ -808,7 +810,12 @@ def run(
     check_holdout_is_approved(gold)
     items = gold["items"][:limit] if limit else gold["items"]
     ledger = load_ledger(gold, registry_path)
-    llm = OracleJsonLlm(gold["items"]) if use_oracle else OllamaJsonLlm()
+    if use_oracle:
+        llm = OracleJsonLlm(gold["items"])
+    else:
+        # 流す前に空きメモリを確かめる(足りなければここで止まる)
+        mem_guard.check(verbose=verbose)
+        llm = OllamaJsonLlm()
     normalizer = ActionNormalizer(llm)
 
     started = time.monotonic()
@@ -1078,6 +1085,9 @@ def run(
         "ledger_log": ledger_log,
         "ledger_after": ledger.to_json(),
     }
+    if not use_oracle:
+        # 次の作業のためにモデルを降ろす(匿名メモリを返させる)
+        mem_guard.release()
     if verbose:
         print_summary(out)
     return out
