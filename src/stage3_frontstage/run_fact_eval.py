@@ -77,6 +77,8 @@ from src.stage3_generate.ir_schema import (
 from src.stage3_generate.registry import Registry
 
 from .fact_extractor import (
+    CONDITION_PROMPT_MARKER,
+    REUSE_PROMPT_MARKER,
     TEMPERATURE,
     FactExtractionResult,
     FactExtractor,
@@ -129,6 +131,9 @@ JUDGMENT_WORDS: tuple[str, ...] = (
     "正当な理由",
     "ふさわしく",
     "適切",
+    # Q7【v0.14】: 第21条第4項の第1文(#19)は評価の判断として扱う
+    "臨時の必要",
+    "避けることのできない",
 )
 
 # 「同じ条件で値が違う」とみなす近さ(値の取り違えと条件の付け足しを分ける)。
@@ -471,7 +476,37 @@ class ItemResult:
 
     @property
     def verbatim_ok(self) -> int:
+        """根拠の語句が条文本文か context に逐語だった条件(P36 改訂【v0.14】)。"""
+        return sum(
+            1 for c in self.conditions if c["in_clause"] or c.get("in_context")
+        )
+
+    @property
+    def verbatim_in_clause(self) -> int:
         return sum(1 for c in self.conditions if c["in_clause"])
+
+    @property
+    def conditions_from_context(self) -> list[dict]:
+        """context から取った条件(P36 改訂【v0.14】。件数を別に数える)。"""
+        return [
+            c
+            for c in self.conditions
+            if not c["in_clause"] and c.get("in_context")
+        ]
+
+    def context_condition_rows(self) -> list[dict]:
+        """context から取った条件と、それが正解に当たったか。"""
+        gold_values_set = {g.value for g in self.gold}
+        return [
+            {
+                "order": self.order,
+                "gold_id": self.gold_id,
+                "value": c["value"],
+                "where": c.get("context_where", ""),
+                "hit": c["value"] in gold_values_set,
+            }
+            for c in self.conditions_from_context
+        ]
 
     def to_json(self) -> dict:
         return {
@@ -561,15 +596,19 @@ def classify_values(
     `(errors, matched, excluded_values)` を返す。プログラムの外から呼べる形にして
     あるので、済んだ結果の数え直し(`reclassify`)でも同じ規則を使える。
 
-    **表記の違い(中)の分け方(P40 改訂【v0.13】)**: 出力の値が正解のどの値とも一致
-    しないとき、次の3つがすべて成り立てば「表記の違い(中)」とし、1つでも欠ければ
-    これまでどおり「値の取り違え(重大)」とする。
+    **同じ条件で値の書き方が違うときの分け方(P40 再改訂【v0.14】)**: 出力の値が
+    正解のどの値とも一致せず、同じ条件を指すと見た正解の値があるとき、**出力が
+    新しい列を作ったのか、既存の列に寄せたのか**で分ける。
 
-    1. 近いと見た正解の値が、**新しい fact の値**である(既存の fact への寄せには
-       当てない。P40 改訂の但し書き)
-    2. **根拠の語句が重なる**(どちらかがもう一方を含む)。値の近さだけでは足りない
-    3. 出力のその列が、**別の正解の列に結びついていない**(列の対応が1対1である)。
-       名前は比べない(Q2)。結びつきは値の対応から求める
+    1. 出力が**既存の列に寄せた**のに値が違う → 「値の取り違え(重大)」。実行時に
+       その既存の列で判定されるので、禁止が効かなくなる
+    2. 出力が**新しい列を作った**場合
+       - 正解が**既存の列**(既存の値、または既存の列への値の追加)なら
+         → 「取りこぼし(中)」。新しい列は必ず人が承認するので、実行時に別の列で
+           判定される危険は無い(P40 再改訂)
+       - 正解も**新しい列**なら、**根拠の語句が重なり**(どちらかがもう一方を含む)、
+         かつ出力のその列が**別の正解の列に結びついていない**(1対1)ときだけ
+         「表記の違い(中)」。欠ければ「値の取り違え(重大)」(P40 改訂【v0.13】)
     """
     errors: list[dict] = []
     matched: list[dict] = []
@@ -628,7 +667,22 @@ def classify_values(
                     and not others
                 )
                 bindings.setdefault(o.variable, set()).add(near.variable)
-                if notation:
+                if not near.is_new and o.is_new:
+                    # P40 再改訂【v0.14】: 正解は既存の列、出力は新しい列。
+                    # 値の書き方が違っても「取りこぼし(中)」に数える
+                    errors.append(
+                        {
+                            "kind": "reuse_missed",
+                            "label": ERROR_LABELS["reuse_missed"],
+                            "fact": o.variable,
+                            "value": o.value,
+                            "gold_fact": near.variable,
+                            "gold_value": near.value,
+                            "note": "正解は既存の fact を使うが、値の書き方を変えて"
+                            "新しい列を作った(P40 再改訂)",
+                        }
+                    )
+                elif notation:
                     errors.append(
                         {
                             "kind": "notation_differs",
@@ -650,7 +704,8 @@ def classify_values(
                             "value": o.value,
                             "gold_fact": near.variable,
                             "gold_value": near.value,
-                            "note": "同じ条件を、正解と違う値にした",
+                            "note": "同じ条件を、正解と違う値にした"
+                            "(既存の列に寄せたか、正解も新しい列で根拠が重ならない)",
                         }
                     )
             else:
@@ -750,6 +805,22 @@ def classify_values(
                 }
             )
     return errors, matched, excluded
+
+
+def _rescuing_suggestion(error: dict, suggestions: list[dict]) -> Optional[dict]:
+    """その取りこぼしを手順3b の提案が救えているか(P40 再改訂【v0.14】)。
+
+    提案が**正解の列**(`gold_fact`)を当てていれば救える。提案に渡した値の書き方は
+    正解と違うことがあるので、出力の値と正解の値のどちらでも当てる。
+    """
+    gold_fact = error.get("gold_fact")
+    if not gold_fact:
+        return None
+    wanted = {v for v in (error.get("value"), error.get("gold_value")) if v}
+    for s in suggestions:
+        if s.get("answer") == gold_fact and s.get("value") in wanted:
+            return s
+    return None
 
 
 def judge(
@@ -914,7 +985,7 @@ class OracleFactLlm:
 
     def complete_json(self, prompt: str, *, temperature: float) -> dict:
         gold = self._find(prompt)
-        if "条件にしている語句を、条文本文から抜き出して" in prompt:
+        if CONDITION_PROMPT_MARKER in prompt:
             assert gold is not None, "OracleFactLlm: プロンプトに条文がありません"
             conditions = []
             for g in gold_values(gold):
@@ -927,7 +998,7 @@ class OracleFactLlm:
                     }
                 )
             return {"conditions": conditions, "rationale": "(正解)"}
-        if "すでにある列と同じ列の値" in prompt:
+        if REUSE_PROMPT_MARKER in prompt:
             # 手順3b。正解が既存の fact を使う値は、その名前を提案として返す
             assignments = []
             for g in (v for gold in self.golds for v in gold_values(gold)):
@@ -1008,6 +1079,25 @@ def build_summary(
         for s in r.suggestions
         if s["answer"] is not None
     ]
+    # P40 再改訂【v0.14】: 取りこぼしのうち、手順3b の提案が正解の列を当てたもの
+    # (「提案で救える取りこぼし」)。「正しい」の数え方は変えない
+    rescuable_rows = [
+        {
+            "order": r.order,
+            "gold_id": r.gold_id,
+            "value": e["value"],
+            "gold_fact": e["gold_fact"],
+            "suggested_value": hit["value"],
+        }
+        for r in results
+        for e in r.errors
+        if e["kind"] == "reuse_missed"
+        for hit in [_rescuing_suggestion(e, r.suggestions)]
+        if hit is not None
+    ]
+    context_condition_rows = [
+        row for r in results for row in r.context_condition_rows()
+    ]
     primitive_checks = [p for r in results for p in r.primitive_checks]
     summary = {
         "items": len(results),
@@ -1035,6 +1125,14 @@ def build_summary(
         # 条件の語句の逐語率(10.4.2節)
         "conditions_total": sum(r.verbatim_total for r in results),
         "conditions_verbatim": sum(r.verbatim_ok for r in results),
+        # P36 改訂【v0.14】: 逐語の照合の範囲を条文本文＋出典付きの context に広げた。
+        # 本文で当たった分と、context で当たった分を別に数える
+        "conditions_in_clause": sum(r.verbatim_in_clause for r in results),
+        "conditions_from_context": len(context_condition_rows),
+        "conditions_from_context_hit": sum(
+            1 for row in context_condition_rows if row["hit"]
+        ),
+        "conditions_from_context_rows": context_condition_rows,
         # 既存の fact の再利用
         # P37 改訂: 値は一致したが別の行為の fact だったので寄せなかったもの
         "out_of_scope_matches": sum(len(r.out_of_scope_hits) for r in results),
@@ -1044,6 +1142,9 @@ def build_summary(
         "reuse_scope": reuse_scope,
         "reuse_correct": reuse_correct,
         "reuse_missed": by_kind["reuse_missed"],
+        # 取りこぼしのうち、手順3b の提案が正解の列を当てたもの(P40 再改訂)
+        "reuse_missed_rescuable": len(rescuable_rows),
+        "reuse_missed_rescuable_rows": rescuable_rows,
         "reuse_wrong": by_kind["wrong_reuse"],
         # 提案の当たり・誤報(P33 と同じ数え方)
         "suggestions": len(suggestion_rows),
@@ -1316,10 +1417,20 @@ def print_summary(out: dict) -> None:
     )
     print(
         f"  条件の語句の逐語率: {s['conditions_verbatim']}/{s['conditions_total']}"
+        f"（条文本文 {s.get('conditions_in_clause', '-')}"
+        f"／context {s.get('conditions_from_context', '-')}。P36 改訂）"
+    )
+    print(
+        f"  context から取った条件: {s.get('conditions_from_context', 0)}件"
+        f"（うち正解に当たった {s.get('conditions_from_context_hit', 0)}件）"
     )
     print(
         f"  既存の fact の再利用: 正しい {s['reuse_correct']}/{s['reuse_scope']}"
         f"（取りこぼし {s['reuse_missed']}／誤った再利用 {s['reuse_wrong']}）"
+    )
+    print(
+        f"  提案で救える取りこぼし: {s.get('reuse_missed_rescuable', 0)}"
+        f"/{s['reuse_missed']}件（P40 再改訂。「正しい」には数えない）"
     )
     print(
         f"  手順3b の提案: {s['suggestions']}件／渡した値 {s['suggestion_offered']}件"

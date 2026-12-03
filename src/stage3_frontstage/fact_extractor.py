@@ -8,7 +8,7 @@ Action 正規化が済んだ条文から、決定表の**列(fact)とその値**
 | 手順 | 誰が | 中身 | 実装 |
 | --- | --- | --- | --- |
 | 1 | LLM | 条件の語句を逐語で抜き出し、4種類(P35)のどれかを付ける。行為の対象は必ず含める | `_extract_conditions` |
-| 2 | プログラム | 語句が条文にあるかを確かめる(括弧は P24)。値を正規化する(FU1) | `check_condition` |
+| 2 | プログラム | 語句が条文本文か出典付きの context にあるかを確かめる(括弧は P24。P36 改訂)。値を正規化する(FU1) | `check_condition` |
 | 3a | プログラム | 正規化した値が、**同じ行為の決定表が使う** passthrough の fact の値と完全一致するか(P37 改訂) | `FactLedger.match_value` |
 | 3b | LLM | 一致が無い値について、どの fact と同じ列かを提案させる。**寄せない**(P37) | `_suggest_reuse` |
 | 4 | LLM | 新規候補(variable・possible_values・other_value_note・primitive)の案(P38) | `_propose_facts` |
@@ -139,9 +139,32 @@ def normalize_value(text: str) -> tuple[str, list[str]]:
 
 
 def quote_in_clause(quote: str, clause_text: str) -> bool:
-    """根拠の語句が条文に逐語であるか(手順2。括弧の扱いは P24)。"""
+    """根拠の語句が条文本文に逐語であるか(手順2。括弧の扱いは P24)。"""
     cleaned = strip_parentheses(quote.strip().strip(_STRIP_CHARS).strip()).strip()
     return bool(cleaned) and cleaned in strip_parentheses(clause_text)
+
+
+def quote_in_context(
+    quote: str, context: Optional[list[dict]]
+) -> Optional[dict]:
+    """根拠の語句が**出典付きの context** に逐語であるか(P36 改訂【v0.14】)。
+
+    当たった context のエントリを返す(Trace に出典を残すため)。当たらなければ None。
+    出典(`where` または `locator`)が無いエントリは見ない。表の行の見出しや節の
+    親文にしか書かれていない条件(領域・保存先・時期)を落とすと、その場面でだけの
+    禁止が全体に広がるので、照合の範囲に入れる。context は出典付きで条文に
+    結び付いた情報である(IR v2 1.4節)。
+    """
+    cleaned = strip_parentheses(quote.strip().strip(_STRIP_CHARS).strip()).strip()
+    if not cleaned or not context:
+        return None
+    for entry in context:
+        if not (entry.get("where") or entry.get("locator")):
+            continue
+        text = entry.get("text") or entry.get("value") or entry.get("item", "")
+        if cleaned and cleaned in strip_parentheses(str(text)):
+            return entry
+    return None
 
 
 @dataclass
@@ -154,11 +177,26 @@ class ConditionValue:
     in_clause: bool
     normalization: list[str] = field(default_factory=list)
     raw_value: str = ""
+    # P36 改訂【v0.14】: 出典付きの context に逐語で当たったか、とその出典
+    in_context: bool = False
+    context_where: str = ""
 
     @property
     def ok(self) -> bool:
-        """ゲート `fact_value_unverified` を立てない条件(根拠が逐語であること)。"""
-        return self.in_clause and bool(self.value)
+        """ゲート `fact_value_unverified` を立てない条件(根拠が逐語であること)。
+
+        P36 改訂【v0.14】で、照合の範囲を「条文本文＋出典付きの context」に広げた。
+        """
+        return (self.in_clause or self.in_context) and bool(self.value)
+
+    @property
+    def source(self) -> str:
+        """どこから取った条件か(条文本文／context／どちらにも無い)。"""
+        if self.in_clause:
+            return "clause"
+        if self.in_context:
+            return "context"
+        return "none"
 
     def to_json(self) -> dict:
         return {
@@ -167,21 +205,38 @@ class ConditionValue:
             "raw_value": self.raw_value,
             "kind": self.kind,
             "in_clause": self.in_clause,
+            "in_context": self.in_context,
+            "context_where": self.context_where,
+            "source": self.source,
             "normalization": list(self.normalization),
         }
 
 
-def check_condition(quote: str, value: str, kind: str, clause_text: str) -> ConditionValue:
-    """手順2: 根拠の語句を条文と照合し、値を正規化する。"""
+def check_condition(
+    quote: str,
+    value: str,
+    kind: str,
+    clause_text: str,
+    context: Optional[list[dict]] = None,
+) -> ConditionValue:
+    """手順2: 根拠の語句を条文本文と context に照合し、値を正規化する。
+
+    条文本文を先に見る。本文に無ければ、出典付きの context を見る
+    (P36 改訂【v0.14】)。どちらで当たったかを Trace に残す。
+    """
     raw = value.strip().strip(_STRIP_CHARS).strip()
     normalized, applied = normalize_value(raw or quote)
+    in_clause = quote_in_clause(quote, clause_text)
+    hit = None if in_clause else quote_in_context(quote, context)
     return ConditionValue(
         quote=quote.strip().strip(_STRIP_CHARS).strip(),
         value=normalized,
         kind=kind if kind in CONDITION_KINDS else "状況",
-        in_clause=quote_in_clause(quote, clause_text),
+        in_clause=in_clause,
         normalization=applied,
         raw_value=raw,
+        in_context=hit is not None,
+        context_where=str((hit or {}).get("where") or (hit or {}).get("locator") or ""),
     )
 
 
@@ -360,10 +415,19 @@ def _context_block(context: Optional[list[dict]]) -> str:
         where = entry.get("where") or entry.get("source", "不明")
         lines.append(f"- {text}（出典: {where}）")
     return (
-        "\n出典付きの補足情報(条文の外から出典付きで付けた情報。条件の語句はここからで"
-        "はなく、条文本文から抜き出すこと):\n" + "\n".join(lines) + "\n"
+        "\n出典付きの補足情報(条文の外から出典付きで付けた情報。表の行の見出しや、節や"
+        "箇条書きの親文にしか書かれていない条件は、ここから抜き出してよい。P36 改訂):\n"
+        + "\n".join(lines)
+        + "\n"
     )
 
+
+#: オラクル(偽の LLM)と単体テストが手順を見分けるための印。**プロンプトを直すときは、
+#: この印を本文に必ず残すこと。**残らないとオラクルが手順を見分けられず、評価が
+#: 黙って壊れる(第55回に一度壊した)。読み込み時に下の assert で確かめる。
+CONDITION_PROMPT_MARKER = "条件**を取り出す"
+REUSE_PROMPT_MARKER = "すでにある列と同じ列の値"
+PROPOSAL_PROMPT_MARKER = "新しい列**の案を出して"
 
 CONDITION_PROMPT = """あなたは就業規則・情報セキュリティ規程などの業務規程の条文を読み、
 その条文が「どんな場合に」その規範が当てはまるのかを決めている**条件**を取り出す
@@ -374,45 +438,80 @@ CONDITION_PROMPT = """あなたは就業規則・情報セキュリティ規程�
 {context_block}
 この条文が規制している行為: 「{action_name}」（条文中の語句: 「{action_surface}」）
 
-この条文が条件にしている語句を、条文本文から抜き出してください。次の規則を守って
-ください。
+次の手順A→B→C→D の順で考えて、条件を出してください。**順番を入れ替えないこと。**
 
-1. 条件は次の4種類のどれかに分ける
-   - 対象: 何を・何に(行為の相手や対象物)
-   - 主体の属性: 誰が(役割・立場・区分)
-   - 状況: どこで・いつ・どの権限で・何の目的で
-   - 状態: 許可の有無・同意の有無・確認できたかどうか
-2. **行為の対象(何を・何に)が条文にあれば、必ず挙げること**
-3. 条件1つごとに、次の2つを出す
-   - `quote`: その条件の根拠になる語句を、条文本文から**一言一句そのまま**抜き出す
-   - `value`: その条件の値を、区分の名前の形にしたもの。言い換え・要約はしないが、
-     次の直しはしてよい
-     - 体言にする(例:「システム開発を担当する者」→「システム開発担当」、
-       「許可なく」→「許可なし」)
-     - 並列で共有された語を展開する(例:「国内若しくは海外出張」→「国内出張」と
-       「海外出張」の2件に分ける)
-     - 指示語や主体の限定を外す(例:「その複製物」→「複製物」)
-4. **条文に書かれていない条件を足さないこと。**条文が片方の状態しか書いていなければ、
-   その片方だけを出す(反対側の状態は、こちらのプログラムが別に扱います)
-5. 「〜を行う」「〜をする」の形は、**手前の体言が行為**です。行為は条件ではないので
-   条件に入れない(例:「操作を行う」の「操作」は行為。「特権/管理者権限で」は条件)
-6. 規範の語尾(してはならない・しないこと・禁止する)は条件ではないので入れない
-7. 同じ列に入る値が2つ以上あるときは、`value` を分けて別の条件として並べる
-   (例:「会社の施設、物品等」→「会社の施設」と「物品等」)
-8. **並べて書かれた語は、1つずつ別の条件にする。**条文が「A及びB」「A又はB」
-   「A、B」「AもしくはB」のように2つ以上を並べているときは、並んでいる項を
-   **すべて**別の条件として出す。代表の1つだけを出したり、1つにまとめたりしない
-   (例:「出張旅費及び宿泊費」→「出張旅費」と「宿泊費」の2件)。
-   - 後ろの語が共有されているときは、各項に補って展開する
-     (例:「書面又は電子データの提出」→「書面の提出」と「電子データの提出」の2件)
-   - 条文がその並びに括弧で言い換えの名前を付けているとき(「(以下「〇〇」という。)」)
-     は、**言い換えの名前ではなく、並んでいた元の語をそれぞれ**出す
-9. **行為のきっかけは条件にしない。**「〜に対し」「〜を受けて」「〜の求めにより」
-   「〜の際に」のように、行為が起きた発端や経緯を述べている語句は、規範が当てはまる
-   場面を狭めていないので条件に入れない(例:「取引先からの依頼に対し見積書を提出する」
-   の「取引先からの依頼」は、きっかけなので条件ではない)。狭めているかどうかは
-   **その語句が無くてもこの規範が当てはまるか**で見る。当てはまるなら条件ではない。
-   ただし、行為の相手や対象**そのものの属性**(誰に・何に・どの区分の)は条件である
+## 手順A: 候補をすべて出す（落とさないことが一番だいじ）
+
+条文本文の中の**名詞句**で、次のどれかを表しているものを、**ひとつ残らず**候補に
+出してください。**迷ったら出す。**外すかどうかは手順B で決めます。
+
+- 行為の**対象**（何を・何に）
+- **場所**（どこで・どの区域で）
+- **時期**（いつ・どの期間・どの時点で）
+- **相手**（誰に・誰から・どの区分の相手に）
+- **状態・属性**（誰が・どの立場で・どの権限で・何の目的で・許可や同意があるか・
+  確認できたか）
+
+出典付きの補足情報がある場合は、そこに**出典付きで書かれた語句も候補にしてよい**
+（表の行の見出し、節や箇条書きの親文に書かれた、領域・置き場所・時期など）。
+ただし、その語句が条件ではなく**項目の名前**であるとき（「制限事項」「留意点」
+「適用範囲」など、その欄が何の欄かを示す語）は候補にしないでください。
+
+## 手順B: 候補から外す
+
+手順A で出した候補のうち、次に当たるものだけを外してください。
+**これ以外の理由で候補を外さないこと。**
+
+1. **行為そのもの**: 「〜を行う」「〜をする」の形は、手前の体言が行為です
+   （例:「申請を行う」の「申請」は行為なので外す）
+2. **様相の語**: 「速やかに」「努めること」「原則として」のように、やり方や程度を
+   述べている語
+3. **評価の判断が要る語**: 「社会通念上相当な範囲」のように、人が判断するしかない語
+4. **規範の語尾**: 「してはならない」「しないこと」「禁止する」
+5. **行為のきっかけ**: 「〜に対し」「〜を受けて」「〜の求めにより」「〜の際に」の
+   ように、行為が起きた発端や経緯を述べている語句。狭めているかどうかは
+   **その語句が無くてもこの規範が当てはまるか**で見ます。当てはまるなら条件では
+   ありません。ただし、行為の相手や対象**そのものの属性**（誰に・何に・どの区分の）
+   は条件です
+6. **条文に書かれていない条件**: 条文が片方の状態しか書いていなければ、その片方だけを
+   出します（反対側の状態は、こちらのプログラムが別に扱います）
+
+## 手順C: 並べて書かれた語は、1つずつ別の行にする
+
+条文が「A及びB」「A又はB」「A、B」「AもしくはB」のように2つ以上を並べているときは、
+並んでいる項を**すべて別の行**にしてください。代表の1つだけを出したり、1つにまとめたり
+しないでください。並びの後ろにまとめて付いている語は、各項に補って展開します。
+
+たとえば条文に「国内若しくは海外出張の旅費及び宿泊費を仮払いする場合」とあるとき、
+出力は次のように**4行**になります。
+
+{{"conditions": [
+  {{"quote": "国内若しくは海外出張", "value": "国内出張", "kind": "状況"}},
+  {{"quote": "国内若しくは海外出張", "value": "海外出張", "kind": "状況"}},
+  {{"quote": "旅費及び宿泊費", "value": "旅費", "kind": "対象"}},
+  {{"quote": "旅費及び宿泊費", "value": "宿泊費", "kind": "対象"}}],
+ "rationale": "..."}}
+
+同じ `quote` を何行に使ってもかまいません。並びの項の数だけ行を作ってください。
+条文がその並びに括弧で言い換えの名前を付けているとき（「（以下「〇〇」という。）」）は、
+**言い換えの名前ではなく、並んでいた元の語をそれぞれ**出してください
+（例:「会議室及び応接室（以下「貸出施設」という。）」→「会議室」と「応接室」の2行。
+「貸出施設」とはしない）。
+
+## 手順D: 1行ずつ、次の3つの形にそろえる
+
+- `quote`: その条件の根拠になる語句を、**一言一句そのまま**抜き出す（条文本文から、
+  または出典付きの補足情報から）
+- `value`: その条件の値を、区分の名前の形にする。言い換え・要約はしませんが、次の
+  直しはしてよい
+  - 体言にする（例:「経理を担当する者」→「経理担当」、「承認を得ずに」→「承認なし」）
+  - 並列で後ろにまとめて付いている語を、各項に補う（手順C）
+  - 指示語や主体の限定を外す（例:「その写し」→「写し」）
+- `kind`: 次の4種類のどれかに分ける
+  - `対象`: 何を・何に（行為の相手や対象物）
+  - `主体の属性`: 誰が（役割・立場・区分）
+  - `状況`: どこで・いつ・どの権限で・何の目的で
+  - `状態`: 許可の有無・同意の有無・確認できたかどうか
 
 出力は必ず次のJSON形式のみで返してください(前後に他のテキストを含めないこと):
 {{"conditions": [{{"quote": "条文から一言一句そのまま抜き出した語句",
@@ -497,6 +596,15 @@ SOURCES_NOTE = (
     "(比較型は <名前>.<引数名>)を機械的に置いた**仮の値**である。取得元の根拠は、"
     "エージェントの行動要求の形(U4)が決まってから付ける"
 )
+
+
+# プロンプトの印が本文に残っていることを確かめる(上の注意書きの歯止め)
+for _prompt, _marker in (
+    (CONDITION_PROMPT, CONDITION_PROMPT_MARKER),
+    (REUSE_PROMPT, REUSE_PROMPT_MARKER),
+    (PROPOSAL_PROMPT, PROPOSAL_PROMPT_MARKER),
+):
+    assert _marker in _prompt, f"プロンプトの印 {_marker!r} が本文から消えている"
 
 
 def build_sources(variable: str, primitive: str) -> dict[str, SourceRef]:
@@ -602,7 +710,7 @@ class FactExtractor:
             kind = str(entry.get("kind", ""))
             if not (quote or value):
                 continue
-            condition = check_condition(quote, value, kind, clause_text)
+            condition = check_condition(quote, value, kind, clause_text, context)
             # 同じ語句で同じ値を2度返したときだけ落とす。根拠の語句が違えば、値が
             # 同じでも別の条件である(例: 第14条の「生年月日」の一致と「連絡先」の
             # 一致は、どちらも値が「一致」で、入る列は別)

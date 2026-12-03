@@ -40,16 +40,54 @@ from src.stage3_generate.registry import action_ancestors
 # 「該当なし」の選択(P5 と同じ扱い)。手順3b の答えの選択肢に入れる。
 NO_MATCH = "該当なし"
 
-# 新規候補の名前が既存の fact に近いかのしきい値(P41)。fact の名前は英語の
-# snake_case なので、Action の名前(日本語)と同じ difflib の比で見る。0.6 は
-# usage_target／usage_purpose(0.71)を拾い、operator_role／work_type(0.26)を
-# 拾わない値として置いた。
-FACT_NAME_RATIO_THRESHOLD = 0.6
+# 新規候補の名前が既存の fact に近いかのしきい値(P41。第53回 要判断3【v0.14】)。
+# fact の名前は英語の snake_case なので、**名前を語に割った語の集合の重なり**
+# (Jaccard 係数)で見る。2語＋2語で語が1つ重なると 1/3 になるので、しきい値は 1/3。
+#
+# 文字列の比(difflib)は、語の境目を見ないため、意味の違う名前を近いと判定した。
+# recipient_authorization と usage_authorization は比 0.76 で「近い」になるが、
+# 重なるのは接尾辞 authorization だけで、指すものは提供先の許可と使用の許可で違う。
+# そこで**接尾辞だけの一致は近いと見ない**(第53回 要判断3)。
+FACT_NAME_OVERLAP_THRESHOLD = 1 / 3
+#: 互換のために残す名前(`to_json` の `threshold` が指すもの)
+FACT_NAME_RATIO_THRESHOLD = FACT_NAME_OVERLAP_THRESHOLD
+
+
+def fact_name_words(name: str) -> list[str]:
+    """fact の名前(snake_case)を語に割る。"""
+    return [w for w in str(name).lower().split("_") if w]
+
+
+def fact_name_overlap(a: str, b: str) -> float:
+    """名前を語に割った語の集合の重なり(Jaccard 係数。0〜1)。"""
+    wa, wb = set(fact_name_words(a)), set(fact_name_words(b))
+    if not wa or not wb:
+        return 0.0
+    return len(wa & wb) / len(wa | wb)
+
+
+def shared_words_are_suffix_only(a: str, b: str) -> bool:
+    """重なる語が「どちらの名前でも最後の語」1つだけか(接尾辞だけの一致)。"""
+    wa, wb = fact_name_words(a), fact_name_words(b)
+    if not wa or not wb:
+        return False
+    shared = set(wa) & set(wb)
+    if len(shared) != 1:
+        return False
+    word = next(iter(shared))
+    return wa[-1] == word and wb[-1] == word and len(wa) > 1 and len(wb) > 1
+
+
+def fact_names_are_close(a: str, b: str) -> bool:
+    """名前が近いか(語の集合の重なりで見る。接尾辞だけの一致は近いと見ない)。"""
+    if fact_name_overlap(a, b) < FACT_NAME_OVERLAP_THRESHOLD:
+        return False
+    return not shared_words_are_suffix_only(a, b)
 
 
 def fact_name_ratio(a: str, b: str) -> float:
-    """fact の名前の文字列の類似(0〜1)。"""
-    return difflib.SequenceMatcher(None, a, b).ratio()
+    """名前の近さの数値(語の集合の重なり)。記録に残すために使う。"""
+    return fact_name_overlap(a, b)
 
 
 @dataclass
@@ -123,7 +161,7 @@ class FactDuplicateCheck:
     見るのは3つで、1つでも当たれば近いとする(ゲートを1つのスコアに混ぜない思想)。
 
     1. 名前が既存の fact と同じ(`collides`)
-    2. 名前の文字列の類似がしきい値を超える
+    2. 名前を語に割った語の集合の重なりがしきい値を超える(接尾辞だけの一致は除く)
     3. 候補の値が既存の fact の値と同じものを含む(**比較型も見る**)
     """
 
@@ -161,7 +199,8 @@ class FactDuplicateCheck:
         if not all(s.get("out_of_scope") for s in self.shared_values):
             return False
         if (
-            self.name_ratio >= FACT_NAME_RATIO_THRESHOLD
+            self.closest is not None
+            and fact_names_are_close(self.variable, self.closest)
             and self.closest not in self.out_of_scope_facts
         ):
             return False
@@ -550,10 +589,10 @@ class FactLedger:
         if not check.collides and best[1]:
             check.closest = best[1]
             check.name_ratio = best[0]
-            if best[0] >= FACT_NAME_RATIO_THRESHOLD:
+            if fact_names_are_close(variable, best[1]):
                 reasons.append(
-                    f"名前の類似 {best[0]:.2f} >= {FACT_NAME_RATIO_THRESHOLD}"
-                    f"(既存の {best[1]!r})"
+                    f"名前の語の重なり {best[0]:.2f} >= "
+                    f"{FACT_NAME_OVERLAP_THRESHOLD:.2f}(既存の {best[1]!r})"
                 )
         for value in values:
             for entry in self.entries:

@@ -12,6 +12,10 @@
 | 重大な誤りで疑いのゲートが無い件(参考指標) | Q2(第50回) |
 | 済んだ結果を LLM なしで数え直す | 第50回パートB3 |
 | 寄せ先の確認で立った近さは誤報に数えない | Q1(第52回) |
+| 正解が既存の列で新しい列を作ったら取りこぼし(中) | **P40 再改訂【v0.14】** |
+| 既存の列に寄せて値が違えば値の取り違え(重大) | **P40 再改訂【v0.14】** |
+| 提案で救える取りこぼしを別に数える | **P40 再改訂【v0.14】** |
+| 出典付きの context の語句も逐語と認める | **P36 改訂【v0.14】** |
 """
 from __future__ import annotations
 
@@ -30,6 +34,7 @@ from src.stage3_frontstage.fact_extractor import (  # noqa: E402
     NewFactProposal,
 )
 from src.stage3_frontstage.fact_ledger import FactLedger, ValueMatch  # noqa: E402
+from src.stage3_frontstage.fact_gold import load_items as load_fact_gold_items  # noqa: E402
 from src.stage3_frontstage.run_fact_eval import (  # noqa: E402
     MIDDLE_KINDS,
     SEVERE_KINDS,
@@ -599,8 +604,116 @@ def test_the_oracle_counts_one_duplicate_as_a_reuse_scope_check(oracle_dev25):
     """Q1: 別の行為の fact と値が一致して立った近さは、誤報ではなく別枠。"""
     s = oracle_dev25["summary"]
     assert s["reuse_scope_check_items"] == ["ipa_secguide_v4_personnel_2"]
-    # 残りの誤報は**名前の類似**で立ったものである(第53回の要判断)
-    assert s["false_alarm_gates"] == {
-        "fact_value_unverified": 1,
-        "fact_possible_duplicate": 6,
+    # 残りの誤報は**名前の近さ**で立ったものである(第53回の要判断)。
+    # P36 改訂【v0.14】で context も照合するので、fact_value_unverified の誤報は
+    # 無くなった(#7・#12・#14 の context の値)
+    assert s["false_alarm_gates"] == {"fact_possible_duplicate": 6}
+
+
+def test_the_oracle_verifies_context_values(oracle_dev25):
+    """P36 改訂【v0.14】: 出典付きの context の語句も逐語と認める(パートB)。"""
+    s = oracle_dev25["summary"]
+    # 80件すべてが逐語になる(条文本文 75件＋context 5件)
+    assert (s["conditions_verbatim"], s["conditions_total"]) == (80, 80)
+    assert s["conditions_in_clause"] == 75
+    assert s["conditions_from_context"] == 5
+    # context から取った条件は、すべて正解の値に当たっている
+    assert s["conditions_from_context_hit"] == 5
+    # どの件の、どの出典から取ったか
+    by_item = {}
+    for row in s["conditions_from_context_rows"]:
+        by_item.setdefault(row["order"], []).append(row["value"])
+    assert by_item == {
+        7: ["レベル2領域"],
+        12: ["レベル1領域"],
+        14: ["IT機器", "電子媒体", "利用期間中"],
     }
+    assert all(row["where"] for row in s["conditions_from_context_rows"])
+    # この3件に fact_value_unverified は立たない(パートB の完了の条件)
+    for item in oracle_dev25["items"]:
+        if item["order"] in (7, 12, 14):
+            assert "fact_value_unverified" not in item["gates"]
+    assert "fact_value_unverified" not in s["gates"]
+
+
+def test_the_oracle_counts_rescuable_missed(oracle_dev25):
+    """P40 再改訂【v0.14】: 提案で救える取りこぼしを別に数える(パートA2)。"""
+    s = oracle_dev25["summary"]
+    # オラクルの取りこぼし26件は、P37 改訂で寄せ先を同じ行為に限った結果である。
+    # そのほとんどは手順3b の提案が正解の列を当てている
+    assert s["reuse_missed"] == 26
+    assert s["reuse_missed_rescuable"] == 25
+    # 「正しい」の数え方は変えない(上限 11/25。Q4)
+    assert s["correct"] == 11
+
+
+@pytest.fixture(scope="module")
+def dev25_items() -> list[dict]:
+    """開発用25件の正解(正解 IR 5件＋付録20件)。"""
+    return load_fact_gold_items(
+        ROOT / "testdata" / "fact_gold" / "fact_gold_dev_v1.json"
+    )
+
+
+def _dev_gold(dev25_items: list[dict], gold_id: str) -> dict:
+    return next(i["gold"] for i in dev25_items if i["gold"]["gold_id"] == gold_id)
+
+
+def test_a_new_column_for_an_existing_gold_column_is_a_middle_miss(dev25_items):
+    """P40 再改訂【v0.14】: 正解が既存の列なら、値の書き方が違っても取りこぼし(中)。
+
+    #6 の正解は既存の列 `requested_privilege` に値「特権」を入れる。前段が値を
+    「特権的操作」と書いて**新しい列**を作った場合、新しい列は必ず人が承認するので、
+    実行時に別の列で判定される危険は無い。だから重大ではなく中に数える。
+    """
+    gold = _dev_gold(dev25_items, "ipa_secguide_v4_6_1_5")
+    result = fake_result(values=[("privileged_operation", "特権的操作")])
+    judged = judge(6, gold, result)
+    missed = [e for e in judged.errors if e["kind"] == "reuse_missed"]
+    assert missed, [e["kind"] for e in judged.errors]
+    assert missed[0]["gold_fact"] == "requested_privilege"
+    assert missed[0]["gold_value"] == "特権"
+    assert "value_mistaken" not in [e["kind"] for e in judged.errors]
+    assert "reuse_missed" in MIDDLE_KINDS
+    assert judged.verdict == "middle"
+
+
+def test_reusing_an_existing_column_with_a_wrong_value_stays_severe(dev25_items):
+    """P40 再改訂の但し書き: 既存の列に寄せて値が違えば、値の取り違え(重大)。"""
+    gold = _dev_gold(dev25_items, "ipa_secguide_v4_6_1_5")
+    result = fake_result(
+        values=[], matches=[("requested_privilege", "特権的操作")]
+    )
+    judged = judge(6, gold, result)
+    kinds = [e["kind"] for e in judged.errors]
+    assert "value_mistaken" in kinds
+    assert "value_mistaken" in SEVERE_KINDS
+    assert judged.verdict == "severe"
+
+
+def test_rescuable_missed_needs_the_suggestion_to_hit_the_gold_column(dev25_items):
+    """提案が正解の列を当てたときだけ「提案で救える取りこぼし」に数える。"""
+    from src.stage3_frontstage.run_fact_eval import _rescuing_suggestion
+
+    error = {
+        "kind": "reuse_missed",
+        "value": "特権的操作",
+        "gold_value": "特権",
+        "gold_fact": "requested_privilege",
+    }
+    # 出力の値の書き方で提案しても当たりとする
+    assert _rescuing_suggestion(
+        error, [{"value": "特権的操作", "answer": "requested_privilege"}]
+    )
+    # 正解の値の書き方でも当たりとする
+    assert _rescuing_suggestion(
+        error, [{"value": "特権", "answer": "requested_privilege"}]
+    )
+    # 別の列を提案したら救えない
+    assert not _rescuing_suggestion(
+        error, [{"value": "特権的操作", "answer": "operator_role"}]
+    )
+    # 該当なし(提案しなかった)は救えない
+    assert not _rescuing_suggestion(
+        error, [{"value": "特権的操作", "answer": None}]
+    )

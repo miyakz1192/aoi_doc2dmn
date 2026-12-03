@@ -14,6 +14,8 @@
 | 手順3b の答えは含む関係でも当てる | Q5(第50回) |
 | 比較型の候補の値には K50 を当てない | Q7(第52回) |
 | 手順1 は並列を1つずつ出し、きっかけを条件にしない | パートC(第52回) |
+| 手順2 は条文本文と**出典付きの context** を照合する | **P36 改訂【v0.14】** |
+| 名前の近さは語の集合の重なりで見る(接尾辞だけは近くない) | **第53回 要判断3【v0.14】** |
 """
 from __future__ import annotations
 
@@ -33,8 +35,10 @@ from src.stage3_frontstage.fact_extractor import (  # noqa: E402
     build_sources,
     clause_has_comparison_word,
     match_answer,
+    check_condition,
     normalize_value,
     quote_in_clause,
+    quote_in_context,
 )
 from src.stage3_frontstage.fact_ledger import (  # noqa: E402
     NO_MATCH,
@@ -1129,22 +1133,80 @@ def test_a_passthrough_candidate_still_drops_a_value_not_in_the_clause():
 # --------------------------------------------------------------------------
 
 
-def test_the_condition_prompt_tells_the_llm_to_split_every_parallel_item():
-    """パートC1: 並列の片方を落とす型を直す(第49回の #1・#4)。"""
-    assert "並べて書かれた語は、1つずつ別の条件にする" in CONDITION_PROMPT
-    assert "代表の1つだけを出したり、1つにまとめたりしない" in CONDITION_PROMPT
-    # 後ろの語が共有された並びの展開(D44)
-    assert "書面又は電子データの提出" in CONDITION_PROMPT
+def test_the_condition_prompt_lists_candidates_before_dropping_them():
+    """パートC1【v0.14】: 先に候補をすべて出し、あとで外す順にする。
+
+    第53回は条件の落としが35件あった。落としの多くは「条文にそのまま出ている名詞句」
+    だったので、まず対象・場所・時期・相手・状態を表す名詞句をひとつ残らず候補に出し、
+    外すのはそのあと(手順B)に限る、という順をプロンプトで決める。
+    """
+    assert "手順A→B→C→D の順" in CONDITION_PROMPT
+    assert "順番を入れ替えないこと" in CONDITION_PROMPT
+    # 手順A: 候補を落とさない
+    assert "ひとつ残らず" in CONDITION_PROMPT
+    assert "迷ったら出す" in CONDITION_PROMPT
+    for category in ("**対象**", "**場所**", "**時期**", "**相手**", "**状態・属性**"):
+        assert category in CONDITION_PROMPT, category
+    # 手順B: 外すのはこの5つ＋条文に無い条件だけ
+    assert "これ以外の理由で候補を外さないこと" in CONDITION_PROMPT
+    for dropped in ("行為そのもの", "様相の語", "評価の判断が要る語", "規範の語尾"):
+        assert dropped in CONDITION_PROMPT, dropped
+
+
+def test_the_condition_prompt_shows_the_shape_for_parallel_items():
+    """パートC2【v0.14】: 並列は「出力の形」で示す(文章の規則は効かなかった)。
+
+    第53回は、並列を1つずつ出す規則(規則8)がほとんど効かなかった。そこで、同じ
+    `quote` を何行に使ってもよいことと、並びの項の数だけ行が増えることを、JSON の
+    例そのもので示す。
+    """
+    assert "並べて書かれた語は、1つずつ別の行にする" in CONDITION_PROMPT
+    assert "代表の1つだけを出したり、1つにまとめたり" in CONDITION_PROMPT
+    assert "同じ `quote` を何行に使ってもかまいません" in CONDITION_PROMPT
+    # 4行になる例が、JSON の形で入っている
+    assert '{{"quote": "国内若しくは海外出張", "value": "国内出張"' in CONDITION_PROMPT
+    assert '{{"quote": "旅費及び宿泊費", "value": "宿泊費"' in CONDITION_PROMPT
     # 言い換えの名前ではなく元の語を出す(「(以下「〇〇」という。)」の型)
     assert "言い換えの名前ではなく、並んでいた元の語をそれぞれ" in CONDITION_PROMPT
 
 
 def test_the_condition_prompt_tells_the_llm_not_to_condition_on_the_trigger():
     """パートC2: 行為のきっかけを条件にする型を直す(第49回の #5)。"""
-    assert "行為のきっかけは条件にしない" in CONDITION_PROMPT
+    assert "行為のきっかけ" in CONDITION_PROMPT
     assert "その語句が無くてもこの規範が当てはまるか" in CONDITION_PROMPT
-    # 相手や対象そのものの属性は条件のまま(規則2 と矛盾させない)
+    # 相手や対象そのものの属性は条件のまま(手順A と矛盾させない)
     assert "行為の相手や対象**そのものの属性**" in CONDITION_PROMPT
+
+
+def test_the_condition_prompt_allows_conditions_from_the_context():
+    """パートB2【v0.14】: context からも条件を抜き出してよい(P36 改訂)。
+
+    ただし、その欄が何の欄かを示す語(「制限事項」など)は条件ではない。
+    """
+    assert "出典付きで書かれた語句も候補にしてよい" in CONDITION_PROMPT
+    assert "表の行の見出し" in CONDITION_PROMPT
+    assert "箇条書きの親文" in CONDITION_PROMPT
+    assert "項目の名前" in CONDITION_PROMPT
+    assert "制限事項" in CONDITION_PROMPT
+
+
+def test_the_prompt_markers_stay_in_the_prompts():
+    """プロンプトの印が消えると、オラクルが手順を見分けられなくなる。"""
+    from src.stage3_frontstage.fact_extractor import (
+        CONDITION_PROMPT_MARKER,
+        PROPOSAL_PROMPT,
+        PROPOSAL_PROMPT_MARKER,
+        REUSE_PROMPT,
+        REUSE_PROMPT_MARKER,
+    )
+
+    assert CONDITION_PROMPT_MARKER in CONDITION_PROMPT
+    assert REUSE_PROMPT_MARKER in REUSE_PROMPT
+    assert PROPOSAL_PROMPT_MARKER in PROPOSAL_PROMPT
+    # 3つの印は、互いのプロンプトに混ざらない(見分けがつく)
+    assert REUSE_PROMPT_MARKER not in CONDITION_PROMPT
+    assert CONDITION_PROMPT_MARKER not in REUSE_PROMPT
+    assert CONDITION_PROMPT_MARKER not in PROPOSAL_PROMPT
 
 
 def test_the_new_examples_are_not_taken_from_the_dev_gold():
@@ -1164,5 +1226,123 @@ def test_the_new_examples_are_not_taken_from_the_dev_gold():
     for item in appendix:
         assert item["gold"]["ir"]["clause_text"] not in CONDITION_PROMPT
         for value in gold_values(item["gold"]):
-            if len(value.value) >= 3:
+            # 2文字の値(「保存」「共有」)も見る【v0.14】。第55回に、言葉として
+            # 使った「保存先」「共有された語」が付録 #22 の正解の値と重なっていた
+            if len(value.value) >= 2:
                 assert value.value not in CONDITION_PROMPT, value.value
+            if value.quote and len(value.quote) >= 3:
+                assert value.quote not in CONDITION_PROMPT, value.quote
+
+
+# --------------------------------------------------------------------------
+# 手順2: 出典付きの context との照合(P36 改訂【v0.14】)
+# --------------------------------------------------------------------------
+
+CONTEXT_SAMPLE = [
+    {
+        "text": "レベル2領域",
+        "where": "物理的対策 1.2 の表の行(領域)の見出し",
+        "locator": "T24.R1.C1.L1",
+        "basis": "verbatim",
+    },
+    {"text": "出典の無い補足", "basis": "verbatim"},
+]
+
+
+def test_step_two_accepts_a_quote_from_the_sourced_context():
+    """P36 改訂: 表の行の見出しにしかない条件も逐語と認める。"""
+    hit = quote_in_context("レベル2領域", CONTEXT_SAMPLE)
+    assert hit is not None
+    assert hit["where"] == "物理的対策 1.2 の表の行(領域)の見出し"
+    # 条文本文に無くても、context で当たれば ok になる
+    condition = check_condition(
+        "レベル2領域", "レベル2領域", "状況", "無断で持ち出さないこと。", CONTEXT_SAMPLE
+    )
+    assert condition.in_clause is False
+    assert condition.in_context is True
+    assert condition.source == "context"
+    assert condition.ok is True
+    assert condition.to_json()["context_where"].startswith("物理的対策")
+
+
+def test_step_two_prefers_the_clause_text_over_the_context():
+    """条文本文で当たったものは、本文から取ったものとして記録する。"""
+    condition = check_condition(
+        "レベル2領域", "レベル2領域", "状況", "レベル2領域では無断で持ち出さないこと。",
+        CONTEXT_SAMPLE,
+    )
+    assert condition.in_clause is True
+    assert condition.in_context is False
+    assert condition.source == "clause"
+
+
+def test_step_two_ignores_context_without_a_source():
+    """出典(where/locator)の無い補足は照合しない(IR v2 1.4節)。"""
+    assert quote_in_context("出典の無い補足", CONTEXT_SAMPLE) is None
+    condition = check_condition(
+        "出典の無い補足", "出典の無い補足", "状況", "別の条文。", CONTEXT_SAMPLE
+    )
+    assert condition.ok is False
+    assert condition.source == "none"
+
+
+def test_a_value_only_in_the_context_no_longer_raises_the_gate():
+    """P36 改訂: context から取った条件に fact_value_unverified は立たない。"""
+    llm = ScriptedJsonLlm(
+        [
+            {
+                "conditions": [
+                    {"quote": "レベル2領域", "value": "レベル2領域", "kind": "状況"}
+                ],
+                "rationale": "",
+            },
+            {
+                "facts": [
+                    {
+                        "variable": "area_level",
+                        "primitive": "passthrough",
+                        "values": ["レベル2領域"],
+                        "other_value_note": "他の領域",
+                    }
+                ]
+            },
+        ]
+    )
+    result = FactExtractor(llm).extract(
+        "無断で持ち出さないこと。",
+        "ref",
+        FactLedger(),
+        action_name="持ち出し",
+        context=CONTEXT_SAMPLE,
+    )
+    assert result.trace.conditions[0].source == "context"
+    assert "fact_value_unverified" not in result.gates.gate_names()
+
+
+# --------------------------------------------------------------------------
+# 名前の近さ: 語の集合の重なり(第53回 要判断3【v0.14】)
+# --------------------------------------------------------------------------
+
+
+def test_name_closeness_uses_word_sets_not_string_similarity():
+    from src.stage3_frontstage.fact_ledger import (
+        FACT_NAME_OVERLAP_THRESHOLD,
+        fact_name_overlap,
+        fact_name_words,
+        fact_names_are_close,
+    )
+
+    assert fact_name_words("usage_target") == ["usage", "target"]
+    # 先頭の語が重なるものは近い
+    assert fact_names_are_close("usage_target", "usage_purpose")
+    assert fact_name_overlap("usage_target", "usage_purpose") >= (
+        FACT_NAME_OVERLAP_THRESHOLD
+    )
+    # 語が1つも重ならないものは近くない
+    assert not fact_names_are_close("operator_role", "work_type")
+    # 接尾辞だけの一致は近いと判定しない(第53回 要判断3)
+    assert not fact_names_are_close(
+        "recipient_authorization", "usage_authorization"
+    )
+    # 1語だけの名前と、その語を接尾辞に持つ名前は近いままにする
+    assert fact_names_are_close("authorization", "usage_authorization")
