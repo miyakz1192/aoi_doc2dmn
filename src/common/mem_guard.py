@@ -14,6 +14,16 @@
 
 そこで、LLM を使う評価を流す前にこのモジュールで確かめ、足りなければ**流さずに
 止める**。落ちてから気付くより、流す前に止まるほうがよい。
+
+ただし、**ゲストの空きだけを見ても VM ホストは守れない**。VM の割り当てがホストの
+実メモリより大きいままだと、ゲストから見た空きは十分に見えるのに、ホストには無い。
+そのため、ゲスト自身が使う上限(`DEFAULT_BUDGET_GIB`。環境変数
+`AOI_MEM_BUDGET_GIB` で変えられる)を決めて自己規制する。割り当てがこの上限より
+小さい VM では、割り当てのほうが効く(上限は何もしない)。
+
+同じ理由で、`OLLAMA_MAX_LOADED_MODELS` を 1 にできない(systemd の設定に sudo が
+要る)間は、このモジュールが**要らないモデルを先に降ろす**。32b と 14b が同時に
+載ったのが落ちた直接の原因なので、ここを塞ぐ。
 """
 from __future__ import annotations
 
@@ -25,6 +35,12 @@ from typing import Optional
 MODEL_SIZE_FACTOR = 1.3
 #: OS・Claude Code・評価ハーネス自身の分
 HEADROOM_BYTES = 2 * 1024**3
+#: ゲスト内で使ってよい上限(GiB)。VM ホストの実メモリを守るための自己規制。
+#: 2026年12月1日の検討で、他の VM の実使用(約16 GiB)とホストの分を引いて決めた。
+#: VM の割り当てがこれより小さければ、割り当てのほうが効く
+DEFAULT_BUDGET_GIB = 32
+#: 上限を変える環境変数(GiB。`0` を渡すと上限なし＝割り当てだけを見る)
+BUDGET_ENV = "AOI_MEM_BUDGET_GIB"
 GIB = 1024**3
 
 
@@ -47,6 +63,47 @@ def mem_available_bytes(path: str = "/proc/meminfo") -> Optional[int]:
     except OSError:
         return None
     return None
+
+
+def mem_total_bytes(path: str = "/proc/meminfo") -> Optional[int]:
+    """`MemTotal`(VM の割り当て)を返す。"""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith("MemTotal:"):
+                    return int(line.split()[1]) * 1024
+    except OSError:
+        return None
+    return None
+
+
+def budget_bytes() -> Optional[int]:
+    """ゲスト内で使ってよい上限(バイト)。上限なしなら None。"""
+    import os
+
+    raw = os.environ.get(BUDGET_ENV)
+    gib = DEFAULT_BUDGET_GIB
+    if raw is not None:
+        try:
+            gib = float(raw)
+        except ValueError:
+            gib = DEFAULT_BUDGET_GIB
+    if gib <= 0:
+        return None
+    return int(gib * GIB)
+
+
+def usable_bytes(total: Optional[int], available: int) -> tuple[int, Optional[int]]:
+    """モデルに回せる分と、効いている上限を返す。
+
+    上限の中の残りは「上限 −(いま使っている分)」で見る。いま使っている分は
+    `MemTotal − MemAvailable`(匿名メモリなど、取り返せない分)である。
+    """
+    budget = budget_bytes()
+    if budget is None or total is None or budget >= total:
+        return available, None
+    used = max(total - available, 0)
+    return max(min(available, budget - used), 0), budget
 
 
 def model_size_bytes(model: str, base_url: str) -> Optional[int]:
@@ -75,6 +132,15 @@ def loaded_models(base_url: str) -> list[tuple[str, int]]:
     return out
 
 
+def release_others(model: str, base_url: str) -> list[str]:
+    """これから使うモデル以外を降ろす(`OLLAMA_MAX_LOADED_MODELS` の代わり)。"""
+    dropped = []
+    for name, _size in loaded_models(base_url):
+        if name != model and release(name, base_url):
+            dropped.append(name)
+    return dropped
+
+
 def required_bytes(
     size: int,
     *,
@@ -90,9 +156,13 @@ def check(
     *,
     factor: float = MODEL_SIZE_FACTOR,
     headroom: int = HEADROOM_BYTES,
+    drop_others: bool = True,
     verbose: bool = True,
 ) -> dict:
     """足りれば内訳を返し、足りなければ `NotEnoughMemory` を投げる。
+
+    `drop_others` が真なら、これから使うモデル以外を先に降ろす(落ちた直接の原因は
+    32b と 14b が同時に載ったことだった)。
 
     モデルの大きさや空きが分からないときは**止めない**(評価を流せなくなるのを
     避ける)。その場合は `checked: False` を返す。
@@ -102,11 +172,19 @@ def check(
     model = model or DEFAULT_MODEL
     base_url = base_url or DEFAULT_OLLAMA_BASE_URL
 
+    dropped: list[str] = []
+    if drop_others:
+        dropped = release_others(model, base_url)
+        if dropped and verbose:
+            print(f"要らないモデルを降ろした: {', '.join(dropped)}")
+
     size = model_size_bytes(model, base_url)
     available = mem_available_bytes()
+    total = mem_total_bytes()
     if size is None or available is None:
-        return {"checked": False, "model": model}
+        return {"checked": False, "model": model, "dropped": dropped}
 
+    usable, budget = usable_bytes(total, available)
     need = required_bytes(size, factor=factor, headroom=headroom)
     info = {
         "checked": True,
@@ -114,9 +192,12 @@ def check(
         "model_size_bytes": size,
         "required_bytes": need,
         "available_bytes": available,
+        "usable_bytes": usable,
+        "budget_bytes": budget,
         "loaded": loaded_models(base_url),
+        "dropped": dropped,
     }
-    if available < need:
+    if usable < need:
         others = [n for n, _ in info["loaded"] if n != model]
         hint = (
             f" いま載っているモデル({', '.join(others)})を "
@@ -124,17 +205,24 @@ def check(
             if others
             else ""
         )
+        limit = (
+            f"自己規制の上限 {budget / GIB:.0f} GiB の中で使える分は "
+            f"{usable / GIB:.1f} GiB しかない"
+            if budget is not None
+            else f"空きは {usable / GIB:.1f} GiB しかない"
+        )
         raise NotEnoughMemory(
             f"空きメモリが足りないので評価を流さない: モデル {model} "
-            f"({size / GIB:.1f} GiB) には {need / GIB:.1f} GiB 要るが、"
-            f"空きは {available / GIB:.1f} GiB しかない"
+            f"({size / GIB:.1f} GiB) には {need / GIB:.1f} GiB 要るが、{limit}"
             f"(モデルの {factor} 倍＋余裕 {headroom / GIB:.0f} GiB)。{hint}"
         )
     if verbose:
-        print(
-            f"OK: 空きメモリ {available / GIB:.1f} GiB "
-            f"(モデル {model} に要る見込み {need / GIB:.1f} GiB)"
+        scope = (
+            f"上限 {budget / GIB:.0f} GiB の中で使える分 {usable / GIB:.1f} GiB"
+            if budget is not None
+            else f"空きメモリ {usable / GIB:.1f} GiB"
         )
+        print(f"OK: {scope}（モデル {model} に要る見込み {need / GIB:.1f} GiB）")
     return info
 
 
