@@ -1262,6 +1262,7 @@ def run(
     verbose: bool = True,
     partial_path: Optional[str | Path] = None,
     gold_file: Optional[str | Path] = None,
+    model: Optional[str] = None,
 ) -> dict:
     """正解を順に流して集計する。
 
@@ -1279,8 +1280,8 @@ def run(
         llm = OracleFactLlm(items)
     else:
         # 流す前に空きメモリを確かめる(足りなければここで止まる)
-        mem_guard.check(verbose=verbose)
-        llm = OllamaJsonLlm()
+        mem_guard.check(model, verbose=verbose)
+        llm = OllamaJsonLlm(model=model)
     extractor = FactExtractor(llm)
 
     started = time.monotonic()
@@ -1370,8 +1371,9 @@ def run(
             "llm": "oracle(偽物)" if use_oracle else f"ollama {llm.model}",  # type: ignore[union-attr]
             "k": 1,
             "temperature": TEMPERATURE,
-            "design": "前段 v0.13（第2要素「事実の抽出」。P34〜P42。"
-            "P37 改訂＝寄せ先は同じ行為の fact／P40 改訂＝表記の違いは中）",
+            "design": "前段 v0.14（第2要素「事実の抽出」。P34〜P42。"
+            "P37 改訂＝寄せ先は同じ行為の fact／P40 再改訂＝新しい列を作った"
+            "寄せ損ねは取りこぼし（中）／P36 改訂＝手順2 は条文本文＋context）",
             "note": "合格の条件は「ゲートをすり抜けた重大な誤りが0件」(P40・10.4.2節)。"
             "参考指標 slipped_strict（重大な誤りで疑いのゲートが1つも立たなかった件）"
             "を併記する。sources は評価しない(P39)。fact の名前は文字列で比べない(Q2)",
@@ -1384,7 +1386,7 @@ def run(
     }
     if not use_oracle:
         # 次の作業のためにモデルを降ろす(匿名メモリを返させる)
-        mem_guard.release()
+        mem_guard.release(model)
     if verbose:
         print_summary(out)
     return out
@@ -1483,6 +1485,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     )
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument(
+        "--model",
+        default=None,
+        metavar="NAME",
+        help="Ollama のモデル名（既定は qwen2.5:14b-instruct）。"
+        "パートE のように、より大きいモデルと比べるときに使う",
+    )
+    parser.add_argument(
         "--reclassify",
         default=None,
         metavar="RESULT_JSON",
@@ -1521,6 +1530,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         limit=args.limit,
         partial_path=None if args.use_oracle else out_dir / "partial.json",
         gold_file=args.gold_file,
+        model=args.model,
     )
     out_dir.mkdir(parents=True, exist_ok=True)
     name = "result_oracle.json" if args.use_oracle else "result.json"
