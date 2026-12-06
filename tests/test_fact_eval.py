@@ -16,6 +16,7 @@
 | 既存の列に寄せて値が違えば値の取り違え(重大) | **P40 再改訂【v0.14】** |
 | 提案で救える取りこぼしを別に数える | **P40 再改訂【v0.14】** |
 | 出典付きの context の語句も逐語と認める | **P36 改訂【v0.14】** |
+| 逐語の付け足しを参考指標で数える(内訳も) | **P44【v0.16】** |
 """
 from __future__ import annotations
 
@@ -42,6 +43,7 @@ from src.stage3_frontstage.run_fact_eval import (  # noqa: E402
     ItemResult,
     OutValue,
     build_summary,
+    classify_added_value,
     gold_values,
     judge,
     load_items,
@@ -852,3 +854,143 @@ def test_the_claude_cli_strips_fences_and_prose_from_the_answer():
     assert extract_json_object('はい。\n{"a": 1}\nです。') == {"a": 1}
     with pytest.raises(ClaudeCliError):
         extract_json_object("JSON ではない文章")
+
+
+# --------------------------------------------------------------------------
+# P44【v0.16】: 逐語の付け足し(参考指標)と、その内訳
+# --------------------------------------------------------------------------
+
+
+def _added_item(*, gold, output, conditions, matched, errors):
+    """条件の付け足しの数え方だけを確かめるための1件。"""
+    item = ItemResult(
+        order=1,
+        gold_id="g1",
+        clause_ref="第1条",
+        clause_text="第1条 本文",
+        action="共有",
+        gold=gold,
+        output=output,
+        conditions=conditions,
+    )
+    item.errors = errors
+    item.matched = matched
+    return item
+
+
+def test_the_breakdown_of_an_added_value_tells_an_enumeration_from_a_split():
+    """内訳の分け方: 列挙の展開／1つの値の分解／その他(P44)。"""
+    # 列挙: 根拠の語句が区切りで割れ、足した値がその中の1つ
+    assert (
+        classify_added_value("本社執務室", "本社執務室・社長室・書庫", ["レベル2領域"])
+        == "enumeration"
+    )
+    assert classify_added_value("管理者権限", "特権/管理者権限", ["特権"]) == "enumeration"
+    assert classify_added_value("代理人", "患者又はその代理人", ["一致"]) == "enumeration"
+    # 分解: 足した値が、同じ件の正解の値(か根拠の語句)の一部
+    assert (
+        classify_added_value(
+            "女性労働者", "女性労働者", ["産後8週間を経過していない女性労働者"]
+        )
+        == "split"
+    )
+    # その他: 条文には載っているが、正解の条件とは別のことを条件にした
+    assert classify_added_value("目の届く範囲", "目の届く範囲", ["機器", "書類"]) == "other"
+
+
+def test_a_verbatim_added_value_needs_a_correct_value_in_the_same_item():
+    """P44 の3つの条件: 付け足し・同じ件で正解の値も出せている・逐語。"""
+    gold = [GoldValue(variable="area_level", value="レベル2領域", is_new=True)]
+    output = [
+        OutValue(variable="area_level", value="レベル2領域", is_new=True),
+        OutValue(variable="security_area", value="本社執務室", is_new=True),
+    ]
+    conditions = [
+        {
+            "value": "本社執務室",
+            "quote": "本社執務室・社長室・書庫",
+            "in_clause": False,
+            # 出典付きの context に逐語で載っている(P36 改訂)
+            "in_context": True,
+            "source": "context",
+        }
+    ]
+    errors = [
+        {
+            "kind": "condition_added",
+            "label": "条件の付け足し",
+            "fact": "security_area",
+            "value": "本社執務室",
+        }
+    ]
+    matched = [
+        {
+            "value": "レベル2領域",
+            "fact": "area_level",
+            "gold_fact": "area_level",
+            "gold_is_new": True,
+            "out_is_new": True,
+        }
+    ]
+
+    item = _added_item(
+        gold=gold, output=output, conditions=conditions, matched=matched, errors=errors
+    )
+    summary = build_summary([item], 1.0, [])
+
+    # 重大の数え方は変えない
+    assert summary["errors_by_kind"]["condition_added"] == 1
+    assert summary["verbatim_added"] == 1
+    assert summary["verbatim_added_breakdown"]["enumeration"] == 1
+
+    # 同じ件で正解の値を1つも出せていなければ、参考指標には数えない
+    bare = _added_item(
+        gold=gold, output=output, conditions=conditions, matched=[], errors=errors
+    )
+    bare_summary = build_summary([bare], 1.0, [])
+    assert bare_summary["errors_by_kind"]["condition_added"] == 1
+    assert bare_summary["verbatim_added"] == 0
+    # 全件の内訳には出る(逐語でない分・正解の値が無い件も見えるようにする)
+    assert bare_summary["condition_added_breakdown"]["enumeration"] == 1
+
+
+def test_an_added_value_that_is_not_verbatim_is_not_counted_as_verbatim():
+    """条文にも context にも無い語句の付け足しは、参考指標に数えない。"""
+    item = _added_item(
+        gold=[GoldValue(variable="leave_place", value="複合機", is_new=True)],
+        output=[
+            OutValue(variable="leave_place", value="複合機", is_new=True),
+            OutValue(variable="area_scope", value="セキュリティ領域内", is_new=True),
+        ],
+        conditions=[
+            {
+                "value": "セキュリティ領域内",
+                "quote": "セキュリティ領域内注意事項",
+                "in_clause": False,
+                "in_context": False,
+                "source": "none",
+            }
+        ],
+        matched=[
+            {
+                "value": "複合機",
+                "fact": "leave_place",
+                "gold_fact": "leave_place",
+                "gold_is_new": True,
+                "out_is_new": True,
+            }
+        ],
+        errors=[
+            {
+                "kind": "condition_added",
+                "label": "条件の付け足し",
+                "fact": "area_scope",
+                "value": "セキュリティ領域内",
+            }
+        ],
+    )
+
+    summary = build_summary([item], 1.0, [])
+
+    assert summary["errors_by_kind"]["condition_added"] == 1
+    assert summary["verbatim_added"] == 0

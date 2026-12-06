@@ -1170,6 +1170,46 @@ def test_the_condition_prompt_shows_the_shape_for_parallel_items():
     assert "言い換えの名前ではなく、並んでいた元の語をそれぞれ" in CONDITION_PROMPT
 
 
+def test_the_condition_prompt_keeps_an_enumeration_on_the_summary_side():
+    """パートB【v0.16】: 値の中身の列挙は、まとめた側だけを条件にする(P44)。
+
+    Claude では条件の付け足し(重大)が23件に増え、その14件が「列挙の展開」だった
+    (`レベル2領域` を出したうえで、その中身の区域も足す型)。手順B に外す規則を
+    足して、まとめた側だけを出させる。
+
+    **再試行1回目**: 最初の書き方（「A（B・C）」「A：B、C」のように並べているとき）は
+    手順C の並びにも及び、14b で条件の落としが 27 → 41件に増えた。外す範囲を
+    **括弧の中か「：」の後ろだけ**に狭め、まとめた呼び名が無い並びには当てないと
+    明記した。
+    """
+    assert "ある値の中身の列挙" in CONDITION_PROMPT
+    # 外す範囲は「括弧の中」か「「：」の後ろ」だけ
+    assert "**括弧の中**か**「：」の後ろ**" in CONDITION_PROMPT
+    assert "まとめた側（括弧や「：」の前の語）だけ" in CONDITION_PROMPT
+    assert "言い換えの名前" in CONDITION_PROMPT
+    # まとめた呼び名が無い並びには当てない(手順C と矛盾させない)
+    assert "**まとめた呼び名が無く**" in CONDITION_PROMPT
+    assert "括弧も「：」も無いなら" in CONDITION_PROMPT
+    # 手順C の側にも、分ける・分けないの線引きを書いてある
+    assert "この2つに当たらない並びは、すべて分けてください" in CONDITION_PROMPT
+    # 外す規則は手順B にあり、「これ以外の理由で外さない」の下に並んでいる
+    body = CONDITION_PROMPT.split("## 手順B: 候補から外す")[1]
+    assert "ある値の中身の列挙" in body.split("## 手順C")[0]
+
+
+def test_the_condition_prompt_does_not_split_one_noun_phrase():
+    """パートB【v0.16】: 属性を重ねた1つの名詞句は割らない(P44)。
+
+    Claude は正解の1つの値(`産後8週間を経過していない女性労働者`)を2つに割った。
+    割ると、その件の正解の値が1つも出せなくなる。
+    """
+    assert "1つの名詞句を割って作った値" in CONDITION_PROMPT
+    assert "割らずにそのまま1つの値" in CONDITION_PROMPT
+    # 再試行1回目: 並びの語で結ばれているときは、この規則を当てない
+    assert "並びの語で結ばれているときは、この規則は\n   当てはまりません" in CONDITION_PROMPT
+    assert "「本店又は支店の窓口」" in CONDITION_PROMPT
+
+
 def test_the_condition_prompt_tells_the_llm_not_to_condition_on_the_trigger():
     """パートC2: 行為のきっかけを条件にする型を直す(第49回の #5)。"""
     assert "行為のきっかけ" in CONDITION_PROMPT

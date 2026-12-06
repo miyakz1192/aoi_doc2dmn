@@ -510,6 +510,48 @@ class ItemResult:
             for c in self.conditions_from_context
         ]
 
+    def added_value_rows(self) -> list[dict]:
+        """条件の付け足し1件ごとの記録と、参考指標「逐語の付け足し」(P44【v0.16】)。
+
+        分類(重大)は変えない。そのうち次の3つを満たすものを「逐語の付け足し」として
+        別に数え、必ず併記する。
+
+        1. 誤りの型が条件の付け足しである
+        2. **同じ件で正解の値も1つ以上出せている**(`matched` が1件以上)
+        3. 足した値の根拠の語句が、条文本文か出典付きの context に逐語で載っている
+           (手順2 の照合の結果。P36 改訂【v0.14】)
+        """
+        by_value: dict[str, dict] = {}
+        for c in self.conditions:
+            by_value.setdefault(c["value"], c)
+        gold_texts = [g.value for g in self.gold] + [g.quote for g in self.gold if g.quote]
+        has_matched = bool(self.matched)
+        rows: list[dict] = []
+        for e in self.errors:
+            if e["kind"] != "condition_added":
+                continue
+            cond = by_value.get(e["value"]) or {}
+            quote = cond.get("quote", "")
+            verbatim = bool(cond.get("in_clause") or cond.get("in_context"))
+            breakdown = classify_added_value(e["value"], quote, gold_texts)
+            rows.append(
+                {
+                    "order": self.order,
+                    "gold_id": self.gold_id,
+                    "fact": e["fact"],
+                    "value": e["value"],
+                    "quote": quote,
+                    "source": cond.get("source", "none"),
+                    "verbatim": verbatim,
+                    "item_has_matched": has_matched,
+                    # P44 の3つの条件をすべて満たすか(参考指標に数えるか)
+                    "verbatim_added": bool(verbatim and has_matched),
+                    "breakdown": breakdown,
+                    "breakdown_label": ADDED_BREAKDOWN_LABELS[breakdown],
+                }
+            )
+        return rows
+
     def to_json(self) -> dict:
         return {
             "order": self.order,
@@ -807,6 +849,81 @@ def classify_values(
                 }
             )
     return errors, matched, excluded
+
+
+# P44【v0.16】: 「逐語の付け足し」の内訳を分けるための語。根拠の語句が
+# これらで区切られた並びなら、列挙と見る
+_ENUM_SEPARATORS: tuple[str, ...] = (
+    "・",
+    "／",
+    "/",
+    "、",
+    "，",
+    ",",
+    "又は",
+    "若しくは",
+    "及び",
+    "並びに",
+    "その他",
+    "や",
+)
+# 列挙の中の1つを取り出したときに前に残りやすい語
+_ENUM_HEADS: tuple[str, ...] = ("その", "当該", "の")
+
+ADDED_BREAKDOWN_LABELS = {
+    "enumeration": "列挙の展開",
+    "split": "1つの値の分解",
+    "other": "その他",
+}
+
+
+def _trim_enum_head(text: str) -> str:
+    """列挙から取り出した語の前に残る「その」「当該」「の」を落とす。"""
+    s = text.strip().strip("「」『』()（） 　")
+    changed = True
+    while changed:
+        changed = False
+        for head in _ENUM_HEADS:
+            if s.startswith(head) and len(s) > len(head):
+                s = s[len(head) :]
+                changed = True
+    return s
+
+
+def enum_parts(quote: str) -> list[str]:
+    """根拠の語句を列挙として割る(P44 の内訳「列挙の展開」の見分け)。"""
+    parts = [quote]
+    for sep in _ENUM_SEPARATORS:
+        nxt: list[str] = []
+        for p in parts:
+            nxt.extend(p.split(sep))
+        parts = nxt
+    return [t for t in (_trim_enum_head(p) for p in parts) if t]
+
+
+def classify_added_value(value: str, quote: str, gold_texts: list[str]) -> str:
+    """条件の付け足し1件の内訳を分ける(P44【v0.16】)。
+
+    分け方の規則は次の順に見る。
+
+    1. **列挙の展開**: 根拠の語句が区切りの語で複数に割れ、足した値がその中の1つで
+       ある(「本社執務室・社長室・…」から「本社執務室」を取り出した、など)
+    2. **1つの値の分解**: 足した値が、同じ件の正解の値か正解の根拠の語句の一部で
+       ある(「産後8週間を経過していない女性労働者」から「女性労働者」を割った、など)
+    3. **その他**: 上のどちらでもない(条文には載っているが、正解の条件とは別の
+       ことを条件にした)
+    """
+    v = _trim_enum_head(value)
+    if not v:
+        return "other"
+    parts = enum_parts(quote)
+    if len(parts) > 1 and v in parts:
+        return "enumeration"
+    for text in gold_texts:
+        target = text.strip()
+        if target and v != target and v in target:
+            return "split"
+    return "other"
 
 
 def _rescuing_suggestion(error: dict, suggestions: list[dict]) -> Optional[dict]:
@@ -1113,6 +1230,12 @@ def build_summary(
     context_condition_rows = [
         row for r in results for row in r.context_condition_rows()
     ]
+    # P44【v0.16】: 条件の付け足し(重大)の分類は変えない。そのうち「同じ件で正解の値も
+    # 出せていて、足した値が条文か出典付きの context に逐語で載っている」ものを
+    # 参考指標「逐語の付け足し」として別に数え、必ず併記する
+    added_rows = [row for r in results for row in r.added_value_rows()]
+    verbatim_added_rows = [row for row in added_rows if row["verbatim_added"]]
+
     primitive_checks = [p for r in results for p in r.primitive_checks]
     summary = {
         "items": len(results),
@@ -1135,6 +1258,19 @@ def build_summary(
             key: sum(1 for r in results if r.verdict == key) for key in VERDICT_LABELS
         },
         "errors_by_kind": by_kind,
+        # P44【v0.16】: 参考指標「逐語の付け足し」と、その内訳
+        "verbatim_added": len(verbatim_added_rows),
+        "verbatim_added_breakdown": {
+            key: sum(1 for row in verbatim_added_rows if row["breakdown"] == key)
+            for key in ADDED_BREAKDOWN_LABELS
+        },
+        # 参考: 条件の付け足しの全件についての内訳(逐語でない分・正解の値を1つも
+        # 出せなかった件の分も見えるようにする)
+        "condition_added_breakdown": {
+            key: sum(1 for row in added_rows if row["breakdown"] == key)
+            for key in ADDED_BREAKDOWN_LABELS
+        },
+        "condition_added_rows": added_rows,
         "severe_errors": sum(len(r.severe_errors) for r in results),
         "middle_errors": sum(len(r.middle_errors) for r in results),
         # 値の単位の突き合わせ
@@ -1408,10 +1544,12 @@ def run(
             ),
             "k": 1,
             "temperature": "指定できない（claude コマンド）" if claude_cli else TEMPERATURE,
-            "design": "前段 v0.15（第2要素「事実の抽出」。P34〜P43。"
+            "design": "前段 v0.16（第2要素「事実の抽出」。P34〜P44。"
             "P37 改訂＝寄せ先は同じ行為の fact／P40 再改訂＝新しい列を作った"
             "寄せ損ねは取りこぼし（中）／P36 改訂＝手順2 は条文本文＋context／"
-            "P43＝手順3a は緩めず、目標は「正しい＋提案で救える」と「値の突き合わせ」で見る）",
+            "P43＝手順3a は緩めず、目標は「正しい＋提案で救える」と「値の突き合わせ」で見る／"
+            "P44＝条件の付け足しの分類は変えず、逐語の付け足しを参考指標で併記し、"
+            "手順1 の手順B に「値の中身の列挙はまとめた側だけ」「1つの名詞句は割らない」を足した）",
             "note": "合格の条件は「ゲートをすり抜けた重大な誤りが0件」(P40・10.4.2節)。"
             "参考指標 slipped_strict（重大な誤りで疑いのゲートが1つも立たなかった件）"
             "を併記する。sources は評価しない(P39)。fact の名前は文字列で比べない(Q2)",
@@ -1465,6 +1603,20 @@ def print_summary(out: dict) -> None:
     for kind, label in ERROR_LABELS.items():
         weight = "重大" if kind in SEVERE_KINDS else "中"
         print(f"    {label}（{weight}）: {s['errors_by_kind'][kind]}件")
+    added_breakdown = s.get("verbatim_added_breakdown") or {}
+    all_added = s.get("condition_added_breakdown") or {}
+
+    def _fmt(bd: dict) -> str:
+        return "／".join(
+            f"{label} {bd.get(key, 0)}" for key, label in ADDED_BREAKDOWN_LABELS.items()
+        )
+
+    print(
+        f"  [参考] 逐語の付け足し: {s.get('verbatim_added', 0)}"
+        f"/{s['errors_by_kind']['condition_added']}件"
+        f"（{_fmt(added_breakdown)}。P44。重大の数え方は変えない）"
+    )
+    print(f"  [参考] 付け足しの全件の内訳: {_fmt(all_added)}")
     print(
         f"  値の突き合わせ: 正解 {s['gold_values']}件／出力 {s['output_values']}件／"
         f"対応 {s['matched_values']}件"

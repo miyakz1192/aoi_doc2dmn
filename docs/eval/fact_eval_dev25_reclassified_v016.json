@@ -1,0 +1,1158 @@
+{
+  "_meta": {
+    "design": "前段 v0.16",
+    "note": "第55回・第56回・第58回の結果を P44（v0.16）の数え方で数え直したもの。数え直しそのものは LLM を回していない（`--reclassify` と同じ道）。重大・中の分類の規則は v0.14 のまま変えていない",
+    "metrics": {
+      "(1) すり抜け": "重大な誤りでゲートが1つも立たなかった件。0件で合格（P40）",
+      "(2) 正しい＋提案で救える": "件の単位。その件の誤りが「提案で救える取りこぼし」だけなら救えるに数える",
+      "(3) 値の突き合わせ": "正解の値のうち出力と対応が取れた数。人が直す量の目安"
+    },
+    "p44_rule": {
+      "逐語の付け足し": "条件の付け足し（重大）のうち、(1) 同じ件で正解の値も1つ以上出せていて、(2) 足した値の根拠の語句が条文本文か出典付きの context に逐語で載っているもの。重大の数え方は変えない（P44）",
+      "内訳・列挙の展開": "足した値の根拠の語句が区切りの語（・／、又は・若しくは・及び・その他・や など）で複数に割れ、足した値がその中の1つであるもの",
+      "内訳・1つの値の分解": "足した値が、同じ件の正解の値か正解の根拠の語句の一部であるもの",
+      "内訳・その他": "上のどちらでもないもの（条文には載っているが、正解の条件とは別のことを条件にした）"
+    },
+    "attempts": {
+      "直す前": "第55回・第56回のプロンプト（v0.14／v0.15）",
+      "試行1": "手順B7・B8 を足した最初の書き方（「A（B・C）」「A：B、C」のように並べているとき）。手順C の並びにも及び、14b で条件の落としが増えた",
+      "再試行1": "外す範囲を「括弧の中」「「：」の後ろ」だけに狭め、まとめた呼び名の無い並びには当てないと明記した書き方（パートC の再試行1回目／2回まで）"
+    },
+    "claude_note": "Claude は temperature を指定できないので、同じプロンプトでも答えが揺れる。直す前・試行1・再試行1 をそれぞれ3回流して揺れの幅を測った（要判断2＝(B)）"
+  },
+  "runs": {
+    "14b_before": {
+      "label": "qwen2.5:14b-instruct・直す前（第55回パートD）",
+      "source": "docs/eval/fact_eval_dev25_20261203_v014.json",
+      "items": 25,
+      "slipped": 0,
+      "slipped_strict": 4,
+      "correct": 2,
+      "correct_or_rescuable": 2,
+      "rescuable_items": [],
+      "matched_values": 21,
+      "gold_values": 80,
+      "output_values": 59,
+      "severe_items": 6,
+      "middle_items": 23,
+      "errors_by_kind": {
+        "condition_added": 6,
+        "wrong_reuse": 0,
+        "value_mistaken": 1,
+        "condition_dropped": 27,
+        "reuse_missed": 15,
+        "grouping_differs": 2,
+        "notation_differs": 18
+      },
+      "verbatim_added": 2,
+      "verbatim_added_breakdown": {
+        "enumeration": 0,
+        "split": 0,
+        "other": 2
+      },
+      "condition_added_breakdown": {
+        "enumeration": 0,
+        "split": 0,
+        "other": 6
+      },
+      "reuse_missed_rescuable": 5,
+      "reuse_correct": 0,
+      "reuse_scope": 29,
+      "conditions_total": 76,
+      "conditions_verbatim": 74,
+      "conditions_from_context": 3,
+      "conditions_from_context_hit": 1,
+      "suggestion_hits": 12,
+      "suggestion_false_alarms": 14,
+      "excluded_values": 2,
+      "elapsed_seconds_total": 11502.6,
+      "elapsed_seconds_per_item": 460.1
+    },
+    "32b_before": {
+      "label": "qwen2.5:32b-instruct・直す前（第55回パートE）",
+      "source": "docs/eval/fact_eval_dev25_20261205_v014_32b.json",
+      "items": 25,
+      "slipped": 0,
+      "slipped_strict": 2,
+      "correct": 2,
+      "correct_or_rescuable": 3,
+      "rescuable_items": [
+        "mhlw_r7dec_art58_3_5"
+      ],
+      "matched_values": 31,
+      "gold_values": 80,
+      "output_values": 75,
+      "severe_items": 7,
+      "middle_items": 23,
+      "errors_by_kind": {
+        "condition_added": 12,
+        "wrong_reuse": 0,
+        "value_mistaken": 1,
+        "condition_dropped": 20,
+        "reuse_missed": 22,
+        "grouping_differs": 4,
+        "notation_differs": 14
+      },
+      "verbatim_added": 7,
+      "verbatim_added_breakdown": {
+        "enumeration": 5,
+        "split": 0,
+        "other": 2
+      },
+      "condition_added_breakdown": {
+        "enumeration": 5,
+        "split": 1,
+        "other": 6
+      },
+      "reuse_missed_rescuable": 8,
+      "reuse_correct": 1,
+      "reuse_scope": 29,
+      "conditions_total": 79,
+      "conditions_verbatim": 78,
+      "conditions_from_context": 8,
+      "conditions_from_context_hit": 3,
+      "suggestion_hits": 12,
+      "suggestion_false_alarms": 8,
+      "excluded_values": 3,
+      "elapsed_seconds_total": 20644.2,
+      "elapsed_seconds_per_item": 825.8
+    },
+    "claude_before_run1": {
+      "label": "Claude Sonnet・直す前・1回目（第56回パートC）",
+      "source": "docs/eval/fact_eval_dev25_20261206_v015_claude_sonnet.json",
+      "items": 25,
+      "slipped": 0,
+      "slipped_strict": 3,
+      "correct": 2,
+      "correct_or_rescuable": 3,
+      "rescuable_items": [
+        "mhlw_r7dec_art58_3_5"
+      ],
+      "matched_values": 44,
+      "gold_values": 80,
+      "output_values": 92,
+      "severe_items": 12,
+      "middle_items": 22,
+      "errors_by_kind": {
+        "condition_added": 23,
+        "wrong_reuse": 0,
+        "value_mistaken": 1,
+        "condition_dropped": 13,
+        "reuse_missed": 20,
+        "grouping_differs": 8,
+        "notation_differs": 12
+      },
+      "verbatim_added": 15,
+      "verbatim_added_breakdown": {
+        "enumeration": 10,
+        "split": 1,
+        "other": 4
+      },
+      "condition_added_breakdown": {
+        "enumeration": 14,
+        "split": 2,
+        "other": 7
+      },
+      "reuse_missed_rescuable": 11,
+      "reuse_correct": 1,
+      "reuse_scope": 29,
+      "conditions_total": 98,
+      "conditions_verbatim": 95,
+      "conditions_from_context": 12,
+      "conditions_from_context_hit": 3,
+      "suggestion_hits": 17,
+      "suggestion_false_alarms": 18,
+      "excluded_values": 2,
+      "elapsed_seconds_total": 271.7,
+      "elapsed_seconds_per_item": 10.9
+    },
+    "claude_before_run2": {
+      "label": "Claude Sonnet・直す前・2回目（第58回パートA3）",
+      "source": "docs/eval/fact_eval_dev25_20261207_v015_claude_sonnet_run2.json",
+      "items": 25,
+      "slipped": 0,
+      "slipped_strict": 4,
+      "correct": 3,
+      "correct_or_rescuable": 4,
+      "rescuable_items": [
+        "mhlw_r7dec_art58_3_5"
+      ],
+      "matched_values": 46,
+      "gold_values": 80,
+      "output_values": 91,
+      "severe_items": 9,
+      "middle_items": 22,
+      "errors_by_kind": {
+        "condition_added": 22,
+        "wrong_reuse": 0,
+        "value_mistaken": 0,
+        "condition_dropped": 12,
+        "reuse_missed": 20,
+        "grouping_differs": 3,
+        "notation_differs": 13
+      },
+      "verbatim_added": 14,
+      "verbatim_added_breakdown": {
+        "enumeration": 10,
+        "split": 0,
+        "other": 4
+      },
+      "condition_added_breakdown": {
+        "enumeration": 13,
+        "split": 2,
+        "other": 7
+      },
+      "reuse_missed_rescuable": 8,
+      "reuse_correct": 1,
+      "reuse_scope": 29,
+      "conditions_total": 98,
+      "conditions_verbatim": 97,
+      "conditions_from_context": 12,
+      "conditions_from_context_hit": 3,
+      "suggestion_hits": 16,
+      "suggestion_false_alarms": 20,
+      "excluded_values": 1,
+      "elapsed_seconds_total": 489.2,
+      "elapsed_seconds_per_item": 19.6
+    },
+    "claude_before_run3": {
+      "label": "Claude Sonnet・直す前・3回目（第58回パートA3）",
+      "source": "docs/eval/fact_eval_dev25_20261207_v015_claude_sonnet_run3.json",
+      "items": 25,
+      "slipped": 0,
+      "slipped_strict": 3,
+      "correct": 2,
+      "correct_or_rescuable": 4,
+      "rescuable_items": [
+        "mhlw_r7dec_art58_3_5",
+        "mhlw_r7dec_art21_4"
+      ],
+      "matched_values": 44,
+      "gold_values": 80,
+      "output_values": 90,
+      "severe_items": 10,
+      "middle_items": 21,
+      "errors_by_kind": {
+        "condition_added": 21,
+        "wrong_reuse": 0,
+        "value_mistaken": 1,
+        "condition_dropped": 12,
+        "reuse_missed": 19,
+        "grouping_differs": 6,
+        "notation_differs": 14
+      },
+      "verbatim_added": 13,
+      "verbatim_added_breakdown": {
+        "enumeration": 10,
+        "split": 0,
+        "other": 3
+      },
+      "condition_added_breakdown": {
+        "enumeration": 14,
+        "split": 2,
+        "other": 5
+      },
+      "reuse_missed_rescuable": 9,
+      "reuse_correct": 1,
+      "reuse_scope": 29,
+      "conditions_total": 98,
+      "conditions_verbatim": 96,
+      "conditions_from_context": 12,
+      "conditions_from_context_hit": 3,
+      "suggestion_hits": 16,
+      "suggestion_false_alarms": 19,
+      "excluded_values": 2,
+      "elapsed_seconds_total": 492.7,
+      "elapsed_seconds_per_item": 19.7
+    },
+    "14b_try1": {
+      "label": "qwen2.5:14b-instruct・直した後（試行1。外す範囲が広い書き方）",
+      "source": "docs/eval/fact_eval_dev25_20261207_v016_try1_14b.json",
+      "items": 25,
+      "slipped": 0,
+      "slipped_strict": 3,
+      "correct": 1,
+      "correct_or_rescuable": 1,
+      "rescuable_items": [],
+      "matched_values": 15,
+      "gold_values": 80,
+      "output_values": 44,
+      "severe_items": 5,
+      "middle_items": 24,
+      "errors_by_kind": {
+        "condition_added": 4,
+        "wrong_reuse": 0,
+        "value_mistaken": 1,
+        "condition_dropped": 41,
+        "reuse_missed": 11,
+        "grouping_differs": 0,
+        "notation_differs": 16
+      },
+      "verbatim_added": 2,
+      "verbatim_added_breakdown": {
+        "enumeration": 0,
+        "split": 1,
+        "other": 1
+      },
+      "condition_added_breakdown": {
+        "enumeration": 0,
+        "split": 1,
+        "other": 3
+      },
+      "reuse_missed_rescuable": 2,
+      "reuse_correct": 0,
+      "reuse_scope": 29,
+      "conditions_total": 67,
+      "conditions_verbatim": 67,
+      "conditions_from_context": 2,
+      "conditions_from_context_hit": 1,
+      "suggestion_hits": 11,
+      "suggestion_false_alarms": 13,
+      "excluded_values": 2,
+      "elapsed_seconds_total": 9516.4,
+      "elapsed_seconds_per_item": 380.7
+    },
+    "claude_try1_run1": {
+      "label": "Claude Sonnet・試行1・1回目",
+      "source": "docs/eval/fact_eval_dev25_20261207_v016_try1_claude_sonnet_run1.json",
+      "items": 25,
+      "slipped": 0,
+      "slipped_strict": 2,
+      "correct": 2,
+      "correct_or_rescuable": 3,
+      "rescuable_items": [
+        "mhlw_r7dec_art58_3_5"
+      ],
+      "matched_values": 43,
+      "gold_values": 80,
+      "output_values": 77,
+      "severe_items": 8,
+      "middle_items": 22,
+      "errors_by_kind": {
+        "condition_added": 12,
+        "wrong_reuse": 0,
+        "value_mistaken": 0,
+        "condition_dropped": 15,
+        "reuse_missed": 20,
+        "grouping_differs": 7,
+        "notation_differs": 12
+      },
+      "verbatim_added": 5,
+      "verbatim_added_breakdown": {
+        "enumeration": 1,
+        "split": 1,
+        "other": 3
+      },
+      "condition_added_breakdown": {
+        "enumeration": 4,
+        "split": 2,
+        "other": 6
+      },
+      "reuse_missed_rescuable": 9,
+      "reuse_correct": 1,
+      "reuse_scope": 29,
+      "conditions_total": 86,
+      "conditions_verbatim": 84,
+      "conditions_from_context": 3,
+      "conditions_from_context_hit": 3,
+      "suggestion_hits": 17,
+      "suggestion_false_alarms": 11,
+      "excluded_values": 2,
+      "elapsed_seconds_total": 278.7,
+      "elapsed_seconds_per_item": 11.1
+    },
+    "claude_try1_run2": {
+      "label": "Claude Sonnet・試行1・2回目",
+      "source": "docs/eval/fact_eval_dev25_20261207_v016_try1_claude_sonnet_run2.json",
+      "items": 25,
+      "slipped": 0,
+      "slipped_strict": 5,
+      "correct": 4,
+      "correct_or_rescuable": 5,
+      "rescuable_items": [
+        "mhlw_r7dec_art58_3_5"
+      ],
+      "matched_values": 45,
+      "gold_values": 80,
+      "output_values": 74,
+      "severe_items": 8,
+      "middle_items": 20,
+      "errors_by_kind": {
+        "condition_added": 12,
+        "wrong_reuse": 0,
+        "value_mistaken": 0,
+        "condition_dropped": 18,
+        "reuse_missed": 16,
+        "grouping_differs": 3,
+        "notation_differs": 8
+      },
+      "verbatim_added": 5,
+      "verbatim_added_breakdown": {
+        "enumeration": 1,
+        "split": 0,
+        "other": 4
+      },
+      "condition_added_breakdown": {
+        "enumeration": 4,
+        "split": 1,
+        "other": 7
+      },
+      "reuse_missed_rescuable": 9,
+      "reuse_correct": 1,
+      "reuse_scope": 29,
+      "conditions_total": 83,
+      "conditions_verbatim": 80,
+      "conditions_from_context": 3,
+      "conditions_from_context_hit": 3,
+      "suggestion_hits": 17,
+      "suggestion_false_alarms": 17,
+      "excluded_values": 2,
+      "elapsed_seconds_total": 277.2,
+      "elapsed_seconds_per_item": 11.1
+    },
+    "claude_try1_run3": {
+      "label": "Claude Sonnet・試行1・3回目",
+      "source": "docs/eval/fact_eval_dev25_20261207_v016_try1_claude_sonnet_run3.json",
+      "items": 25,
+      "slipped": 0,
+      "slipped_strict": 4,
+      "correct": 2,
+      "correct_or_rescuable": 3,
+      "rescuable_items": [
+        "mhlw_r7dec_art58_3_5"
+      ],
+      "matched_values": 47,
+      "gold_values": 80,
+      "output_values": 76,
+      "severe_items": 7,
+      "middle_items": 22,
+      "errors_by_kind": {
+        "condition_added": 12,
+        "wrong_reuse": 0,
+        "value_mistaken": 0,
+        "condition_dropped": 15,
+        "reuse_missed": 19,
+        "grouping_differs": 3,
+        "notation_differs": 9
+      },
+      "verbatim_added": 5,
+      "verbatim_added_breakdown": {
+        "enumeration": 1,
+        "split": 0,
+        "other": 4
+      },
+      "condition_added_breakdown": {
+        "enumeration": 4,
+        "split": 1,
+        "other": 7
+      },
+      "reuse_missed_rescuable": 7,
+      "reuse_correct": 1,
+      "reuse_scope": 29,
+      "conditions_total": 85,
+      "conditions_verbatim": 83,
+      "conditions_from_context": 3,
+      "conditions_from_context_hit": 3,
+      "suggestion_hits": 15,
+      "suggestion_false_alarms": 14,
+      "excluded_values": 1,
+      "elapsed_seconds_total": 283.7,
+      "elapsed_seconds_per_item": 11.3
+    },
+    "14b_retry1": {
+      "label": "qwen2.5:14b-instruct・直した後（再試行1。括弧と「：」に狭めた書き方）",
+      "source": "docs/eval/fact_eval_dev25_20261207_v016_14b.json",
+      "items": 25,
+      "slipped": 0,
+      "slipped_strict": 2,
+      "correct": 1,
+      "correct_or_rescuable": 1,
+      "rescuable_items": [],
+      "matched_values": 14,
+      "gold_values": 80,
+      "output_values": 46,
+      "severe_items": 5,
+      "middle_items": 24,
+      "errors_by_kind": {
+        "condition_added": 4,
+        "wrong_reuse": 0,
+        "value_mistaken": 1,
+        "condition_dropped": 37,
+        "reuse_missed": 16,
+        "grouping_differs": 2,
+        "notation_differs": 16
+      },
+      "verbatim_added": 1,
+      "verbatim_added_breakdown": {
+        "enumeration": 0,
+        "split": 1,
+        "other": 0
+      },
+      "condition_added_breakdown": {
+        "enumeration": 0,
+        "split": 1,
+        "other": 3
+      },
+      "reuse_missed_rescuable": 7,
+      "reuse_correct": 0,
+      "reuse_scope": 29,
+      "conditions_total": 68,
+      "conditions_verbatim": 68,
+      "conditions_from_context": 7,
+      "conditions_from_context_hit": 2,
+      "suggestion_hits": 10,
+      "suggestion_false_alarms": 15,
+      "excluded_values": 1,
+      "elapsed_seconds_total": 9974.8,
+      "elapsed_seconds_per_item": 399.0
+    },
+    "claude_retry1_run1": {
+      "label": "Claude Sonnet・再試行1・1回目",
+      "source": "docs/eval/fact_eval_dev25_20261207_v016_claude_sonnet_run1.json",
+      "items": 25,
+      "slipped": 0,
+      "slipped_strict": 4,
+      "correct": 3,
+      "correct_or_rescuable": 5,
+      "rescuable_items": [
+        "ipa_secguide_v4_phys_1_2_level1",
+        "mhlw_r7dec_art58_3_5"
+      ],
+      "matched_values": 43,
+      "gold_values": 80,
+      "output_values": 83,
+      "severe_items": 7,
+      "middle_items": 21,
+      "errors_by_kind": {
+        "condition_added": 12,
+        "wrong_reuse": 0,
+        "value_mistaken": 1,
+        "condition_dropped": 12,
+        "reuse_missed": 23,
+        "grouping_differs": 1,
+        "notation_differs": 8
+      },
+      "verbatim_added": 3,
+      "verbatim_added_breakdown": {
+        "enumeration": 1,
+        "split": 0,
+        "other": 2
+      },
+      "condition_added_breakdown": {
+        "enumeration": 5,
+        "split": 1,
+        "other": 6
+      },
+      "reuse_missed_rescuable": 15,
+      "reuse_correct": 1,
+      "reuse_scope": 29,
+      "conditions_total": 83,
+      "conditions_verbatim": 81,
+      "conditions_from_context": 3,
+      "conditions_from_context_hit": 3,
+      "suggestion_hits": 17,
+      "suggestion_false_alarms": 16,
+      "excluded_values": 3,
+      "elapsed_seconds_total": 293.3,
+      "elapsed_seconds_per_item": 11.7
+    },
+    "claude_retry1_run2": {
+      "label": "Claude Sonnet・再試行1・2回目",
+      "source": "docs/eval/fact_eval_dev25_20261207_v016_claude_sonnet_run2.json",
+      "items": 25,
+      "slipped": 0,
+      "slipped_strict": 6,
+      "correct": 3,
+      "correct_or_rescuable": 6,
+      "rescuable_items": [
+        "ipa_secguide_v4_phys_1_2_level1",
+        "mhlw_r7dec_art58_3_5",
+        "mhlw_r7dec_art25_2"
+      ],
+      "matched_values": 49,
+      "gold_values": 80,
+      "output_values": 92,
+      "severe_items": 11,
+      "middle_items": 22,
+      "errors_by_kind": {
+        "condition_added": 23,
+        "wrong_reuse": 0,
+        "value_mistaken": 1,
+        "condition_dropped": 11,
+        "reuse_missed": 23,
+        "grouping_differs": 2,
+        "notation_differs": 8
+      },
+      "verbatim_added": 11,
+      "verbatim_added_breakdown": {
+        "enumeration": 6,
+        "split": 0,
+        "other": 5
+      },
+      "condition_added_breakdown": {
+        "enumeration": 12,
+        "split": 0,
+        "other": 11
+      },
+      "reuse_missed_rescuable": 13,
+      "reuse_correct": 1,
+      "reuse_scope": 29,
+      "conditions_total": 95,
+      "conditions_verbatim": 89,
+      "conditions_from_context": 8,
+      "conditions_from_context_hit": 3,
+      "suggestion_hits": 17,
+      "suggestion_false_alarms": 22,
+      "excluded_values": 1,
+      "elapsed_seconds_total": 292.8,
+      "elapsed_seconds_per_item": 11.7
+    },
+    "claude_retry1_run3": {
+      "label": "Claude Sonnet・再試行1・3回目",
+      "source": "docs/eval/fact_eval_dev25_20261207_v016_claude_sonnet_run3.json",
+      "items": 25,
+      "slipped": 0,
+      "slipped_strict": 4,
+      "correct": 4,
+      "correct_or_rescuable": 7,
+      "rescuable_items": [
+        "mhlw_r7dec_art58_3_4",
+        "mhlw_r7dec_art58_3_5",
+        "mhlw_r7dec_art25_2"
+      ],
+      "matched_values": 51,
+      "gold_values": 80,
+      "output_values": 86,
+      "severe_items": 9,
+      "middle_items": 21,
+      "errors_by_kind": {
+        "condition_added": 18,
+        "wrong_reuse": 0,
+        "value_mistaken": 0,
+        "condition_dropped": 14,
+        "reuse_missed": 21,
+        "grouping_differs": 3,
+        "notation_differs": 6
+      },
+      "verbatim_added": 10,
+      "verbatim_added_breakdown": {
+        "enumeration": 5,
+        "split": 1,
+        "other": 4
+      },
+      "condition_added_breakdown": {
+        "enumeration": 10,
+        "split": 1,
+        "other": 7
+      },
+      "reuse_missed_rescuable": 10,
+      "reuse_correct": 1,
+      "reuse_scope": 29,
+      "conditions_total": 92,
+      "conditions_verbatim": 88,
+      "conditions_from_context": 7,
+      "conditions_from_context_hit": 3,
+      "suggestion_hits": 16,
+      "suggestion_false_alarms": 16,
+      "excluded_values": 3,
+      "elapsed_seconds_total": 294.8,
+      "elapsed_seconds_per_item": 11.8
+    },
+    "oracle": {
+      "label": "オラクル＝正解どおりに入れたときの上限",
+      "source": "docs/eval/fact_eval_dev25_20261128_oracle_reclassified_v014.json",
+      "items": 25,
+      "slipped": 0,
+      "slipped_strict": 0,
+      "correct": 11,
+      "correct_or_rescuable": 24,
+      "rescuable_items": [
+        "ipa_secguide_v4_2_3_3_send",
+        "ipa_secguide_v4_phys_1_2_level1",
+        "ipa_secguide_v4_personnel_6_4_4_leave",
+        "ipa_secguide_v4_2_3_3_store",
+        "mhlw_r7dec_art58_3_4",
+        "mhlw_r7dec_art58_3_5",
+        "mhlw_r7dec_art25_2",
+        "mhlw_r7dec_art21_4",
+        "ipa_secguide_v4_2_3_3_wifi",
+        "ipa_secguide_v4_6_10_password_reuse",
+        "ipa_secguide_v4_personnel_6_4_2_cloud",
+        "ipa_secguide_v4_6_2_1_item2",
+        "ipa_secguide_v4_5_6_share"
+      ],
+      "matched_values": 54,
+      "gold_values": 80,
+      "output_values": 54,
+      "severe_items": 0,
+      "middle_items": 14,
+      "errors_by_kind": {
+        "condition_added": 0,
+        "wrong_reuse": 0,
+        "value_mistaken": 0,
+        "condition_dropped": 0,
+        "reuse_missed": 26,
+        "grouping_differs": 0,
+        "notation_differs": 0
+      },
+      "verbatim_added": 0,
+      "verbatim_added_breakdown": {
+        "enumeration": 0,
+        "split": 0,
+        "other": 0
+      },
+      "condition_added_breakdown": {
+        "enumeration": 0,
+        "split": 0,
+        "other": 0
+      },
+      "reuse_missed_rescuable": 25,
+      "reuse_correct": 3,
+      "reuse_scope": 29,
+      "conditions_total": 80,
+      "conditions_verbatim": 75,
+      "conditions_from_context": 0,
+      "conditions_from_context_hit": 0,
+      "suggestion_hits": 26,
+      "suggestion_false_alarms": 0,
+      "excluded_values": 0,
+      "elapsed_seconds_total": 0.1,
+      "elapsed_seconds_per_item": 0.0
+    }
+  },
+  "claude_variation": {
+    "before": {
+      "correct": {
+        "runs": [
+          2,
+          3,
+          2
+        ],
+        "min": 2,
+        "max": 3,
+        "mean": 2.3,
+        "width": 1
+      },
+      "correct_or_rescuable": {
+        "runs": [
+          3,
+          4,
+          4
+        ],
+        "min": 3,
+        "max": 4,
+        "mean": 3.7,
+        "width": 1
+      },
+      "matched_values": {
+        "runs": [
+          44,
+          46,
+          44
+        ],
+        "min": 44,
+        "max": 46,
+        "mean": 44.7,
+        "width": 2
+      },
+      "output_values": {
+        "runs": [
+          92,
+          91,
+          90
+        ],
+        "min": 90,
+        "max": 92,
+        "mean": 91,
+        "width": 2
+      },
+      "verbatim_added": {
+        "runs": [
+          15,
+          14,
+          13
+        ],
+        "min": 13,
+        "max": 15,
+        "mean": 14,
+        "width": 2
+      },
+      "condition_added": {
+        "runs": [
+          23,
+          22,
+          21
+        ],
+        "min": 21,
+        "max": 23,
+        "mean": 22,
+        "width": 2
+      },
+      "condition_dropped": {
+        "runs": [
+          13,
+          12,
+          12
+        ],
+        "min": 12,
+        "max": 13,
+        "mean": 12.3,
+        "width": 1
+      },
+      "reuse_missed": {
+        "runs": [
+          20,
+          20,
+          19
+        ],
+        "min": 19,
+        "max": 20,
+        "mean": 19.7,
+        "width": 1
+      },
+      "notation_differs": {
+        "runs": [
+          12,
+          13,
+          14
+        ],
+        "min": 12,
+        "max": 14,
+        "mean": 13,
+        "width": 2
+      }
+    },
+    "try1": {
+      "correct": {
+        "runs": [
+          2,
+          4,
+          2
+        ],
+        "min": 2,
+        "max": 4,
+        "mean": 2.7,
+        "width": 2
+      },
+      "correct_or_rescuable": {
+        "runs": [
+          3,
+          5,
+          3
+        ],
+        "min": 3,
+        "max": 5,
+        "mean": 3.7,
+        "width": 2
+      },
+      "matched_values": {
+        "runs": [
+          43,
+          45,
+          47
+        ],
+        "min": 43,
+        "max": 47,
+        "mean": 45,
+        "width": 4
+      },
+      "output_values": {
+        "runs": [
+          77,
+          74,
+          76
+        ],
+        "min": 74,
+        "max": 77,
+        "mean": 75.7,
+        "width": 3
+      },
+      "verbatim_added": {
+        "runs": [
+          5,
+          5,
+          5
+        ],
+        "min": 5,
+        "max": 5,
+        "mean": 5,
+        "width": 0
+      },
+      "condition_added": {
+        "runs": [
+          12,
+          12,
+          12
+        ],
+        "min": 12,
+        "max": 12,
+        "mean": 12,
+        "width": 0
+      },
+      "condition_dropped": {
+        "runs": [
+          15,
+          18,
+          15
+        ],
+        "min": 15,
+        "max": 18,
+        "mean": 16,
+        "width": 3
+      },
+      "reuse_missed": {
+        "runs": [
+          20,
+          16,
+          19
+        ],
+        "min": 16,
+        "max": 20,
+        "mean": 18.3,
+        "width": 4
+      },
+      "notation_differs": {
+        "runs": [
+          12,
+          8,
+          9
+        ],
+        "min": 8,
+        "max": 12,
+        "mean": 9.7,
+        "width": 4
+      }
+    },
+    "retry1": {
+      "correct": {
+        "runs": [
+          3,
+          3,
+          4
+        ],
+        "min": 3,
+        "max": 4,
+        "mean": 3.3,
+        "width": 1
+      },
+      "correct_or_rescuable": {
+        "runs": [
+          5,
+          6,
+          7
+        ],
+        "min": 5,
+        "max": 7,
+        "mean": 6,
+        "width": 2
+      },
+      "matched_values": {
+        "runs": [
+          43,
+          49,
+          51
+        ],
+        "min": 43,
+        "max": 51,
+        "mean": 47.7,
+        "width": 8
+      },
+      "output_values": {
+        "runs": [
+          83,
+          92,
+          86
+        ],
+        "min": 83,
+        "max": 92,
+        "mean": 87,
+        "width": 9
+      },
+      "verbatim_added": {
+        "runs": [
+          3,
+          11,
+          10
+        ],
+        "min": 3,
+        "max": 11,
+        "mean": 8,
+        "width": 8
+      },
+      "condition_added": {
+        "runs": [
+          12,
+          23,
+          18
+        ],
+        "min": 12,
+        "max": 23,
+        "mean": 17.7,
+        "width": 11
+      },
+      "condition_dropped": {
+        "runs": [
+          12,
+          11,
+          14
+        ],
+        "min": 11,
+        "max": 14,
+        "mean": 12.3,
+        "width": 3
+      },
+      "reuse_missed": {
+        "runs": [
+          23,
+          23,
+          21
+        ],
+        "min": 21,
+        "max": 23,
+        "mean": 22.3,
+        "width": 2
+      },
+      "notation_differs": {
+        "runs": [
+          8,
+          8,
+          6
+        ],
+        "min": 6,
+        "max": 8,
+        "mean": 7.3,
+        "width": 2
+      }
+    }
+  },
+  "effect_try1": {
+    "correct": {
+      "before_mean": 2.3,
+      "after_mean": 2.7,
+      "diff_mean": 0.4,
+      "spread_width": 2,
+      "beyond_spread": false
+    },
+    "correct_or_rescuable": {
+      "before_mean": 3.7,
+      "after_mean": 3.7,
+      "diff_mean": 0.0,
+      "spread_width": 2,
+      "beyond_spread": false
+    },
+    "matched_values": {
+      "before_mean": 44.7,
+      "after_mean": 45,
+      "diff_mean": 0.3,
+      "spread_width": 4,
+      "beyond_spread": false
+    },
+    "output_values": {
+      "before_mean": 91,
+      "after_mean": 75.7,
+      "diff_mean": -15.3,
+      "spread_width": 3,
+      "beyond_spread": true
+    },
+    "verbatim_added": {
+      "before_mean": 14,
+      "after_mean": 5,
+      "diff_mean": -9,
+      "spread_width": 2,
+      "beyond_spread": true
+    },
+    "condition_added": {
+      "before_mean": 22,
+      "after_mean": 12,
+      "diff_mean": -10,
+      "spread_width": 2,
+      "beyond_spread": true
+    },
+    "condition_dropped": {
+      "before_mean": 12.3,
+      "after_mean": 16,
+      "diff_mean": 3.7,
+      "spread_width": 3,
+      "beyond_spread": true
+    },
+    "reuse_missed": {
+      "before_mean": 19.7,
+      "after_mean": 18.3,
+      "diff_mean": -1.4,
+      "spread_width": 4,
+      "beyond_spread": false
+    },
+    "notation_differs": {
+      "before_mean": 13,
+      "after_mean": 9.7,
+      "diff_mean": -3.3,
+      "spread_width": 4,
+      "beyond_spread": false
+    }
+  },
+  "effect_retry1": {
+    "correct": {
+      "before_mean": 2.3,
+      "after_mean": 3.3,
+      "diff_mean": 1.0,
+      "spread_width": 1,
+      "beyond_spread": false
+    },
+    "correct_or_rescuable": {
+      "before_mean": 3.7,
+      "after_mean": 6,
+      "diff_mean": 2.3,
+      "spread_width": 2,
+      "beyond_spread": true
+    },
+    "matched_values": {
+      "before_mean": 44.7,
+      "after_mean": 47.7,
+      "diff_mean": 3.0,
+      "spread_width": 8,
+      "beyond_spread": false
+    },
+    "output_values": {
+      "before_mean": 91,
+      "after_mean": 87,
+      "diff_mean": -4,
+      "spread_width": 9,
+      "beyond_spread": false
+    },
+    "verbatim_added": {
+      "before_mean": 14,
+      "after_mean": 8,
+      "diff_mean": -6,
+      "spread_width": 8,
+      "beyond_spread": false
+    },
+    "condition_added": {
+      "before_mean": 22,
+      "after_mean": 17.7,
+      "diff_mean": -4.3,
+      "spread_width": 11,
+      "beyond_spread": false
+    },
+    "condition_dropped": {
+      "before_mean": 12.3,
+      "after_mean": 12.3,
+      "diff_mean": 0.0,
+      "spread_width": 3,
+      "beyond_spread": false
+    },
+    "reuse_missed": {
+      "before_mean": 19.7,
+      "after_mean": 22.3,
+      "diff_mean": 2.6,
+      "spread_width": 2,
+      "beyond_spread": true
+    },
+    "notation_differs": {
+      "before_mean": 13,
+      "after_mean": 7.3,
+      "diff_mean": -5.7,
+      "spread_width": 2,
+      "beyond_spread": true
+    }
+  }
+}
