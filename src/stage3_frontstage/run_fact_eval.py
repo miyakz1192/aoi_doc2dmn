@@ -81,8 +81,10 @@ from .fact_extractor import (
     REUSE_PROMPT_MARKER,
     TEMPERATURE,
     FactExtractionResult,
+    ClaudeCliLlm,
     FactExtractor,
     OllamaJsonLlm,
+    is_claude_cli_model,
     normalize_value,
 )
 from src.common import mem_guard
@@ -1095,6 +1097,19 @@ def build_summary(
         for hit in [_rescuing_suggestion(e, r.suggestions)]
         if hit is not None
     ]
+    # P43【v0.15】: 事実の抽出の目標は「正しい＋提案で救える」で見る。
+    # 件の単位で、その件の誤りが「提案で救える取りこぼし」だけなら救えるに数える
+    rescuable_items = [
+        r.gold_id
+        for r in results
+        if not r.correct
+        and r.errors
+        and all(
+            e["kind"] == "reuse_missed"
+            and _rescuing_suggestion(e, r.suggestions) is not None
+            for e in r.errors
+        )
+    ]
     context_condition_rows = [
         row for r in results for row in r.context_condition_rows()
     ]
@@ -1112,6 +1127,10 @@ def build_summary(
         "severe_items": sum(1 for r in results if r.severe_errors),
         "middle_items": sum(1 for r in results if r.middle_errors),
         "correct": sum(1 for r in results if r.correct),
+        # P43【v0.15】: 目標の測り方。「正しい」に「誤りが提案で救える取りこぼしだけの件」を足す
+        "correct_or_rescuable": sum(1 for r in results if r.correct)
+        + len(rescuable_items),
+        "rescuable_items": rescuable_items,
         "by_verdict": {
             key: sum(1 for r in results if r.verdict == key) for key in VERDICT_LABELS
         },
@@ -1276,8 +1295,18 @@ def run(
     # P37 改訂: 寄せ先を「同じ行為の決定表が使う fact」に限るので、層3だけでなく
     # 層1・層2の配線も読む
     ledger = FactLedger.from_registry(registry)
+    claude_cli = is_claude_cli_model(model)
     if use_oracle:
         llm = OracleFactLlm(items)
+    elif claude_cli:
+        # 第56回パートB: ログイン済みの claude コマンドで読解の上限を測る。
+        # ローカルのモデルを使わないので、メモリの歯止めは要らない
+        llm = ClaudeCliLlm(model=model)
+        if verbose:
+            print(
+                f"claude コマンド(ヘッドレス)で流す: モデル {llm.model}"
+                "／temperature は指定できない（再現性の前提が 14b・32b と違う）"
+            )
     else:
         # 流す前に空きメモリを確かめる(足りなければここで止まる)
         mem_guard.check(model, verbose=verbose)
@@ -1368,12 +1397,21 @@ def run(
             "gold_file": None if gold_file is None else str(gold_file),
             "items": len(items),
             "registry": str(registry_path),
-            "llm": "oracle(偽物)" if use_oracle else f"ollama {llm.model}",  # type: ignore[union-attr]
+            "llm": (
+                "oracle(偽物)"
+                if use_oracle
+                else (
+                    f"claude-cli {llm.model}"  # type: ignore[union-attr]
+                    if claude_cli
+                    else f"ollama {llm.model}"  # type: ignore[union-attr]
+                )
+            ),
             "k": 1,
-            "temperature": TEMPERATURE,
-            "design": "前段 v0.14（第2要素「事実の抽出」。P34〜P42。"
+            "temperature": "指定できない（claude コマンド）" if claude_cli else TEMPERATURE,
+            "design": "前段 v0.15（第2要素「事実の抽出」。P34〜P43。"
             "P37 改訂＝寄せ先は同じ行為の fact／P40 再改訂＝新しい列を作った"
-            "寄せ損ねは取りこぼし（中）／P36 改訂＝手順2 は条文本文＋context）",
+            "寄せ損ねは取りこぼし（中）／P36 改訂＝手順2 は条文本文＋context／"
+            "P43＝手順3a は緩めず、目標は「正しい＋提案で救える」と「値の突き合わせ」で見る）",
             "note": "合格の条件は「ゲートをすり抜けた重大な誤りが0件」(P40・10.4.2節)。"
             "参考指標 slipped_strict（重大な誤りで疑いのゲートが1つも立たなかった件）"
             "を併記する。sources は評価しない(P39)。fact の名前は文字列で比べない(Q2)",
@@ -1384,7 +1422,9 @@ def run(
         "ledger_log": ledger_log,
         "ledger_after": ledger.to_json(),
     }
-    if not use_oracle:
+    if claude_cli:
+        out["_meta"]["claude_cli_usage"] = llm.usage()
+    elif not use_oracle:
         # 次の作業のためにモデルを降ろす(匿名メモリを返させる)
         mem_guard.release(model)
     if verbose:
@@ -1396,10 +1436,22 @@ def print_summary(out: dict) -> None:
     s = out["summary"]
     print("\n== 集計 ==")
     print(f"  件数: {s['items']}")
+    # P43【v0.15】: 目標の測り方。この3つを先頭に並べる
+    print("  -- 目標（P43）--")
     print(
-        f"  すり抜け(重大な誤りでゲート無し): {s['slipped']}件"
-        f" → {'合格' if s['slipped'] == 0 else '不合格'}（P40）"
+        f"  (1) すり抜け(重大な誤りでゲート無し): {s['slipped']}件"
+        f" → {'合格' if s['slipped'] == 0 else '不合格'}（合格の条件。P40）"
     )
+    print(
+        f"  (2) 正しい＋提案で救える: "
+        f"{s.get('correct_or_rescuable', s['correct'])}/{s['items']}"
+        f"（正しい {s['correct']}＋提案で救える {len(s.get('rescuable_items', []))}）"
+    )
+    print(
+        f"  (3) 値の突き合わせ: {s['matched_values']}/{s['gold_values']}"
+        f"（人が直す量の目安）"
+    )
+    print("  -- 内訳 --")
     print(
         f"  [参考] 重大な誤りで疑いのゲート無し: {s['slipped_strict']}件"
         f" {s['slipped_strict_items']}"
@@ -1489,7 +1541,9 @@ def main(argv: Optional[list[str]] = None) -> int:
         default=None,
         metavar="NAME",
         help="Ollama のモデル名（既定は qwen2.5:14b-instruct）。"
-        "パートE のように、より大きいモデルと比べるときに使う",
+        "パートE のように、より大きいモデルと比べるときに使う。"
+        "`claude` または `claude:<別名>`（例 claude:sonnet）を渡すと、"
+        "ログイン済みの claude コマンドのヘッドレスモードで流す（第56回パートB）",
     )
     parser.add_argument(
         "--reclassify",

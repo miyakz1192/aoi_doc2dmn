@@ -38,6 +38,10 @@ from src.stage3_frontstage.fact_gold import load_items as load_fact_gold_items  
 from src.stage3_frontstage.run_fact_eval import (  # noqa: E402
     MIDDLE_KINDS,
     SEVERE_KINDS,
+    GoldValue,
+    ItemResult,
+    OutValue,
+    build_summary,
     gold_values,
     judge,
     load_items,
@@ -717,3 +721,134 @@ def test_rescuable_missed_needs_the_suggestion_to_hit_the_gold_column(dev25_item
     assert not _rescuing_suggestion(
         error, [{"value": "特権的操作", "answer": None}]
     )
+
+
+def _bare_item(errors, suggestions):
+    """集計だけを確かめるための、最小の1件。"""
+    return ItemResult(
+        order=1,
+        gold_id="g1",
+        clause_ref="第1条",
+        clause_text="第1条 本文",
+        action="共有",
+        gold=[GoldValue(variable="phone_match", value="一致", is_new=False)],
+        output=[OutValue(variable="phone_number_match", value="一致", is_new=True)],
+        errors=errors,
+        suggestions=suggestions,
+    )
+
+
+def test_the_goal_counts_items_whose_only_errors_are_rescuable():
+    """P43【v0.15】: 誤りが「提案で救える取りこぼし」だけの件は、目標に数える。
+
+    「正しい」の数え方は変えない。救える件は別に数えて足す。
+    """
+    item = _bare_item(
+        errors=[
+            {
+                "kind": "reuse_missed",
+                "value": "一致",
+                "fact": "phone_number_match",
+                "gold_fact": "phone_match",
+            }
+        ],
+        # 手順3b の提案が正解の列を当てている
+        suggestions=[{"value": "一致", "answer": "phone_match"}],
+    )
+
+    summary = build_summary([item], 1.0, [])
+
+    assert summary["correct"] == 0, "「正しい」の数え方は変えない"
+    assert summary["rescuable_items"] == ["g1"]
+    assert summary["correct_or_rescuable"] == 1
+
+
+def test_the_goal_does_not_count_an_item_with_another_kind_of_error():
+    """誤りが取りこぼし以外も含む件は、救えるに数えない。"""
+    item = _bare_item(
+        errors=[
+            {
+                "kind": "reuse_missed",
+                "value": "一致",
+                "fact": "phone_number_match",
+                "gold_fact": "phone_match",
+            },
+            {"kind": "condition_dropped", "value": "社外", "gold_fact": "scope"},
+        ],
+        suggestions=[{"value": "一致", "answer": "phone_match"}],
+    )
+
+    summary = build_summary([item], 1.0, [])
+
+    assert summary["rescuable_items"] == []
+    assert summary["correct_or_rescuable"] == 0
+
+
+def test_the_goal_does_not_count_a_missed_reuse_without_a_matching_suggestion():
+    """提案が正解の列を当てていない取りこぼしは、救えるに数えない。"""
+    item = _bare_item(
+        errors=[
+            {
+                "kind": "reuse_missed",
+                "value": "一致",
+                "fact": "phone_number_match",
+                "gold_fact": "phone_match",
+            }
+        ],
+        # 別の列を名指ししている
+        suggestions=[{"value": "一致", "answer": "birth_match"}],
+    )
+
+    summary = build_summary([item], 1.0, [])
+
+    assert summary["rescuable_items"] == []
+    assert summary["correct_or_rescuable"] == 0
+
+
+def test_the_claude_cli_model_flag_is_recognised():
+    """`--model claude:sonnet` は claude コマンドの経路を選ぶ(第56回パートB)。"""
+    from src.stage3_frontstage.fact_extractor import (
+        ClaudeCliLlm,
+        is_claude_cli_model,
+    )
+
+    assert is_claude_cli_model("claude") is True
+    assert is_claude_cli_model("claude:sonnet") is True
+    assert is_claude_cli_model("qwen2.5:14b-instruct") is False
+    assert is_claude_cli_model(None) is False
+    assert ClaudeCliLlm("claude").model == "sonnet"
+    assert ClaudeCliLlm("claude:opus").model == "opus"
+
+
+def test_the_claude_cli_call_drops_tools_and_settings():
+    """ツールと設定を落とした引数で呼ぶ(ファイルの読み書きをさせない)。"""
+    from src.common.claude_cli import _base_args
+
+    args = _base_args("sonnet")
+
+    assert args[:2] == ["claude", "-p"]
+    # ツールを全部落とす
+    assert args[args.index("--tools") + 1] == ""
+    # 許可を聞かれたら拒否する
+    assert args[args.index("--permission-prompts") + 1] == "none"
+    # ユーザ/プロジェクトの設定と MCP、スキルを読まない
+    assert args[args.index("--setting-sources") + 1] == ""
+    assert "--strict-mcp-config" in args
+    assert "--disable-slash-commands" in args
+    # 答えを機械で取り出せる形で受け取る
+    assert args[args.index("--output-format") + 1] == "json"
+    # Claude Code 自身のシステムプロンプトを差し替える
+    assert "--system-prompt" in args
+    # temperature は渡せない
+    assert not any(a.startswith("--temperature") for a in args)
+
+
+def test_the_claude_cli_strips_fences_and_prose_from_the_answer():
+    """答えに前置きやコードブロックの印が付いても JSON を取り出す。"""
+    from src.common.claude_cli import ClaudeCliError, extract_json_object
+
+    assert extract_json_object('{"conditions": []}') == {"conditions": []}
+    assert extract_json_object('```json\n{"a": 1}\n```') == {"a": 1}
+    assert extract_json_object('はい。\n{"a": 1}\nです。') == {"a": 1}
+    with pytest.raises(ClaudeCliError):
+        extract_json_object("JSON ではない文章")

@@ -1108,3 +1108,69 @@ class ScriptedJsonLlm:
         if not self.responses:
             raise AssertionError("ScriptedJsonLlm: 応答が足りません")
         return self.responses.pop(0)
+
+
+#: `--model` に渡したときに claude コマンドのヘッドレスモードを選ぶ印
+CLAUDE_MODEL_PREFIX = "claude:"
+
+
+def is_claude_cli_model(model: Optional[str]) -> bool:
+    """`--model` の値が claude コマンドを指しているか。"""
+    return bool(model) and (
+        model == "claude" or model.startswith(CLAUDE_MODEL_PREFIX)
+    )
+
+
+class ClaudeCliLlm:
+    """ログイン済みの claude コマンドのヘッドレスモード(`claude -p`)で動かす。
+
+    **読解の上限を測るためだけに使う**(第56回パートB)。P11(ローカルの LLM)は
+    変えないので、本番と開発の反復は `OllamaJsonLlm` のままである。
+
+    `OllamaJsonLlm` と同じ `complete_json()` を持つので、差し替えて使える。
+    ただし **temperature は指定できない**ので、渡された値は記録するだけで捨てる
+    (再現性の前提が 14b・32b と違う。`src/common/claude_cli.py` の説明を参照)。
+    答えから JSON を取り出せなかったときは `ClaudeCliError` を投げるので、
+    呼び出し側は 14b と同じ扱い(その手順の答えなし)にして件数を数える。
+    """
+
+    def __init__(
+        self,
+        model: Optional[str] = None,
+        timeout: int = 600,
+    ) -> None:
+        from src.common.claude_cli import DEFAULT_CLAUDE_MODEL
+
+        raw = model or ""
+        name = "" if raw == "claude" else raw.removeprefix(CLAUDE_MODEL_PREFIX)
+        self.model = name or DEFAULT_CLAUDE_MODEL
+        self.timeout = timeout
+        #: 1回ごとの記録(所要時間・トークン数・費用の見込み)
+        self.records: list[dict] = []
+        #: 指定されたが捨てた temperature(報告用)
+        self.ignored_temperatures: list[float] = []
+
+    def complete_json(self, prompt: str, *, temperature: float) -> dict:
+        from src.common.claude_cli import call_claude_cli_json
+
+        self.ignored_temperatures.append(temperature)
+        parsed, record = call_claude_cli_json(
+            prompt, model=self.model, timeout=self.timeout
+        )
+        self.records.append(record)
+        return parsed
+
+    def usage(self) -> dict:
+        """呼び出しの合計(報告用)。"""
+        def total(key: str) -> int:
+            return sum(int(r.get(key) or 0) for r in self.records)
+
+        return {
+            "calls": len(self.records),
+            "input_tokens": total("input_tokens"),
+            "cache_read_input_tokens": total("cache_read_input_tokens"),
+            "cache_creation_input_tokens": total("cache_creation_input_tokens"),
+            "output_tokens": total("output_tokens"),
+            "cost_usd_estimate": sum(float(r.get("cost_usd") or 0.0) for r in self.records),
+            "duration_ms": total("duration_ms"),
+        }
