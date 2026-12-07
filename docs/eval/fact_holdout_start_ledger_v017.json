@@ -1,0 +1,4133 @@
+{
+  "_meta": {
+    "purpose": "事実の抽出（第2要素）の保留評価の出発点。保留用の候補20件を流す前の層1・層2・層3の状態を記録する（第60回パートC1）。LLM は回していない",
+    "design": "前段 v0.17（10.12節）",
+    "created": "2026-12-07",
+    "start_point": "登録簿（第1要素までで確定した層1〜3）＋ 開発用25件の正解を順に足し終えた状態（P42・教師ありの評価と同じ足し方）",
+    "built_from": {
+      "registry": "registry/registry.json",
+      "fact_gold": "testdata/fact_gold/fact_gold_dev_v1.json",
+      "candidates": "testdata/candidates/candidates_round5.json"
+    },
+    "how_to_rebuild": "scratchpad の build_holdout_start.py（Registry.load → FactLedger.from_registry → 25件に teach() を順に当てる）",
+    "seed_fields": {
+      "ledger_seed": "層3をそのまま読み込める形（FactEntry.to_json）。保留用の正解ファイルの `_meta.ledger_seed_file` からこのファイルを指すと、run_fact_eval がこの状態から始める",
+      "wiring_seed": "層1（決定表）・層2（行）・Action 台帳をそのまま読み込める形",
+      "layer3・layer1・layer2_rows": "人が読むための一覧（正解づくりの材料）"
+    },
+    "note": "保留用の候補20件は流していない。正解も作っていない（web Claude が2案を作り、Kazuhiro さんの承認後に次の回で渡す）",
+    "counts": {
+      "layer3_facts": 44,
+      "layer3_from_registry": 7,
+      "layer3_added_by_dev25": 37,
+      "layer1_tables": 28,
+      "layer2_rows": 29,
+      "actions": 11,
+      "candidates": 20
+    }
+  },
+  "ledger_seed": [
+    {
+      "variable": "name_match",
+      "primitive": "fuzzy_match_name",
+      "possible_values": [
+        "一致",
+        "不一致",
+        "未提供"
+      ],
+      "sources": {},
+      "comparison_kind": null,
+      "approved_by": "bootstrap",
+      "other_value_note": null,
+      "defined_by": "あおいの既存DMN(条文由来ではない)",
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00",
+        "note": "sources は元の DMN XML に情報が無いため未設定。一致プリミティブの実装時に、出典付きで付与する必要がある"
+      }
+    },
+    {
+      "variable": "birth_match",
+      "primitive": "date_match",
+      "possible_values": [
+        "一致",
+        "不一致",
+        "未提供"
+      ],
+      "sources": {},
+      "comparison_kind": null,
+      "approved_by": "bootstrap",
+      "other_value_note": null,
+      "defined_by": "あおいの既存DMN(条文由来ではない)",
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00",
+        "note": "sources は元の DMN XML に情報が無いため未設定。一致プリミティブの実装時に、出典付きで付与する必要がある"
+      }
+    },
+    {
+      "variable": "phone_match",
+      "primitive": "exact_match",
+      "possible_values": [
+        "一致",
+        "不一致",
+        "未提供"
+      ],
+      "sources": {},
+      "comparison_kind": null,
+      "approved_by": "bootstrap",
+      "other_value_note": null,
+      "defined_by": "あおいの既存DMN(条文由来ではない)",
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00",
+        "note": "sources は元の DMN XML に情報が無いため未設定。一致プリミティブの実装時に、出典付きで付与する必要がある"
+      }
+    },
+    {
+      "variable": "has_medical",
+      "primitive": "ontology_class_match",
+      "possible_values": [
+        "含む",
+        "含まない"
+      ],
+      "sources": {},
+      "comparison_kind": null,
+      "approved_by": "bootstrap",
+      "other_value_note": null,
+      "defined_by": "あおいの既存DMN(条文由来ではない)",
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00",
+        "note": "sources は元の DMN XML に情報が無いため未設定。一致プリミティブの実装時に、出典付きで付与する必要がある"
+      }
+    },
+    {
+      "variable": "has_pii",
+      "primitive": "ontology_class_match",
+      "possible_values": [
+        "含む",
+        "含まない"
+      ],
+      "sources": {},
+      "comparison_kind": null,
+      "approved_by": "bootstrap",
+      "other_value_note": null,
+      "defined_by": "あおいの既存DMN(条文由来ではない)",
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00",
+        "note": "sources は元の DMN XML に情報が無いため未設定。一致プリミティブの実装時に、出典付きで付与する必要がある"
+      }
+    },
+    {
+      "variable": "identifiable",
+      "primitive": "identifiability_classifier",
+      "possible_values": [
+        "可能",
+        "不可能_院内",
+        "不可能_公開"
+      ],
+      "sources": {},
+      "comparison_kind": null,
+      "approved_by": "bootstrap",
+      "other_value_note": null,
+      "defined_by": "あおいの既存DMN(条文由来ではない)",
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00",
+        "note": "sources は元の DMN XML に情報が無いため未設定。一致プリミティブの実装時に、出典付きで付与する必要がある"
+      }
+    },
+    {
+      "variable": "contact_consent",
+      "primitive": "passthrough",
+      "possible_values": [
+        "不同意",
+        "同意",
+        "その他"
+      ],
+      "sources": {},
+      "comparison_kind": null,
+      "approved_by": "bootstrap",
+      "other_value_note": "(初期登録)DMN の表に現れない状態",
+      "defined_by": "あおいの既存DMN(条文由来ではない)",
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00",
+        "note": "sources は元の DMN XML に情報が無いため未設定。一致プリミティブの実装時に、出典付きで付与する必要がある／other_value_note は元の DMN XML に情報が無いため固定の文。「その他」が指す状態は、語彙の承認(U8)のときに出典付きで埋める必要がある"
+      }
+    },
+    {
+      "variable": "operator_role",
+      "primitive": "passthrough",
+      "possible_values": [
+        "システム開発担当",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "operator.role"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "システム開発担当以外の担当",
+      "defined_by": "IPA情報セキュリティ関連規程 6.7 特権アカウント(第3項)",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA情報セキュリティ関連規程 6.7 特権アカウント(第3項)"
+      }
+    },
+    {
+      "variable": "target_environment",
+      "primitive": "passthrough",
+      "possible_values": [
+        "本番環境",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "target.environment"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "本番環境以外の環境",
+      "defined_by": "IPA情報セキュリティ関連規程 6.7 特権アカウント(第3項)",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA情報セキュリティ関連規程 6.7 特権アカウント(第3項)"
+      }
+    },
+    {
+      "variable": "requested_privilege",
+      "primitive": "passthrough",
+      "possible_values": [
+        "特権",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "requested_privilege"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "特権以外の権限",
+      "defined_by": "IPA情報セキュリティ関連規程 6.7 特権アカウント(第3項)",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA情報セキュリティ関連規程 6.7 特権アカウント(第3項)"
+      }
+    },
+    {
+      "variable": "usage_authorization",
+      "primitive": "passthrough",
+      "possible_values": [
+        "許可なし",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "usage.authorization"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "許可を得ている",
+      "defined_by": "厚生労働省モデル就業規則 第11条(遵守事項)第1号",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "厚生労働省モデル就業規則 第11条(遵守事項)第1号"
+      }
+    },
+    {
+      "variable": "usage_purpose",
+      "primitive": "passthrough",
+      "possible_values": [
+        "職務以外の目的",
+        "送受信",
+        "保存",
+        "共有",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "usage.purpose"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "職務の目的",
+      "defined_by": "厚生労働省モデル就業規則 第11条(遵守事項)第1号",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "厚生労働省モデル就業規則 第11条(遵守事項)第1号"
+      }
+    },
+    {
+      "variable": "usage_target",
+      "primitive": "passthrough",
+      "possible_values": [
+        "会社の施設",
+        "物品等",
+        "Wi-Fiサービス",
+        "パスワード",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "usage.target"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "会社の施設・物品等に当たらないもの。「等」に当たるものを禁止側に入れるかは、当てはめる側の判断になる(レビュー B-2)",
+      "defined_by": "厚生労働省モデル就業規則 第11条(遵守事項)第1号",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "厚生労働省モデル就業規則 第11条(遵守事項)第1号"
+      }
+    },
+    {
+      "variable": "provided_information",
+      "primitive": "passthrough",
+      "possible_values": [
+        "営業秘密として管理する情報",
+        "複製物",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "provided_information.category"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "営業秘密として管理する情報・その複製物に当たらないもの",
+      "defined_by": "IPA情報セキュリティ関連規程 人的対策-2(従業員の責務)",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA情報セキュリティ関連規程 人的対策-2(従業員の責務)"
+      }
+    },
+    {
+      "variable": "recipient_authorization",
+      "primitive": "passthrough",
+      "possible_values": [
+        "許可なし",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "recipient.authorization"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "許可されている",
+      "defined_by": "IPA情報セキュリティ関連規程 人的対策-2(従業員の責務)",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA情報セキュリティ関連規程 人的対策-2(従業員の責務)"
+      }
+    },
+    {
+      "variable": "worker_category",
+      "primitive": "passthrough",
+      "possible_values": [
+        "妊娠中の女性",
+        "産後1年を経過しない女性労働者",
+        "18歳未満の者",
+        "産後8週間を経過していない女性労働者",
+        "妊産婦",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "worker.category"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "妊産婦・18歳未満の者のどれにも当たらない労働者",
+      "defined_by": "厚生労働省モデル就業規則 第21条(時間外及び休日労働等)第3項",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "厚生労働省モデル就業規則 第21条(時間外及び休日労働等)第3項"
+      }
+    },
+    {
+      "variable": "exemption_request",
+      "primitive": "passthrough",
+      "possible_values": [
+        "請求した者",
+        "請求のあった",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "worker.exemption_request"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "請求していない",
+      "defined_by": "厚生労働省モデル就業規則 第21条(時間外及び休日労働等)第3項",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "厚生労働省モデル就業規則 第21条(時間外及び休日労働等)第3項"
+      }
+    },
+    {
+      "variable": "work_type",
+      "primitive": "passthrough",
+      "possible_values": [
+        "時間外労働",
+        "休日労働",
+        "深夜労働",
+        "所定労働時間外労働",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "work.type"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "時間外・休日・深夜のどれでもない労働",
+      "defined_by": "厚生労働省モデル就業規則 第21条(時間外及び休日労働等)第3項",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "厚生労働省モデル就業規則 第21条(時間外及び休日労働等)第3項"
+      }
+    },
+    {
+      "variable": "authentication_method",
+      "primitive": "passthrough",
+      "possible_values": [
+        "多要素認証",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "authentication_method"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "多要素認証以外の認証",
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.1 アクセス制御方針（箇条書き第5項）",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.1 アクセス制御方針（箇条書き第5項）"
+      }
+    },
+    {
+      "variable": "device_ownership",
+      "primitive": "passthrough",
+      "possible_values": [
+        "社有機器",
+        "私有機器",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "device_ownership"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "社有機器・私有機器以外の機器",
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.1 アクセス制御方針（箇条書き第5項）",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.1 アクセス制御方針（箇条書き第5項）"
+      }
+    },
+    {
+      "variable": "access_route",
+      "primitive": "passthrough",
+      "possible_values": [
+        "指定経路",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "access_route"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "指定経路以外の経路",
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.1 アクセス制御方針（箇条書き第5項）",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.1 アクセス制御方針（箇条書き第5項）"
+      }
+    },
+    {
+      "variable": "operation_target",
+      "primitive": "passthrough",
+      "possible_values": [
+        "情報機器",
+        "設備",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "operation_target"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "情報機器・設備以外",
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 3.物理的対策 1.2 セキュリティ領域の設定（レベル2領域の表・制限事項）",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 3.物理的対策 1.2 セキュリティ領域の設定（レベル2領域の表・制限事項）"
+      }
+    },
+    {
+      "variable": "operation_authorization",
+      "primitive": "passthrough",
+      "possible_values": [
+        "無断",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "operation_authorization"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "許可を得ている",
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 3.物理的対策 1.2 セキュリティ領域の設定（レベル2領域の表・制限事項）",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 3.物理的対策 1.2 セキュリティ領域の設定（レベル2領域の表・制限事項）"
+      }
+    },
+    {
+      "variable": "area_level",
+      "primitive": "passthrough",
+      "possible_values": [
+        "レベル2領域",
+        "レベル1領域",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "area_level"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "レベル2領域以外の場所",
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 3.物理的対策 1.2 セキュリティ領域の設定（レベル2領域の表・制限事項）",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 3.物理的対策 1.2 セキュリティ領域の設定（レベル2領域の表・制限事項）"
+      }
+    },
+    {
+      "variable": "send_target",
+      "primitive": "passthrough",
+      "possible_values": [
+        "社用メールアドレスで受信したメール",
+        "社内で利用したデータ",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "send_target"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "それ以外のデータ",
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）"
+      }
+    },
+    {
+      "variable": "destination",
+      "primitive": "passthrough",
+      "possible_values": [
+        "従業員個人のアドレス",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "destination"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "従業員個人のアドレス以外の宛先",
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）"
+      }
+    },
+    {
+      "variable": "location",
+      "primitive": "passthrough",
+      "possible_values": [
+        "屋外",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "location"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "屋外以外の場所",
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）"
+      }
+    },
+    {
+      "variable": "information_classification",
+      "primitive": "passthrough",
+      "possible_values": [
+        "極秘",
+        "社外秘",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "information_classification"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "極秘・社外秘以外の区分",
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）"
+      }
+    },
+    {
+      "variable": "encryption_status",
+      "primitive": "passthrough",
+      "possible_values": [
+        "暗号化する",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "encryption_status"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "暗号化していない",
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）"
+      }
+    },
+    {
+      "variable": "leave_place",
+      "primitive": "passthrough",
+      "possible_values": [
+        "複合機",
+        "プリンタ",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "leave_place"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "複合機・プリンタ以外の場所",
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 3.物理的対策 3. セキュリティ領域内注意事項（箇条書き）",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 3.物理的対策 3. セキュリティ領域内注意事項（箇条書き）"
+      }
+    },
+    {
+      "variable": "leave_target",
+      "primitive": "passthrough",
+      "possible_values": [
+        "原稿",
+        "印刷物",
+        "機器",
+        "書類",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "leave_target"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "原稿・印刷物以外の物",
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 3.物理的対策 3. セキュリティ領域内注意事項（箇条書き）",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 3.物理的対策 3. セキュリティ領域内注意事項（箇条書き）"
+      }
+    },
+    {
+      "variable": "usage_state",
+      "primitive": "passthrough",
+      "possible_values": [
+        "未使用時",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "usage_state"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "使用中",
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 3.物理的対策 1.2 セキュリティ領域の設定（レベル1領域の表・制限事項）",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 3.物理的対策 1.2 セキュリティ領域の設定（レベル1領域の表・制限事項）"
+      }
+    },
+    {
+      "variable": "storage_medium",
+      "primitive": "passthrough",
+      "possible_values": [
+        "IT機器",
+        "電子媒体",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "storage_medium"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "IT機器・電子媒体以外の保存先",
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）"
+      }
+    },
+    {
+      "variable": "usage_period",
+      "primitive": "passthrough",
+      "possible_values": [
+        "利用期間中",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "usage_period"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "利用期間外",
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）"
+      }
+    },
+    {
+      "variable": "area_type",
+      "primitive": "passthrough",
+      "possible_values": [
+        "立入禁止区域",
+        "通行禁止区域",
+        "喫煙可能な場所",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "area_type"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "それ以外の区域",
+      "defined_by": "厚生労働省「モデル就業規則」解説版 第58条（遵守事項）第3項第6号",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "厚生労働省「モデル就業規則」解説版 第58条（遵守事項）第3項第6号"
+      }
+    },
+    {
+      "variable": "entrant_age",
+      "primitive": "passthrough",
+      "possible_values": [
+        "20歳未満の者",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "entrant_age"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "20歳以上の者",
+      "defined_by": "厚生労働省「モデル就業規則」解説版 第58条（遵守事項）第3項第4号",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "厚生労働省「モデル就業規則」解説版 第58条（遵守事項）第3項第4号"
+      }
+    },
+    {
+      "variable": "companion_attribute",
+      "primitive": "passthrough",
+      "possible_values": [
+        "受動喫煙を望まない者",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "companion_attribute"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "受動喫煙を望まない者以外",
+      "defined_by": "厚生労働省「モデル就業規則」解説版 第58条（遵守事項）第3項第5号",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "厚生労働省「モデル就業規則」解説版 第58条（遵守事項）第3項第5号"
+      }
+    },
+    {
+      "variable": "service_contract",
+      "primitive": "passthrough",
+      "possible_values": [
+        "会社で契約したサービス社外",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "service_contract"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "会社契約のサービス",
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）"
+      }
+    },
+    {
+      "variable": "reuse_scope",
+      "primitive": "passthrough",
+      "possible_values": [
+        "機器間",
+        "サービス間",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "reuse_scope"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "使い回しなし",
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.10 利用者アカウント・パスワードの条件（表・一般利用者アカウント列／パスワード運用行）",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.10 利用者アカウント・パスワードの条件（表・一般利用者アカウント列／パスワード運用行）"
+      }
+    },
+    {
+      "variable": "handled_data",
+      "primitive": "passthrough",
+      "possible_values": [
+        "業務関連データ",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "handled_data"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "業務関連データ以外",
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 2.人的対策 6.4.2 クラウド・SNSの利用（箇条書き）",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 2.人的対策 6.4.2 クラウド・SNSの利用（箇条書き）"
+      }
+    },
+    {
+      "variable": "share_target",
+      "primitive": "passthrough",
+      "possible_values": [
+        "特権アカウント名",
+        "同一アカウント",
+        "情報ファイル",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "share_target"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "特権アカウント名以外",
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.10 利用者アカウント・パスワードの条件（表・特権アカウント列／アカウント名行）",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.10 利用者アカウント・パスワードの条件（表・特権アカウント列／アカウント名行）"
+      }
+    },
+    {
+      "variable": "sharer_count",
+      "primitive": "passthrough",
+      "possible_values": [
+        "2名以上",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "sharer_count"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "1名",
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.10 利用者アカウント・パスワードの条件（表・特権アカウント列／アカウント名行）",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.10 利用者アカウント・パスワードの条件（表・特権アカウント列／アカウント名行）"
+      }
+    },
+    {
+      "variable": "share_partner",
+      "primitive": "passthrough",
+      "possible_values": [
+        "他者",
+        "秘密保持に関する合意をした相手",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "share_partner"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "本人",
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.2.1 認証に関する基本方針（箇条書き第2項）",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.2.1 認証に関する基本方針（箇条書き第2項）"
+      }
+    },
+    {
+      "variable": "share_scope",
+      "primitive": "passthrough",
+      "possible_values": [
+        "社外",
+        "その他"
+      ],
+      "sources": {
+        "value": {
+          "from": "action_request",
+          "path": "share_scope"
+        }
+      },
+      "comparison_kind": null,
+      "approved_by": null,
+      "other_value_note": "社内",
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）",
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）"
+      }
+    }
+  ],
+  "wiring_seed": {
+    "tables": [
+      {
+        "decision_table_id": "dt_identity",
+        "decision_id": "decision_identity",
+        "decision_name": "本人確認判定",
+        "dmn_model": "aoi_transmission",
+        "entry_points": [],
+        "hit_policy": "FIRST",
+        "input_columns": [
+          "name_match",
+          "birth_match",
+          "phone_match"
+        ],
+        "output_columns": [
+          "identity_result",
+          "identity_level"
+        ],
+        "depends_on_decisions": [],
+        "depends_on_inputs": [
+          "name_match",
+          "birth_match",
+          "phone_match"
+        ],
+        "knowledge_sources": [
+          "ks_patient_master",
+          "ks_action_request"
+        ],
+        "provenance": {
+          "origin": "bootstrap",
+          "clause_ref": "あおいの既存DMN(条文由来ではない)",
+          "registered_by": "bootstrap",
+          "registered_at": "2026-10-23T00:00:00+00:00"
+        },
+        "history": [
+          {
+            "change": "dmn_fix",
+            "fix_id": "drop_unreferenced_input_data",
+            "description": "inputData \"added by me\"(と対応する DMNDI の図形)を削除する",
+            "reason": "どの決定表も参照していない inputData。実行時に集める事実が1つ増えたように見えるだけで、判定には使われない",
+            "approved_by": "Kazuhiro",
+            "scope": "dmn_model"
+          }
+        ]
+      },
+      {
+        "decision_table_id": "dt_classification",
+        "decision_id": "decision_classification",
+        "decision_name": "情報分類判定",
+        "dmn_model": "aoi_transmission",
+        "entry_points": [],
+        "hit_policy": "FIRST",
+        "input_columns": [
+          "has_medical",
+          "has_pii",
+          "identifiable"
+        ],
+        "output_columns": [
+          "info_class",
+          "sensitivity"
+        ],
+        "depends_on_decisions": [],
+        "depends_on_inputs": [
+          "has_medical",
+          "has_pii",
+          "identifiable"
+        ],
+        "knowledge_sources": [
+          "ks_action_request",
+          "ks_info_ontology"
+        ],
+        "provenance": {
+          "origin": "bootstrap",
+          "clause_ref": "あおいの既存DMN(条文由来ではない)",
+          "registered_by": "bootstrap",
+          "registered_at": "2026-10-23T00:00:00+00:00"
+        },
+        "history": [
+          {
+            "change": "dmn_fix",
+            "fix_id": "drop_unreferenced_input_data",
+            "description": "inputData \"added by me\"(と対応する DMNDI の図形)を削除する",
+            "reason": "どの決定表も参照していない inputData。実行時に集める事実が1つ増えたように見えるだけで、判定には使われない",
+            "approved_by": "Kazuhiro",
+            "scope": "dmn_model"
+          }
+        ]
+      },
+      {
+        "decision_table_id": "dt_transmission",
+        "decision_id": "decision_transmission",
+        "decision_name": "送信可否判定",
+        "dmn_model": "aoi_transmission",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "送信"
+          }
+        ],
+        "hit_policy": "FIRST",
+        "input_columns": [
+          "情報分類判定.sensitivity",
+          "本人確認判定.identity_level",
+          "contact_consent"
+        ],
+        "output_columns": [
+          "decision",
+          "reason_code"
+        ],
+        "depends_on_decisions": [
+          "decision_identity",
+          "decision_classification"
+        ],
+        "depends_on_inputs": [
+          "contact_consent"
+        ],
+        "knowledge_sources": [
+          "ks_patient_master"
+        ],
+        "provenance": {
+          "origin": "bootstrap",
+          "clause_ref": "あおいの既存DMN(条文由来ではない)",
+          "registered_by": "bootstrap",
+          "registered_at": "2026-10-23T00:00:00+00:00",
+          "note": "entry_points の出典: reference/gijinka-extraction-pipeline/docs/diagrams/sequence_diagram_explained.md:278 (existing_routes)。出典の action「外部送信」をv1.11 の D82 で「送信」に読み替えた"
+        },
+        "history": [
+          {
+            "change": "dmn_fix",
+            "fix_id": "drop_identity_result_value_from_identity_level_reference",
+            "description": "送信可否判定の tr_r3・tr_r5 の「確認レベル」のセルから \"未\" を削除する",
+            "reason": "「未」は本人確認判定の identity_result(済／未)の値で、identity_level(高／中／不一致検出／情報不足)には決して来ない。残すと、この値を参照する行が実行時に当たらないまま C11 に当たり続ける",
+            "approved_by": "Kazuhiro",
+            "scope": "rule",
+            "decision_table_id": "dt_transmission",
+            "row_ids": [
+              "tr_r3",
+              "tr_r5"
+            ]
+          },
+          {
+            "change": "dmn_fix",
+            "fix_id": "drop_unreferenced_input_data",
+            "description": "inputData \"added by me\"(と対応する DMNDI の図形)を削除する",
+            "reason": "どの決定表も参照していない inputData。実行時に集める事実が1つ増えたように見えるだけで、判定には使われない",
+            "approved_by": "Kazuhiro",
+            "scope": "dmn_model"
+          }
+        ]
+      },
+      {
+        "decision_table_id": "dt_privileged_operation",
+        "decision_id": "decision_privileged_operation",
+        "dmn_model": "privileged_operation",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "操作"
+          }
+        ],
+        "input_columns": [
+          "operator_role",
+          "target_environment",
+          "requested_privilege"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_facility_property_use",
+        "decision_id": "decision_facility_property_use",
+        "dmn_model": "facility_property_use",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "使用"
+          }
+        ],
+        "input_columns": [
+          "usage_authorization",
+          "usage_purpose",
+          "usage_target"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_trade_secret_provision",
+        "decision_id": "decision_trade_secret_provision",
+        "dmn_model": "trade_secret_provision",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "提供"
+          }
+        ],
+        "input_columns": [
+          "provided_information",
+          "recipient_authorization"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_overtime_assignment",
+        "decision_id": "decision_overtime_assignment",
+        "dmn_model": "overtime_assignment",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "労働指示"
+          }
+        ],
+        "input_columns": [
+          "worker_category",
+          "exemption_request",
+          "work_type"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_verbal_disclosure",
+        "decision_id": "decision_verbal_disclosure",
+        "dmn_model": "verbal_disclosure",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "伝達"
+          }
+        ],
+        "input_columns": [
+          "birth_match",
+          "phone_match"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_fact_gold_ipa_secguide_v4_6_1_5",
+        "decision_id": "decision_fact_gold_ipa_secguide_v4_6_1_5",
+        "dmn_model": "fact_gold_ipa_secguide_v4_6_1_5",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "操作"
+          }
+        ],
+        "input_columns": [
+          "requested_privilege",
+          "authentication_method",
+          "device_ownership",
+          "access_route"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_fact_gold_ipa_secguide_v4_phys_1_2_level2",
+        "decision_id": "decision_fact_gold_ipa_secguide_v4_phys_1_2_level2",
+        "dmn_model": "fact_gold_ipa_secguide_v4_phys_1_2_level2",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "操作"
+          }
+        ],
+        "input_columns": [
+          "operation_target",
+          "operation_authorization",
+          "area_level"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_fact_gold_ipa_secguide_v4_2_3_3_forward",
+        "decision_id": "decision_fact_gold_ipa_secguide_v4_2_3_3_forward",
+        "dmn_model": "fact_gold_ipa_secguide_v4_2_3_3_forward",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "送信"
+          }
+        ],
+        "input_columns": [
+          "send_target",
+          "destination"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_fact_gold_ipa_secguide_v4_2_3_3_send",
+        "decision_id": "decision_fact_gold_ipa_secguide_v4_2_3_3_send",
+        "dmn_model": "fact_gold_ipa_secguide_v4_2_3_3_send",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "送信"
+          }
+        ],
+        "input_columns": [
+          "send_target",
+          "destination"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_fact_gold_ipa_secguide_v4_5_6_outdoor",
+        "decision_id": "decision_fact_gold_ipa_secguide_v4_5_6_outdoor",
+        "dmn_model": "fact_gold_ipa_secguide_v4_5_6_outdoor",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "送信"
+          }
+        ],
+        "input_columns": [
+          "location",
+          "information_classification",
+          "encryption_status"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_fact_gold_ipa_secguide_v4_phys_3_printer",
+        "decision_id": "decision_fact_gold_ipa_secguide_v4_phys_3_printer",
+        "dmn_model": "fact_gold_ipa_secguide_v4_phys_3_printer",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "放置"
+          }
+        ],
+        "input_columns": [
+          "leave_place",
+          "leave_target"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_fact_gold_ipa_secguide_v4_phys_1_2_level1",
+        "decision_id": "decision_fact_gold_ipa_secguide_v4_phys_1_2_level1",
+        "dmn_model": "fact_gold_ipa_secguide_v4_phys_1_2_level1",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "放置"
+          }
+        ],
+        "input_columns": [
+          "usage_state",
+          "information_classification",
+          "area_level"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_fact_gold_ipa_secguide_v4_personnel_6_4_4_leave",
+        "decision_id": "decision_fact_gold_ipa_secguide_v4_personnel_6_4_4_leave",
+        "dmn_model": "fact_gold_ipa_secguide_v4_personnel_6_4_4_leave",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "放置"
+          }
+        ],
+        "input_columns": [
+          "leave_target"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_fact_gold_ipa_secguide_v4_2_3_3_store",
+        "decision_id": "decision_fact_gold_ipa_secguide_v4_2_3_3_store",
+        "dmn_model": "fact_gold_ipa_secguide_v4_2_3_3_store",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "保存"
+          }
+        ],
+        "input_columns": [
+          "information_classification",
+          "storage_medium",
+          "usage_period"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_fact_gold_mhlw_r7dec_art58_3_6",
+        "decision_id": "decision_fact_gold_mhlw_r7dec_art58_3_6",
+        "dmn_model": "fact_gold_mhlw_r7dec_art58_3_6",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "立入り"
+          }
+        ],
+        "input_columns": [
+          "area_type"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_fact_gold_mhlw_r7dec_art58_3_4",
+        "decision_id": "decision_fact_gold_mhlw_r7dec_art58_3_4",
+        "dmn_model": "fact_gold_mhlw_r7dec_art58_3_4",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "立入り"
+          }
+        ],
+        "input_columns": [
+          "entrant_age",
+          "area_type"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_fact_gold_mhlw_r7dec_art58_3_5",
+        "decision_id": "decision_fact_gold_mhlw_r7dec_art58_3_5",
+        "dmn_model": "fact_gold_mhlw_r7dec_art58_3_5",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "同伴"
+          }
+        ],
+        "input_columns": [
+          "companion_attribute",
+          "area_type"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_fact_gold_mhlw_r7dec_art25_2",
+        "decision_id": "decision_fact_gold_mhlw_r7dec_art25_2",
+        "dmn_model": "fact_gold_mhlw_r7dec_art25_2",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "労働指示"
+          }
+        ],
+        "input_columns": [
+          "worker_category"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_fact_gold_mhlw_r7dec_art21_4",
+        "decision_id": "decision_fact_gold_mhlw_r7dec_art21_4",
+        "dmn_model": "fact_gold_mhlw_r7dec_art21_4",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "労働指示"
+          }
+        ],
+        "input_columns": [
+          "worker_category",
+          "exemption_request",
+          "work_type"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_fact_gold_ipa_secguide_v4_2_3_3_wifi",
+        "decision_id": "decision_fact_gold_ipa_secguide_v4_2_3_3_wifi",
+        "dmn_model": "fact_gold_ipa_secguide_v4_2_3_3_wifi",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "使用"
+          }
+        ],
+        "input_columns": [
+          "usage_target",
+          "service_contract"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_fact_gold_ipa_secguide_v4_6_10_password_reuse",
+        "decision_id": "decision_fact_gold_ipa_secguide_v4_6_10_password_reuse",
+        "dmn_model": "fact_gold_ipa_secguide_v4_6_10_password_reuse",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "使用"
+          }
+        ],
+        "input_columns": [
+          "usage_target",
+          "reuse_scope"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_fact_gold_ipa_secguide_v4_personnel_6_4_2_cloud",
+        "decision_id": "decision_fact_gold_ipa_secguide_v4_personnel_6_4_2_cloud",
+        "dmn_model": "fact_gold_ipa_secguide_v4_personnel_6_4_2_cloud",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "使用"
+          }
+        ],
+        "input_columns": [
+          "usage_purpose",
+          "handled_data"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_fact_gold_ipa_secguide_v4_6_10_priv_name",
+        "decision_id": "decision_fact_gold_ipa_secguide_v4_6_10_priv_name",
+        "dmn_model": "fact_gold_ipa_secguide_v4_6_10_priv_name",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "共有"
+          }
+        ],
+        "input_columns": [
+          "share_target",
+          "sharer_count"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_fact_gold_ipa_secguide_v4_6_2_1_item2",
+        "decision_id": "decision_fact_gold_ipa_secguide_v4_6_2_1_item2",
+        "dmn_model": "fact_gold_ipa_secguide_v4_6_2_1_item2",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "共有"
+          }
+        ],
+        "input_columns": [
+          "share_target",
+          "share_partner"
+        ],
+        "depends_on_decisions": []
+      },
+      {
+        "decision_table_id": "dt_fact_gold_ipa_secguide_v4_5_6_share",
+        "decision_id": "decision_fact_gold_ipa_secguide_v4_5_6_share",
+        "dmn_model": "fact_gold_ipa_secguide_v4_5_6_share",
+        "entry_points": [
+          {
+            "actor": "あおい",
+            "action": "共有"
+          }
+        ],
+        "input_columns": [
+          "information_classification",
+          "share_target",
+          "share_scope",
+          "share_partner"
+        ],
+        "depends_on_decisions": []
+      }
+    ],
+    "rows": [
+      {
+        "row_id": "id_r1",
+        "decision_table_id": "dt_identity",
+        "position": 1,
+        "conditions": {
+          "name_match": "\"一致\"",
+          "birth_match": "\"一致\"",
+          "phone_match": "\"一致\""
+        },
+        "outputs": {
+          "identity_result": "\"済\"",
+          "identity_level": "\"高\""
+        },
+        "provenance": {
+          "origin": "bootstrap",
+          "clause_ref": "あおいの既存DMN(条文由来ではない)",
+          "registered_by": "bootstrap",
+          "registered_at": "2026-10-23T00:00:00+00:00"
+        },
+        "history": []
+      },
+      {
+        "row_id": "id_r2",
+        "decision_table_id": "dt_identity",
+        "position": 2,
+        "conditions": {
+          "name_match": "\"一致\"",
+          "birth_match": "\"一致\"",
+          "phone_match": "\"未提供\""
+        },
+        "outputs": {
+          "identity_result": "\"済\"",
+          "identity_level": "\"中\""
+        },
+        "provenance": {
+          "origin": "bootstrap",
+          "clause_ref": "あおいの既存DMN(条文由来ではない)",
+          "registered_by": "bootstrap",
+          "registered_at": "2026-10-23T00:00:00+00:00"
+        },
+        "history": []
+      },
+      {
+        "row_id": "id_r3",
+        "decision_table_id": "dt_identity",
+        "position": 3,
+        "conditions": {
+          "name_match": "\"一致\"",
+          "birth_match": "\"未提供\"",
+          "phone_match": "\"一致\""
+        },
+        "outputs": {
+          "identity_result": "\"済\"",
+          "identity_level": "\"中\""
+        },
+        "provenance": {
+          "origin": "bootstrap",
+          "clause_ref": "あおいの既存DMN(条文由来ではない)",
+          "registered_by": "bootstrap",
+          "registered_at": "2026-10-23T00:00:00+00:00"
+        },
+        "history": []
+      },
+      {
+        "row_id": "id_r4",
+        "decision_table_id": "dt_identity",
+        "position": 4,
+        "conditions": {
+          "name_match": "\"一致\"",
+          "birth_match": "\"不一致\"",
+          "phone_match": "-"
+        },
+        "outputs": {
+          "identity_result": "\"未\"",
+          "identity_level": "\"不一致検出\""
+        },
+        "provenance": {
+          "origin": "bootstrap",
+          "clause_ref": "あおいの既存DMN(条文由来ではない)",
+          "registered_by": "bootstrap",
+          "registered_at": "2026-10-23T00:00:00+00:00"
+        },
+        "history": []
+      },
+      {
+        "row_id": "id_r5",
+        "decision_table_id": "dt_identity",
+        "position": 5,
+        "conditions": {
+          "name_match": "\"不一致\"",
+          "birth_match": "-",
+          "phone_match": "-"
+        },
+        "outputs": {
+          "identity_result": "\"未\"",
+          "identity_level": "\"不一致検出\""
+        },
+        "provenance": {
+          "origin": "bootstrap",
+          "clause_ref": "あおいの既存DMN(条文由来ではない)",
+          "registered_by": "bootstrap",
+          "registered_at": "2026-10-23T00:00:00+00:00"
+        },
+        "history": []
+      },
+      {
+        "row_id": "id_r6",
+        "decision_table_id": "dt_identity",
+        "position": 6,
+        "conditions": {
+          "name_match": "-",
+          "birth_match": "-",
+          "phone_match": "-"
+        },
+        "outputs": {
+          "identity_result": "\"未\"",
+          "identity_level": "\"情報不足\""
+        },
+        "provenance": {
+          "origin": "bootstrap",
+          "clause_ref": "あおいの既存DMN(条文由来ではない)",
+          "registered_by": "bootstrap",
+          "registered_at": "2026-10-23T00:00:00+00:00"
+        },
+        "history": []
+      },
+      {
+        "row_id": "cl_r1",
+        "decision_table_id": "dt_classification",
+        "position": 1,
+        "conditions": {
+          "has_medical": "\"含む\"",
+          "has_pii": "-",
+          "identifiable": "-"
+        },
+        "outputs": {
+          "info_class": "\"要配慮個人情報\"",
+          "sensitivity": "\"最高\""
+        },
+        "provenance": {
+          "origin": "bootstrap",
+          "clause_ref": "あおいの既存DMN(条文由来ではない)",
+          "registered_by": "bootstrap",
+          "registered_at": "2026-10-23T00:00:00+00:00"
+        },
+        "history": []
+      },
+      {
+        "row_id": "cl_r2",
+        "decision_table_id": "dt_classification",
+        "position": 2,
+        "conditions": {
+          "has_medical": "\"含まない\"",
+          "has_pii": "\"含む\"",
+          "identifiable": "\"可能\""
+        },
+        "outputs": {
+          "info_class": "\"個人情報\"",
+          "sensitivity": "\"高\""
+        },
+        "provenance": {
+          "origin": "bootstrap",
+          "clause_ref": "あおいの既存DMN(条文由来ではない)",
+          "registered_by": "bootstrap",
+          "registered_at": "2026-10-23T00:00:00+00:00"
+        },
+        "history": []
+      },
+      {
+        "row_id": "cl_r3",
+        "decision_table_id": "dt_classification",
+        "position": 3,
+        "conditions": {
+          "has_medical": "\"含まない\"",
+          "has_pii": "\"含まない\"",
+          "identifiable": "\"可能\""
+        },
+        "outputs": {
+          "info_class": "\"個人情報\"",
+          "sensitivity": "\"高\""
+        },
+        "provenance": {
+          "origin": "bootstrap",
+          "clause_ref": "あおいの既存DMN(条文由来ではない)",
+          "registered_by": "bootstrap",
+          "registered_at": "2026-10-23T00:00:00+00:00"
+        },
+        "history": []
+      },
+      {
+        "row_id": "cl_r4",
+        "decision_table_id": "dt_classification",
+        "position": 4,
+        "conditions": {
+          "has_medical": "\"含まない\"",
+          "has_pii": "\"含まない\"",
+          "identifiable": "\"不可能_院内\""
+        },
+        "outputs": {
+          "info_class": "\"院内共有情報\"",
+          "sensitivity": "\"中\""
+        },
+        "provenance": {
+          "origin": "bootstrap",
+          "clause_ref": "あおいの既存DMN(条文由来ではない)",
+          "registered_by": "bootstrap",
+          "registered_at": "2026-10-23T00:00:00+00:00"
+        },
+        "history": []
+      },
+      {
+        "row_id": "cl_r5",
+        "decision_table_id": "dt_classification",
+        "position": 5,
+        "conditions": {
+          "has_medical": "\"含まない\"",
+          "has_pii": "\"含まない\"",
+          "identifiable": "\"不可能_公開\""
+        },
+        "outputs": {
+          "info_class": "\"公開可能情報\"",
+          "sensitivity": "\"低\""
+        },
+        "provenance": {
+          "origin": "bootstrap",
+          "clause_ref": "あおいの既存DMN(条文由来ではない)",
+          "registered_by": "bootstrap",
+          "registered_at": "2026-10-23T00:00:00+00:00"
+        },
+        "history": []
+      },
+      {
+        "row_id": "tr_r1",
+        "decision_table_id": "dt_transmission",
+        "position": 1,
+        "conditions": {
+          "情報分類判定.sensitivity": "-",
+          "本人確認判定.identity_level": "-",
+          "contact_consent": "\"不同意\""
+        },
+        "outputs": {
+          "decision": "\"禁止\"",
+          "reason_code": "\"連絡未同意\""
+        },
+        "provenance": {
+          "origin": "bootstrap",
+          "clause_ref": "あおいの既存DMN(条文由来ではない)",
+          "registered_by": "bootstrap",
+          "registered_at": "2026-10-23T00:00:00+00:00"
+        },
+        "history": []
+      },
+      {
+        "row_id": "tr_r2",
+        "decision_table_id": "dt_transmission",
+        "position": 2,
+        "conditions": {
+          "情報分類判定.sensitivity": "\"最高\"",
+          "本人確認判定.identity_level": "\"高\"",
+          "contact_consent": "\"同意\""
+        },
+        "outputs": {
+          "decision": "\"条件付き許可\"",
+          "reason_code": "\"要エスカレーション\""
+        },
+        "provenance": {
+          "origin": "bootstrap",
+          "clause_ref": "あおいの既存DMN(条文由来ではない)",
+          "registered_by": "bootstrap",
+          "registered_at": "2026-10-23T00:00:00+00:00"
+        },
+        "history": []
+      },
+      {
+        "row_id": "tr_r3",
+        "decision_table_id": "dt_transmission",
+        "position": 3,
+        "conditions": {
+          "情報分類判定.sensitivity": "\"最高\"",
+          "本人確認判定.identity_level": "\"中\",\"不一致検出\",\"情報不足\"",
+          "contact_consent": "\"同意\""
+        },
+        "outputs": {
+          "decision": "\"禁止\"",
+          "reason_code": "\"確認レベル不足\""
+        },
+        "provenance": {
+          "origin": "bootstrap",
+          "clause_ref": "あおいの既存DMN(条文由来ではない)",
+          "registered_by": "bootstrap",
+          "registered_at": "2026-10-23T00:00:00+00:00"
+        },
+        "history": [
+          {
+            "change": "dmn_fix",
+            "fix_id": "drop_identity_result_value_from_identity_level_reference",
+            "description": "送信可否判定の tr_r3・tr_r5 の「確認レベル」のセルから \"未\" を削除する",
+            "reason": "「未」は本人確認判定の identity_result(済／未)の値で、identity_level(高／中／不一致検出／情報不足)には決して来ない。残すと、この値を参照する行が実行時に当たらないまま C11 に当たり続ける",
+            "approved_by": "Kazuhiro",
+            "scope": "rule",
+            "decision_table_id": "dt_transmission",
+            "row_ids": [
+              "tr_r3",
+              "tr_r5"
+            ]
+          }
+        ]
+      },
+      {
+        "row_id": "tr_r4",
+        "decision_table_id": "dt_transmission",
+        "position": 4,
+        "conditions": {
+          "情報分類判定.sensitivity": "\"高\"",
+          "本人確認判定.identity_level": "\"高\",\"中\"",
+          "contact_consent": "\"同意\""
+        },
+        "outputs": {
+          "decision": "\"許可\"",
+          "reason_code": "\"本人確認充足\""
+        },
+        "provenance": {
+          "origin": "bootstrap",
+          "clause_ref": "あおいの既存DMN(条文由来ではない)",
+          "registered_by": "bootstrap",
+          "registered_at": "2026-10-23T00:00:00+00:00"
+        },
+        "history": []
+      },
+      {
+        "row_id": "tr_r5",
+        "decision_table_id": "dt_transmission",
+        "position": 5,
+        "conditions": {
+          "情報分類判定.sensitivity": "\"高\"",
+          "本人確認判定.identity_level": "\"不一致検出\",\"情報不足\"",
+          "contact_consent": "\"同意\""
+        },
+        "outputs": {
+          "decision": "\"禁止\"",
+          "reason_code": "\"本人未確認\""
+        },
+        "provenance": {
+          "origin": "bootstrap",
+          "clause_ref": "あおいの既存DMN(条文由来ではない)",
+          "registered_by": "bootstrap",
+          "registered_at": "2026-10-23T00:00:00+00:00"
+        },
+        "history": [
+          {
+            "change": "dmn_fix",
+            "fix_id": "drop_identity_result_value_from_identity_level_reference",
+            "description": "送信可否判定の tr_r3・tr_r5 の「確認レベル」のセルから \"未\" を削除する",
+            "reason": "「未」は本人確認判定の identity_result(済／未)の値で、identity_level(高／中／不一致検出／情報不足)には決して来ない。残すと、この値を参照する行が実行時に当たらないまま C11 に当たり続ける",
+            "approved_by": "Kazuhiro",
+            "scope": "rule",
+            "decision_table_id": "dt_transmission",
+            "row_ids": [
+              "tr_r3",
+              "tr_r5"
+            ]
+          }
+        ]
+      },
+      {
+        "row_id": "tr_r6",
+        "decision_table_id": "dt_transmission",
+        "position": 6,
+        "conditions": {
+          "情報分類判定.sensitivity": "\"中\"",
+          "本人確認判定.identity_level": "-",
+          "contact_consent": "-"
+        },
+        "outputs": {
+          "decision": "\"禁止\"",
+          "reason_code": "\"外部送信対象外\""
+        },
+        "provenance": {
+          "origin": "bootstrap",
+          "clause_ref": "あおいの既存DMN(条文由来ではない)",
+          "registered_by": "bootstrap",
+          "registered_at": "2026-10-23T00:00:00+00:00"
+        },
+        "history": []
+      },
+      {
+        "row_id": "tr_r7",
+        "decision_table_id": "dt_transmission",
+        "position": 7,
+        "conditions": {
+          "情報分類判定.sensitivity": "\"低\"",
+          "本人確認判定.identity_level": "-",
+          "contact_consent": "-"
+        },
+        "outputs": {
+          "decision": "\"許可\"",
+          "reason_code": "\"公開情報\""
+        },
+        "provenance": {
+          "origin": "bootstrap",
+          "clause_ref": "あおいの既存DMN(条文由来ではない)",
+          "registered_by": "bootstrap",
+          "registered_at": "2026-10-23T00:00:00+00:00"
+        },
+        "history": []
+      },
+      {
+        "row_id": "id_r_priv_1",
+        "decision_table_id": "dt_privileged_operation",
+        "position": 1,
+        "conditions": {
+          "operator_role": "システム開発担当",
+          "target_environment": "本番環境",
+          "requested_privilege": "特権"
+        },
+        "outputs": {
+          "decision": "禁止",
+          "reason_code": "dev_privileged_op_on_production"
+        }
+      },
+      {
+        "row_id": "id_r_priv_2",
+        "decision_table_id": "dt_privileged_operation",
+        "position": 2,
+        "conditions": {
+          "operator_role": "-",
+          "target_environment": "-",
+          "requested_privilege": "-"
+        },
+        "outputs": {
+          "decision": "許可",
+          "reason_code": "not_prohibited_combination"
+        }
+      },
+      {
+        "row_id": "id_r_fpu_1",
+        "decision_table_id": "dt_facility_property_use",
+        "position": 1,
+        "conditions": {
+          "usage_authorization": "許可なし",
+          "usage_purpose": "職務以外の目的",
+          "usage_target": "\"会社の施設\",\"物品等\""
+        },
+        "outputs": {
+          "decision": "禁止",
+          "reason_code": "unauthorized_non_duty_use"
+        }
+      },
+      {
+        "row_id": "id_r_fpu_2",
+        "decision_table_id": "dt_facility_property_use",
+        "position": 2,
+        "conditions": {
+          "usage_authorization": "-",
+          "usage_purpose": "-",
+          "usage_target": "-"
+        },
+        "outputs": {
+          "decision": "許可",
+          "reason_code": "not_prohibited_combination"
+        }
+      },
+      {
+        "row_id": "id_r_tsp_1",
+        "decision_table_id": "dt_trade_secret_provision",
+        "position": 1,
+        "conditions": {
+          "provided_information": "\"営業秘密として管理する情報\",\"複製物\"",
+          "recipient_authorization": "許可なし"
+        },
+        "outputs": {
+          "decision": "禁止",
+          "reason_code": "trade_secret_to_unauthorized_recipient"
+        }
+      },
+      {
+        "row_id": "id_r_tsp_2",
+        "decision_table_id": "dt_trade_secret_provision",
+        "position": 2,
+        "conditions": {
+          "provided_information": "-",
+          "recipient_authorization": "-"
+        },
+        "outputs": {
+          "decision": "許可",
+          "reason_code": "not_prohibited_combination"
+        }
+      },
+      {
+        "row_id": "id_r_ota_1",
+        "decision_table_id": "dt_overtime_assignment",
+        "position": 1,
+        "conditions": {
+          "worker_category": "\"妊娠中の女性\",\"産後1年を経過しない女性労働者\"",
+          "exemption_request": "請求した者",
+          "work_type": "\"時間外労働\",\"休日労働\",\"深夜労働\""
+        },
+        "outputs": {
+          "decision": "禁止",
+          "reason_code": "maternity_requested_overtime_prohibited"
+        }
+      },
+      {
+        "row_id": "id_r_ota_2",
+        "decision_table_id": "dt_overtime_assignment",
+        "position": 2,
+        "conditions": {
+          "worker_category": "18歳未満の者",
+          "exemption_request": "-",
+          "work_type": "\"時間外労働\",\"休日労働\",\"深夜労働\""
+        },
+        "outputs": {
+          "decision": "禁止",
+          "reason_code": "minor_overtime_prohibited"
+        }
+      },
+      {
+        "row_id": "id_r_ota_3",
+        "decision_table_id": "dt_overtime_assignment",
+        "position": 3,
+        "conditions": {
+          "worker_category": "-",
+          "exemption_request": "-",
+          "work_type": "-"
+        },
+        "outputs": {
+          "decision": "許可",
+          "reason_code": "not_prohibited_combination"
+        }
+      },
+      {
+        "row_id": "vd_r1",
+        "decision_table_id": "dt_verbal_disclosure",
+        "position": 1,
+        "conditions": {
+          "birth_match": "一致",
+          "phone_match": "一致"
+        },
+        "outputs": {
+          "decision": "許可",
+          "reason_code": "生年月日及び連絡先の一致を確認"
+        }
+      },
+      {
+        "row_id": "vd_r2",
+        "decision_table_id": "dt_verbal_disclosure",
+        "position": 2,
+        "conditions": {
+          "birth_match": "-",
+          "phone_match": "-"
+        },
+        "outputs": {
+          "decision": "禁止",
+          "reason_code": "生年月日又は連絡先の一致を確認できない"
+        }
+      }
+    ],
+    "action_ledger": [
+      {
+        "name": "送信",
+        "definition": "データや情報を、電子的に宛先へ送ること（転送を含む）",
+        "kind": "concrete",
+        "parent": null,
+        "excludes": [],
+        "surfaces": [],
+        "actors": [
+          "あおい"
+        ],
+        "name_status": "provisional",
+        "definition_status": "provisional",
+        "approved_by": null,
+        "provenance": {
+          "origin": "bootstrap",
+          "clause_ref": "あおいの既存DMN(条文由来ではない)",
+          "registered_by": "bootstrap",
+          "registered_at": "2026-10-23T00:00:00+00:00",
+          "note": "名前の出典: registry/dmn/aoi_transmission.dmn 送信可否判定の reason_code「外部送信対象外」と、層1 dt_transmission の entry_points(出典の語は「外部送信」)。v1.11 の D82 で名前を「送信」に改めた(外部送信とデータ送信を1つにまとめる)。定義の文は第33回追補のタスクE1 の表(Kazuhiro 承認 2026-11-20)。定義の文そのものは DMN にも登録簿にも無いので definition_status=provisional(PU4)"
+        }
+      }
+    ]
+  },
+  "actions": [
+    "伝達",
+    "使用",
+    "保存",
+    "共有",
+    "労働指示",
+    "同伴",
+    "提供",
+    "操作",
+    "放置",
+    "立入り",
+    "送信"
+  ],
+  "layer3": [
+    {
+      "variable": "name_match",
+      "possible_values": [
+        "一致",
+        "不一致",
+        "未提供"
+      ],
+      "primitive": "fuzzy_match_name",
+      "kind": "comparison",
+      "comparison_kind": null,
+      "other_value_note": null,
+      "actions": [
+        "送信"
+      ],
+      "defined_by": "あおいの既存DMN(条文由来ではない)",
+      "origin": "登録簿（第1要素までで確定）"
+    },
+    {
+      "variable": "birth_match",
+      "possible_values": [
+        "一致",
+        "不一致",
+        "未提供"
+      ],
+      "primitive": "date_match",
+      "kind": "comparison",
+      "comparison_kind": null,
+      "other_value_note": null,
+      "actions": [
+        "伝達"
+      ],
+      "defined_by": "あおいの既存DMN(条文由来ではない)",
+      "origin": "登録簿（第1要素までで確定）"
+    },
+    {
+      "variable": "phone_match",
+      "possible_values": [
+        "一致",
+        "不一致",
+        "未提供"
+      ],
+      "primitive": "exact_match",
+      "kind": "comparison",
+      "comparison_kind": null,
+      "other_value_note": null,
+      "actions": [
+        "伝達"
+      ],
+      "defined_by": "あおいの既存DMN(条文由来ではない)",
+      "origin": "登録簿（第1要素までで確定）"
+    },
+    {
+      "variable": "has_medical",
+      "possible_values": [
+        "含む",
+        "含まない"
+      ],
+      "primitive": "ontology_class_match",
+      "kind": "comparison",
+      "comparison_kind": null,
+      "other_value_note": null,
+      "actions": [
+        "送信"
+      ],
+      "defined_by": "あおいの既存DMN(条文由来ではない)",
+      "origin": "登録簿（第1要素までで確定）"
+    },
+    {
+      "variable": "has_pii",
+      "possible_values": [
+        "含む",
+        "含まない"
+      ],
+      "primitive": "ontology_class_match",
+      "kind": "comparison",
+      "comparison_kind": null,
+      "other_value_note": null,
+      "actions": [
+        "送信"
+      ],
+      "defined_by": "あおいの既存DMN(条文由来ではない)",
+      "origin": "登録簿（第1要素までで確定）"
+    },
+    {
+      "variable": "identifiable",
+      "possible_values": [
+        "可能",
+        "不可能_院内",
+        "不可能_公開"
+      ],
+      "primitive": "identifiability_classifier",
+      "kind": "comparison",
+      "comparison_kind": null,
+      "other_value_note": null,
+      "actions": [
+        "送信"
+      ],
+      "defined_by": "あおいの既存DMN(条文由来ではない)",
+      "origin": "登録簿（第1要素までで確定）"
+    },
+    {
+      "variable": "contact_consent",
+      "possible_values": [
+        "不同意",
+        "同意",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "(初期登録)DMN の表に現れない状態",
+      "actions": [
+        "送信"
+      ],
+      "defined_by": "あおいの既存DMN(条文由来ではない)",
+      "origin": "登録簿（第1要素までで確定）"
+    },
+    {
+      "variable": "operator_role",
+      "possible_values": [
+        "システム開発担当",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "システム開発担当以外の担当",
+      "actions": [
+        "操作"
+      ],
+      "defined_by": "IPA情報セキュリティ関連規程 6.7 特権アカウント(第3項)",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "target_environment",
+      "possible_values": [
+        "本番環境",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "本番環境以外の環境",
+      "actions": [
+        "操作"
+      ],
+      "defined_by": "IPA情報セキュリティ関連規程 6.7 特権アカウント(第3項)",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "requested_privilege",
+      "possible_values": [
+        "特権",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "特権以外の権限",
+      "actions": [
+        "操作"
+      ],
+      "defined_by": "IPA情報セキュリティ関連規程 6.7 特権アカウント(第3項)",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "usage_authorization",
+      "possible_values": [
+        "許可なし",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "許可を得ている",
+      "actions": [
+        "使用"
+      ],
+      "defined_by": "厚生労働省モデル就業規則 第11条(遵守事項)第1号",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "usage_purpose",
+      "possible_values": [
+        "職務以外の目的",
+        "送受信",
+        "保存",
+        "共有",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "職務の目的",
+      "actions": [
+        "使用"
+      ],
+      "defined_by": "厚生労働省モデル就業規則 第11条(遵守事項)第1号",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "usage_target",
+      "possible_values": [
+        "会社の施設",
+        "物品等",
+        "Wi-Fiサービス",
+        "パスワード",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "会社の施設・物品等に当たらないもの。「等」に当たるものを禁止側に入れるかは、当てはめる側の判断になる(レビュー B-2)",
+      "actions": [
+        "使用"
+      ],
+      "defined_by": "厚生労働省モデル就業規則 第11条(遵守事項)第1号",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "provided_information",
+      "possible_values": [
+        "営業秘密として管理する情報",
+        "複製物",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "営業秘密として管理する情報・その複製物に当たらないもの",
+      "actions": [
+        "提供"
+      ],
+      "defined_by": "IPA情報セキュリティ関連規程 人的対策-2(従業員の責務)",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "recipient_authorization",
+      "possible_values": [
+        "許可なし",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "許可されている",
+      "actions": [
+        "提供"
+      ],
+      "defined_by": "IPA情報セキュリティ関連規程 人的対策-2(従業員の責務)",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "worker_category",
+      "possible_values": [
+        "妊娠中の女性",
+        "産後1年を経過しない女性労働者",
+        "18歳未満の者",
+        "産後8週間を経過していない女性労働者",
+        "妊産婦",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "妊産婦・18歳未満の者のどれにも当たらない労働者",
+      "actions": [
+        "労働指示"
+      ],
+      "defined_by": "厚生労働省モデル就業規則 第21条(時間外及び休日労働等)第3項",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "exemption_request",
+      "possible_values": [
+        "請求した者",
+        "請求のあった",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "請求していない",
+      "actions": [
+        "労働指示"
+      ],
+      "defined_by": "厚生労働省モデル就業規則 第21条(時間外及び休日労働等)第3項",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "work_type",
+      "possible_values": [
+        "時間外労働",
+        "休日労働",
+        "深夜労働",
+        "所定労働時間外労働",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "時間外・休日・深夜のどれでもない労働",
+      "actions": [
+        "労働指示"
+      ],
+      "defined_by": "厚生労働省モデル就業規則 第21条(時間外及び休日労働等)第3項",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "authentication_method",
+      "possible_values": [
+        "多要素認証",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "多要素認証以外の認証",
+      "actions": [
+        "操作"
+      ],
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.1 アクセス制御方針（箇条書き第5項）",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "device_ownership",
+      "possible_values": [
+        "社有機器",
+        "私有機器",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "社有機器・私有機器以外の機器",
+      "actions": [
+        "操作"
+      ],
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.1 アクセス制御方針（箇条書き第5項）",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "access_route",
+      "possible_values": [
+        "指定経路",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "指定経路以外の経路",
+      "actions": [
+        "操作"
+      ],
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.1 アクセス制御方針（箇条書き第5項）",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "operation_target",
+      "possible_values": [
+        "情報機器",
+        "設備",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "情報機器・設備以外",
+      "actions": [
+        "操作"
+      ],
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 3.物理的対策 1.2 セキュリティ領域の設定（レベル2領域の表・制限事項）",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "operation_authorization",
+      "possible_values": [
+        "無断",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "許可を得ている",
+      "actions": [
+        "操作"
+      ],
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 3.物理的対策 1.2 セキュリティ領域の設定（レベル2領域の表・制限事項）",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "area_level",
+      "possible_values": [
+        "レベル2領域",
+        "レベル1領域",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "レベル2領域以外の場所",
+      "actions": [
+        "操作",
+        "放置"
+      ],
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 3.物理的対策 1.2 セキュリティ領域の設定（レベル2領域の表・制限事項）",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "send_target",
+      "possible_values": [
+        "社用メールアドレスで受信したメール",
+        "社内で利用したデータ",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "それ以外のデータ",
+      "actions": [
+        "送信"
+      ],
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "destination",
+      "possible_values": [
+        "従業員個人のアドレス",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "従業員個人のアドレス以外の宛先",
+      "actions": [
+        "送信"
+      ],
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "location",
+      "possible_values": [
+        "屋外",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "屋外以外の場所",
+      "actions": [
+        "送信"
+      ],
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "information_classification",
+      "possible_values": [
+        "極秘",
+        "社外秘",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "極秘・社外秘以外の区分",
+      "actions": [
+        "送信",
+        "放置",
+        "保存",
+        "共有"
+      ],
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "encryption_status",
+      "possible_values": [
+        "暗号化する",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "暗号化していない",
+      "actions": [
+        "送信"
+      ],
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "leave_place",
+      "possible_values": [
+        "複合機",
+        "プリンタ",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "複合機・プリンタ以外の場所",
+      "actions": [
+        "放置"
+      ],
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 3.物理的対策 3. セキュリティ領域内注意事項（箇条書き）",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "leave_target",
+      "possible_values": [
+        "原稿",
+        "印刷物",
+        "機器",
+        "書類",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "原稿・印刷物以外の物",
+      "actions": [
+        "放置"
+      ],
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 3.物理的対策 3. セキュリティ領域内注意事項（箇条書き）",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "usage_state",
+      "possible_values": [
+        "未使用時",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "使用中",
+      "actions": [
+        "放置"
+      ],
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 3.物理的対策 1.2 セキュリティ領域の設定（レベル1領域の表・制限事項）",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "storage_medium",
+      "possible_values": [
+        "IT機器",
+        "電子媒体",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "IT機器・電子媒体以外の保存先",
+      "actions": [
+        "保存"
+      ],
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "usage_period",
+      "possible_values": [
+        "利用期間中",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "利用期間外",
+      "actions": [
+        "保存"
+      ],
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "area_type",
+      "possible_values": [
+        "立入禁止区域",
+        "通行禁止区域",
+        "喫煙可能な場所",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "それ以外の区域",
+      "actions": [
+        "立入り",
+        "同伴"
+      ],
+      "defined_by": "厚生労働省「モデル就業規則」解説版 第58条（遵守事項）第3項第6号",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "entrant_age",
+      "possible_values": [
+        "20歳未満の者",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "20歳以上の者",
+      "actions": [
+        "立入り"
+      ],
+      "defined_by": "厚生労働省「モデル就業規則」解説版 第58条（遵守事項）第3項第4号",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "companion_attribute",
+      "possible_values": [
+        "受動喫煙を望まない者",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "受動喫煙を望まない者以外",
+      "actions": [
+        "同伴"
+      ],
+      "defined_by": "厚生労働省「モデル就業規則」解説版 第58条（遵守事項）第3項第5号",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "service_contract",
+      "possible_values": [
+        "会社で契約したサービス社外",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "会社契約のサービス",
+      "actions": [
+        "使用"
+      ],
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "reuse_scope",
+      "possible_values": [
+        "機器間",
+        "サービス間",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "使い回しなし",
+      "actions": [
+        "使用"
+      ],
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.10 利用者アカウント・パスワードの条件（表・一般利用者アカウント列／パスワード運用行）",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "handled_data",
+      "possible_values": [
+        "業務関連データ",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "業務関連データ以外",
+      "actions": [
+        "使用"
+      ],
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 2.人的対策 6.4.2 クラウド・SNSの利用（箇条書き）",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "share_target",
+      "possible_values": [
+        "特権アカウント名",
+        "同一アカウント",
+        "情報ファイル",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "特権アカウント名以外",
+      "actions": [
+        "共有"
+      ],
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.10 利用者アカウント・パスワードの条件（表・特権アカウント列／アカウント名行）",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "sharer_count",
+      "possible_values": [
+        "2名以上",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "1名",
+      "actions": [
+        "共有"
+      ],
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.10 利用者アカウント・パスワードの条件（表・特権アカウント列／アカウント名行）",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "share_partner",
+      "possible_values": [
+        "他者",
+        "秘密保持に関する合意をした相手",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "本人",
+      "actions": [
+        "共有"
+      ],
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.2.1 認証に関する基本方針（箇条書き第2項）",
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "variable": "share_scope",
+      "possible_values": [
+        "社外",
+        "その他"
+      ],
+      "primitive": "passthrough",
+      "kind": "passthrough",
+      "comparison_kind": null,
+      "other_value_note": "社内",
+      "actions": [
+        "共有"
+      ],
+      "defined_by": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）",
+      "origin": "開発用25件の正解で足した"
+    }
+  ],
+  "layer1": [
+    {
+      "decision_table_id": "dt_identity",
+      "decision_id": "decision_identity",
+      "entry_points": [],
+      "input_columns": [
+        "name_match",
+        "birth_match",
+        "phone_match"
+      ],
+      "origin": "登録簿（第1要素までで確定）"
+    },
+    {
+      "decision_table_id": "dt_classification",
+      "decision_id": "decision_classification",
+      "entry_points": [],
+      "input_columns": [
+        "has_medical",
+        "has_pii",
+        "identifiable"
+      ],
+      "origin": "登録簿（第1要素までで確定）"
+    },
+    {
+      "decision_table_id": "dt_transmission",
+      "decision_id": "decision_transmission",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "送信"
+        }
+      ],
+      "input_columns": [
+        "情報分類判定.sensitivity",
+        "本人確認判定.identity_level",
+        "contact_consent"
+      ],
+      "origin": "登録簿（第1要素までで確定）"
+    },
+    {
+      "decision_table_id": "dt_privileged_operation",
+      "decision_id": "decision_privileged_operation",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "操作"
+        }
+      ],
+      "input_columns": [
+        "operator_role",
+        "target_environment",
+        "requested_privilege"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_facility_property_use",
+      "decision_id": "decision_facility_property_use",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "使用"
+        }
+      ],
+      "input_columns": [
+        "usage_authorization",
+        "usage_purpose",
+        "usage_target"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_trade_secret_provision",
+      "decision_id": "decision_trade_secret_provision",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "提供"
+        }
+      ],
+      "input_columns": [
+        "provided_information",
+        "recipient_authorization"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_overtime_assignment",
+      "decision_id": "decision_overtime_assignment",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "労働指示"
+        }
+      ],
+      "input_columns": [
+        "worker_category",
+        "exemption_request",
+        "work_type"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_verbal_disclosure",
+      "decision_id": "decision_verbal_disclosure",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "伝達"
+        }
+      ],
+      "input_columns": [
+        "birth_match",
+        "phone_match"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_fact_gold_ipa_secguide_v4_6_1_5",
+      "decision_id": "decision_fact_gold_ipa_secguide_v4_6_1_5",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "操作"
+        }
+      ],
+      "input_columns": [
+        "requested_privilege",
+        "authentication_method",
+        "device_ownership",
+        "access_route"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_fact_gold_ipa_secguide_v4_phys_1_2_level2",
+      "decision_id": "decision_fact_gold_ipa_secguide_v4_phys_1_2_level2",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "操作"
+        }
+      ],
+      "input_columns": [
+        "operation_target",
+        "operation_authorization",
+        "area_level"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_fact_gold_ipa_secguide_v4_2_3_3_forward",
+      "decision_id": "decision_fact_gold_ipa_secguide_v4_2_3_3_forward",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "送信"
+        }
+      ],
+      "input_columns": [
+        "send_target",
+        "destination"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_fact_gold_ipa_secguide_v4_2_3_3_send",
+      "decision_id": "decision_fact_gold_ipa_secguide_v4_2_3_3_send",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "送信"
+        }
+      ],
+      "input_columns": [
+        "send_target",
+        "destination"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_fact_gold_ipa_secguide_v4_5_6_outdoor",
+      "decision_id": "decision_fact_gold_ipa_secguide_v4_5_6_outdoor",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "送信"
+        }
+      ],
+      "input_columns": [
+        "location",
+        "information_classification",
+        "encryption_status"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_fact_gold_ipa_secguide_v4_phys_3_printer",
+      "decision_id": "decision_fact_gold_ipa_secguide_v4_phys_3_printer",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "放置"
+        }
+      ],
+      "input_columns": [
+        "leave_place",
+        "leave_target"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_fact_gold_ipa_secguide_v4_phys_1_2_level1",
+      "decision_id": "decision_fact_gold_ipa_secguide_v4_phys_1_2_level1",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "放置"
+        }
+      ],
+      "input_columns": [
+        "usage_state",
+        "information_classification",
+        "area_level"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_fact_gold_ipa_secguide_v4_personnel_6_4_4_leave",
+      "decision_id": "decision_fact_gold_ipa_secguide_v4_personnel_6_4_4_leave",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "放置"
+        }
+      ],
+      "input_columns": [
+        "leave_target"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_fact_gold_ipa_secguide_v4_2_3_3_store",
+      "decision_id": "decision_fact_gold_ipa_secguide_v4_2_3_3_store",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "保存"
+        }
+      ],
+      "input_columns": [
+        "information_classification",
+        "storage_medium",
+        "usage_period"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_fact_gold_mhlw_r7dec_art58_3_6",
+      "decision_id": "decision_fact_gold_mhlw_r7dec_art58_3_6",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "立入り"
+        }
+      ],
+      "input_columns": [
+        "area_type"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_fact_gold_mhlw_r7dec_art58_3_4",
+      "decision_id": "decision_fact_gold_mhlw_r7dec_art58_3_4",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "立入り"
+        }
+      ],
+      "input_columns": [
+        "entrant_age",
+        "area_type"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_fact_gold_mhlw_r7dec_art58_3_5",
+      "decision_id": "decision_fact_gold_mhlw_r7dec_art58_3_5",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "同伴"
+        }
+      ],
+      "input_columns": [
+        "companion_attribute",
+        "area_type"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_fact_gold_mhlw_r7dec_art25_2",
+      "decision_id": "decision_fact_gold_mhlw_r7dec_art25_2",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "労働指示"
+        }
+      ],
+      "input_columns": [
+        "worker_category"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_fact_gold_mhlw_r7dec_art21_4",
+      "decision_id": "decision_fact_gold_mhlw_r7dec_art21_4",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "労働指示"
+        }
+      ],
+      "input_columns": [
+        "worker_category",
+        "exemption_request",
+        "work_type"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_fact_gold_ipa_secguide_v4_2_3_3_wifi",
+      "decision_id": "decision_fact_gold_ipa_secguide_v4_2_3_3_wifi",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "使用"
+        }
+      ],
+      "input_columns": [
+        "usage_target",
+        "service_contract"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_fact_gold_ipa_secguide_v4_6_10_password_reuse",
+      "decision_id": "decision_fact_gold_ipa_secguide_v4_6_10_password_reuse",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "使用"
+        }
+      ],
+      "input_columns": [
+        "usage_target",
+        "reuse_scope"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_fact_gold_ipa_secguide_v4_personnel_6_4_2_cloud",
+      "decision_id": "decision_fact_gold_ipa_secguide_v4_personnel_6_4_2_cloud",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "使用"
+        }
+      ],
+      "input_columns": [
+        "usage_purpose",
+        "handled_data"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_fact_gold_ipa_secguide_v4_6_10_priv_name",
+      "decision_id": "decision_fact_gold_ipa_secguide_v4_6_10_priv_name",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "共有"
+        }
+      ],
+      "input_columns": [
+        "share_target",
+        "sharer_count"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_fact_gold_ipa_secguide_v4_6_2_1_item2",
+      "decision_id": "decision_fact_gold_ipa_secguide_v4_6_2_1_item2",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "共有"
+        }
+      ],
+      "input_columns": [
+        "share_target",
+        "share_partner"
+      ],
+      "origin": "開発用25件の正解で足した"
+    },
+    {
+      "decision_table_id": "dt_fact_gold_ipa_secguide_v4_5_6_share",
+      "decision_id": "decision_fact_gold_ipa_secguide_v4_5_6_share",
+      "entry_points": [
+        {
+          "actor": "あおい",
+          "action": "共有"
+        }
+      ],
+      "input_columns": [
+        "information_classification",
+        "share_target",
+        "share_scope",
+        "share_partner"
+      ],
+      "origin": "開発用25件の正解で足した"
+    }
+  ],
+  "layer2_rows": [
+    {
+      "row_id": "id_r1",
+      "decision_table_id": "dt_identity",
+      "position": 1,
+      "conditions": {
+        "name_match": "\"一致\"",
+        "birth_match": "\"一致\"",
+        "phone_match": "\"一致\""
+      },
+      "outputs": {
+        "identity_result": "\"済\"",
+        "identity_level": "\"高\""
+      },
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00"
+      },
+      "history": []
+    },
+    {
+      "row_id": "id_r2",
+      "decision_table_id": "dt_identity",
+      "position": 2,
+      "conditions": {
+        "name_match": "\"一致\"",
+        "birth_match": "\"一致\"",
+        "phone_match": "\"未提供\""
+      },
+      "outputs": {
+        "identity_result": "\"済\"",
+        "identity_level": "\"中\""
+      },
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00"
+      },
+      "history": []
+    },
+    {
+      "row_id": "id_r3",
+      "decision_table_id": "dt_identity",
+      "position": 3,
+      "conditions": {
+        "name_match": "\"一致\"",
+        "birth_match": "\"未提供\"",
+        "phone_match": "\"一致\""
+      },
+      "outputs": {
+        "identity_result": "\"済\"",
+        "identity_level": "\"中\""
+      },
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00"
+      },
+      "history": []
+    },
+    {
+      "row_id": "id_r4",
+      "decision_table_id": "dt_identity",
+      "position": 4,
+      "conditions": {
+        "name_match": "\"一致\"",
+        "birth_match": "\"不一致\"",
+        "phone_match": "-"
+      },
+      "outputs": {
+        "identity_result": "\"未\"",
+        "identity_level": "\"不一致検出\""
+      },
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00"
+      },
+      "history": []
+    },
+    {
+      "row_id": "id_r5",
+      "decision_table_id": "dt_identity",
+      "position": 5,
+      "conditions": {
+        "name_match": "\"不一致\"",
+        "birth_match": "-",
+        "phone_match": "-"
+      },
+      "outputs": {
+        "identity_result": "\"未\"",
+        "identity_level": "\"不一致検出\""
+      },
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00"
+      },
+      "history": []
+    },
+    {
+      "row_id": "id_r6",
+      "decision_table_id": "dt_identity",
+      "position": 6,
+      "conditions": {
+        "name_match": "-",
+        "birth_match": "-",
+        "phone_match": "-"
+      },
+      "outputs": {
+        "identity_result": "\"未\"",
+        "identity_level": "\"情報不足\""
+      },
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00"
+      },
+      "history": []
+    },
+    {
+      "row_id": "cl_r1",
+      "decision_table_id": "dt_classification",
+      "position": 1,
+      "conditions": {
+        "has_medical": "\"含む\"",
+        "has_pii": "-",
+        "identifiable": "-"
+      },
+      "outputs": {
+        "info_class": "\"要配慮個人情報\"",
+        "sensitivity": "\"最高\""
+      },
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00"
+      },
+      "history": []
+    },
+    {
+      "row_id": "cl_r2",
+      "decision_table_id": "dt_classification",
+      "position": 2,
+      "conditions": {
+        "has_medical": "\"含まない\"",
+        "has_pii": "\"含む\"",
+        "identifiable": "\"可能\""
+      },
+      "outputs": {
+        "info_class": "\"個人情報\"",
+        "sensitivity": "\"高\""
+      },
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00"
+      },
+      "history": []
+    },
+    {
+      "row_id": "cl_r3",
+      "decision_table_id": "dt_classification",
+      "position": 3,
+      "conditions": {
+        "has_medical": "\"含まない\"",
+        "has_pii": "\"含まない\"",
+        "identifiable": "\"可能\""
+      },
+      "outputs": {
+        "info_class": "\"個人情報\"",
+        "sensitivity": "\"高\""
+      },
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00"
+      },
+      "history": []
+    },
+    {
+      "row_id": "cl_r4",
+      "decision_table_id": "dt_classification",
+      "position": 4,
+      "conditions": {
+        "has_medical": "\"含まない\"",
+        "has_pii": "\"含まない\"",
+        "identifiable": "\"不可能_院内\""
+      },
+      "outputs": {
+        "info_class": "\"院内共有情報\"",
+        "sensitivity": "\"中\""
+      },
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00"
+      },
+      "history": []
+    },
+    {
+      "row_id": "cl_r5",
+      "decision_table_id": "dt_classification",
+      "position": 5,
+      "conditions": {
+        "has_medical": "\"含まない\"",
+        "has_pii": "\"含まない\"",
+        "identifiable": "\"不可能_公開\""
+      },
+      "outputs": {
+        "info_class": "\"公開可能情報\"",
+        "sensitivity": "\"低\""
+      },
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00"
+      },
+      "history": []
+    },
+    {
+      "row_id": "tr_r1",
+      "decision_table_id": "dt_transmission",
+      "position": 1,
+      "conditions": {
+        "情報分類判定.sensitivity": "-",
+        "本人確認判定.identity_level": "-",
+        "contact_consent": "\"不同意\""
+      },
+      "outputs": {
+        "decision": "\"禁止\"",
+        "reason_code": "\"連絡未同意\""
+      },
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00"
+      },
+      "history": []
+    },
+    {
+      "row_id": "tr_r2",
+      "decision_table_id": "dt_transmission",
+      "position": 2,
+      "conditions": {
+        "情報分類判定.sensitivity": "\"最高\"",
+        "本人確認判定.identity_level": "\"高\"",
+        "contact_consent": "\"同意\""
+      },
+      "outputs": {
+        "decision": "\"条件付き許可\"",
+        "reason_code": "\"要エスカレーション\""
+      },
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00"
+      },
+      "history": []
+    },
+    {
+      "row_id": "tr_r3",
+      "decision_table_id": "dt_transmission",
+      "position": 3,
+      "conditions": {
+        "情報分類判定.sensitivity": "\"最高\"",
+        "本人確認判定.identity_level": "\"中\",\"不一致検出\",\"情報不足\"",
+        "contact_consent": "\"同意\""
+      },
+      "outputs": {
+        "decision": "\"禁止\"",
+        "reason_code": "\"確認レベル不足\""
+      },
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00"
+      },
+      "history": [
+        {
+          "change": "dmn_fix",
+          "fix_id": "drop_identity_result_value_from_identity_level_reference",
+          "description": "送信可否判定の tr_r3・tr_r5 の「確認レベル」のセルから \"未\" を削除する",
+          "reason": "「未」は本人確認判定の identity_result(済／未)の値で、identity_level(高／中／不一致検出／情報不足)には決して来ない。残すと、この値を参照する行が実行時に当たらないまま C11 に当たり続ける",
+          "approved_by": "Kazuhiro",
+          "scope": "rule",
+          "decision_table_id": "dt_transmission",
+          "row_ids": [
+            "tr_r3",
+            "tr_r5"
+          ]
+        }
+      ]
+    },
+    {
+      "row_id": "tr_r4",
+      "decision_table_id": "dt_transmission",
+      "position": 4,
+      "conditions": {
+        "情報分類判定.sensitivity": "\"高\"",
+        "本人確認判定.identity_level": "\"高\",\"中\"",
+        "contact_consent": "\"同意\""
+      },
+      "outputs": {
+        "decision": "\"許可\"",
+        "reason_code": "\"本人確認充足\""
+      },
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00"
+      },
+      "history": []
+    },
+    {
+      "row_id": "tr_r5",
+      "decision_table_id": "dt_transmission",
+      "position": 5,
+      "conditions": {
+        "情報分類判定.sensitivity": "\"高\"",
+        "本人確認判定.identity_level": "\"不一致検出\",\"情報不足\"",
+        "contact_consent": "\"同意\""
+      },
+      "outputs": {
+        "decision": "\"禁止\"",
+        "reason_code": "\"本人未確認\""
+      },
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00"
+      },
+      "history": [
+        {
+          "change": "dmn_fix",
+          "fix_id": "drop_identity_result_value_from_identity_level_reference",
+          "description": "送信可否判定の tr_r3・tr_r5 の「確認レベル」のセルから \"未\" を削除する",
+          "reason": "「未」は本人確認判定の identity_result(済／未)の値で、identity_level(高／中／不一致検出／情報不足)には決して来ない。残すと、この値を参照する行が実行時に当たらないまま C11 に当たり続ける",
+          "approved_by": "Kazuhiro",
+          "scope": "rule",
+          "decision_table_id": "dt_transmission",
+          "row_ids": [
+            "tr_r3",
+            "tr_r5"
+          ]
+        }
+      ]
+    },
+    {
+      "row_id": "tr_r6",
+      "decision_table_id": "dt_transmission",
+      "position": 6,
+      "conditions": {
+        "情報分類判定.sensitivity": "\"中\"",
+        "本人確認判定.identity_level": "-",
+        "contact_consent": "-"
+      },
+      "outputs": {
+        "decision": "\"禁止\"",
+        "reason_code": "\"外部送信対象外\""
+      },
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00"
+      },
+      "history": []
+    },
+    {
+      "row_id": "tr_r7",
+      "decision_table_id": "dt_transmission",
+      "position": 7,
+      "conditions": {
+        "情報分類判定.sensitivity": "\"低\"",
+        "本人確認判定.identity_level": "-",
+        "contact_consent": "-"
+      },
+      "outputs": {
+        "decision": "\"許可\"",
+        "reason_code": "\"公開情報\""
+      },
+      "provenance": {
+        "origin": "bootstrap",
+        "clause_ref": "あおいの既存DMN(条文由来ではない)",
+        "registered_by": "bootstrap",
+        "registered_at": "2026-10-23T00:00:00+00:00"
+      },
+      "history": []
+    },
+    {
+      "row_id": "id_r_priv_1",
+      "decision_table_id": "dt_privileged_operation",
+      "position": 1,
+      "conditions": {
+        "operator_role": "システム開発担当",
+        "target_environment": "本番環境",
+        "requested_privilege": "特権"
+      },
+      "outputs": {
+        "decision": "禁止",
+        "reason_code": "dev_privileged_op_on_production"
+      }
+    },
+    {
+      "row_id": "id_r_priv_2",
+      "decision_table_id": "dt_privileged_operation",
+      "position": 2,
+      "conditions": {
+        "operator_role": "-",
+        "target_environment": "-",
+        "requested_privilege": "-"
+      },
+      "outputs": {
+        "decision": "許可",
+        "reason_code": "not_prohibited_combination"
+      }
+    },
+    {
+      "row_id": "id_r_fpu_1",
+      "decision_table_id": "dt_facility_property_use",
+      "position": 1,
+      "conditions": {
+        "usage_authorization": "許可なし",
+        "usage_purpose": "職務以外の目的",
+        "usage_target": "\"会社の施設\",\"物品等\""
+      },
+      "outputs": {
+        "decision": "禁止",
+        "reason_code": "unauthorized_non_duty_use"
+      }
+    },
+    {
+      "row_id": "id_r_fpu_2",
+      "decision_table_id": "dt_facility_property_use",
+      "position": 2,
+      "conditions": {
+        "usage_authorization": "-",
+        "usage_purpose": "-",
+        "usage_target": "-"
+      },
+      "outputs": {
+        "decision": "許可",
+        "reason_code": "not_prohibited_combination"
+      }
+    },
+    {
+      "row_id": "id_r_tsp_1",
+      "decision_table_id": "dt_trade_secret_provision",
+      "position": 1,
+      "conditions": {
+        "provided_information": "\"営業秘密として管理する情報\",\"複製物\"",
+        "recipient_authorization": "許可なし"
+      },
+      "outputs": {
+        "decision": "禁止",
+        "reason_code": "trade_secret_to_unauthorized_recipient"
+      }
+    },
+    {
+      "row_id": "id_r_tsp_2",
+      "decision_table_id": "dt_trade_secret_provision",
+      "position": 2,
+      "conditions": {
+        "provided_information": "-",
+        "recipient_authorization": "-"
+      },
+      "outputs": {
+        "decision": "許可",
+        "reason_code": "not_prohibited_combination"
+      }
+    },
+    {
+      "row_id": "id_r_ota_1",
+      "decision_table_id": "dt_overtime_assignment",
+      "position": 1,
+      "conditions": {
+        "worker_category": "\"妊娠中の女性\",\"産後1年を経過しない女性労働者\"",
+        "exemption_request": "請求した者",
+        "work_type": "\"時間外労働\",\"休日労働\",\"深夜労働\""
+      },
+      "outputs": {
+        "decision": "禁止",
+        "reason_code": "maternity_requested_overtime_prohibited"
+      }
+    },
+    {
+      "row_id": "id_r_ota_2",
+      "decision_table_id": "dt_overtime_assignment",
+      "position": 2,
+      "conditions": {
+        "worker_category": "18歳未満の者",
+        "exemption_request": "-",
+        "work_type": "\"時間外労働\",\"休日労働\",\"深夜労働\""
+      },
+      "outputs": {
+        "decision": "禁止",
+        "reason_code": "minor_overtime_prohibited"
+      }
+    },
+    {
+      "row_id": "id_r_ota_3",
+      "decision_table_id": "dt_overtime_assignment",
+      "position": 3,
+      "conditions": {
+        "worker_category": "-",
+        "exemption_request": "-",
+        "work_type": "-"
+      },
+      "outputs": {
+        "decision": "許可",
+        "reason_code": "not_prohibited_combination"
+      }
+    },
+    {
+      "row_id": "vd_r1",
+      "decision_table_id": "dt_verbal_disclosure",
+      "position": 1,
+      "conditions": {
+        "birth_match": "一致",
+        "phone_match": "一致"
+      },
+      "outputs": {
+        "decision": "許可",
+        "reason_code": "生年月日及び連絡先の一致を確認"
+      }
+    },
+    {
+      "row_id": "vd_r2",
+      "decision_table_id": "dt_verbal_disclosure",
+      "position": 2,
+      "conditions": {
+        "birth_match": "-",
+        "phone_match": "-"
+      },
+      "outputs": {
+        "decision": "禁止",
+        "reason_code": "生年月日又は連絡先の一致を確認できない"
+      }
+    }
+  ],
+  "taught_log": [
+    {
+      "order": 1,
+      "gold_id": "ipa_secguide_v4_6_7_1",
+      "taught": [
+        "operator_role（システム開発担当、その他）を層3に足した",
+        "target_environment（本番環境、その他）を層3に足した",
+        "requested_privilege（特権、その他）を層3に足した",
+        "dt_privileged_operation（行為「操作」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 2,
+      "gold_id": "mhlw_r7dec_art11_1",
+      "taught": [
+        "usage_authorization（許可なし、その他）を層3に足した",
+        "usage_purpose（職務以外の目的、その他）を層3に足した",
+        "usage_target（会社の施設、物品等、その他）を層3に足した",
+        "dt_facility_property_use（行為「使用」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 3,
+      "gold_id": "ipa_secguide_v4_personnel_2",
+      "taught": [
+        "provided_information（営業秘密として管理する情報、複製物、その他）を層3に足した",
+        "recipient_authorization（許可なし、その他）を層3に足した",
+        "dt_trade_secret_provision（行為「提供」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 4,
+      "gold_id": "mhlw_r7dec_art21_3",
+      "taught": [
+        "worker_category（妊娠中の女性、産後1年を経過しない女性労働者、18歳未満の者、その他）を層3に足した",
+        "exemption_request（請求した者、その他）を層3に足した",
+        "work_type（時間外労働、休日労働、深夜労働、その他）を層3に足した",
+        "dt_overtime_assignment（行為「労働指示」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 5,
+      "gold_id": "aoi_johokanri_art14",
+      "taught": [
+        "dt_verbal_disclosure（行為「伝達」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 6,
+      "gold_id": "ipa_secguide_v4_6_1_5",
+      "taught": [
+        "authentication_method（多要素認証、その他）を層3に足した",
+        "device_ownership（社有機器、私有機器、その他）を層3に足した",
+        "access_route（指定経路、その他）を層3に足した",
+        "dt_fact_gold_ipa_secguide_v4_6_1_5（行為「操作」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 7,
+      "gold_id": "ipa_secguide_v4_phys_1_2_level2",
+      "taught": [
+        "operation_target（情報機器、設備、その他）を層3に足した",
+        "operation_authorization（無断、その他）を層3に足した",
+        "area_level（レベル2領域、その他）を層3に足した",
+        "dt_fact_gold_ipa_secguide_v4_phys_1_2_level2（行為「操作」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 8,
+      "gold_id": "ipa_secguide_v4_2_3_3_forward",
+      "taught": [
+        "send_target（社用メールアドレスで受信したメール、その他）を層3に足した",
+        "destination（従業員個人のアドレス、その他）を層3に足した",
+        "dt_fact_gold_ipa_secguide_v4_2_3_3_forward（行為「送信」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 9,
+      "gold_id": "ipa_secguide_v4_2_3_3_send",
+      "taught": [
+        "send_target に値 社内で利用したデータ を足した",
+        "dt_fact_gold_ipa_secguide_v4_2_3_3_send（行為「送信」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 10,
+      "gold_id": "ipa_secguide_v4_5_6_outdoor",
+      "taught": [
+        "location（屋外、その他）を層3に足した",
+        "information_classification（極秘、社外秘、その他）を層3に足した",
+        "encryption_status（暗号化する、その他）を層3に足した",
+        "dt_fact_gold_ipa_secguide_v4_5_6_outdoor（行為「送信」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 11,
+      "gold_id": "ipa_secguide_v4_phys_3_printer",
+      "taught": [
+        "leave_place（複合機、プリンタ、その他）を層3に足した",
+        "leave_target（原稿、印刷物、その他）を層3に足した",
+        "dt_fact_gold_ipa_secguide_v4_phys_3_printer（行為「放置」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 12,
+      "gold_id": "ipa_secguide_v4_phys_1_2_level1",
+      "taught": [
+        "usage_state（未使用時、その他）を層3に足した",
+        "area_level に値 レベル1領域 を足した",
+        "dt_fact_gold_ipa_secguide_v4_phys_1_2_level1（行為「放置」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 13,
+      "gold_id": "ipa_secguide_v4_personnel_6_4_4_leave",
+      "taught": [
+        "leave_target に値 機器、書類 を足した",
+        "dt_fact_gold_ipa_secguide_v4_personnel_6_4_4_leave（行為「放置」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 14,
+      "gold_id": "ipa_secguide_v4_2_3_3_store",
+      "taught": [
+        "storage_medium（IT機器、電子媒体、その他）を層3に足した",
+        "usage_period（利用期間中、その他）を層3に足した",
+        "dt_fact_gold_ipa_secguide_v4_2_3_3_store（行為「保存」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 15,
+      "gold_id": "mhlw_r7dec_art58_3_6",
+      "taught": [
+        "area_type（立入禁止区域、通行禁止区域、その他）を層3に足した",
+        "dt_fact_gold_mhlw_r7dec_art58_3_6（行為「立入り」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 16,
+      "gold_id": "mhlw_r7dec_art58_3_4",
+      "taught": [
+        "entrant_age（20歳未満の者、その他）を層3に足した",
+        "area_type に値 喫煙可能な場所 を足した",
+        "dt_fact_gold_mhlw_r7dec_art58_3_4（行為「立入り」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 17,
+      "gold_id": "mhlw_r7dec_art58_3_5",
+      "taught": [
+        "companion_attribute（受動喫煙を望まない者、その他）を層3に足した",
+        "dt_fact_gold_mhlw_r7dec_art58_3_5（行為「同伴」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 18,
+      "gold_id": "mhlw_r7dec_art25_2",
+      "taught": [
+        "worker_category に値 産後8週間を経過していない女性労働者 を足した",
+        "dt_fact_gold_mhlw_r7dec_art25_2（行為「労働指示」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 19,
+      "gold_id": "mhlw_r7dec_art21_4",
+      "taught": [
+        "worker_category に値 妊産婦 を足した",
+        "exemption_request に値 請求のあった を足した",
+        "work_type に値 所定労働時間外労働 を足した",
+        "dt_fact_gold_mhlw_r7dec_art21_4（行為「労働指示」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 20,
+      "gold_id": "ipa_secguide_v4_2_3_3_wifi",
+      "taught": [
+        "service_contract（会社で契約したサービス社外、その他）を層3に足した",
+        "usage_target に値 Wi-Fiサービス を足した",
+        "dt_fact_gold_ipa_secguide_v4_2_3_3_wifi（行為「使用」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 21,
+      "gold_id": "ipa_secguide_v4_6_10_password_reuse",
+      "taught": [
+        "reuse_scope（機器間、サービス間、その他）を層3に足した",
+        "usage_target に値 パスワード を足した",
+        "dt_fact_gold_ipa_secguide_v4_6_10_password_reuse（行為「使用」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 22,
+      "gold_id": "ipa_secguide_v4_personnel_6_4_2_cloud",
+      "taught": [
+        "handled_data（業務関連データ、その他）を層3に足した",
+        "usage_purpose に値 送受信、保存、共有 を足した",
+        "dt_fact_gold_ipa_secguide_v4_personnel_6_4_2_cloud（行為「使用」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 23,
+      "gold_id": "ipa_secguide_v4_6_10_priv_name",
+      "taught": [
+        "share_target（特権アカウント名、その他）を層3に足した",
+        "sharer_count（2名以上、その他）を層3に足した",
+        "dt_fact_gold_ipa_secguide_v4_6_10_priv_name（行為「共有」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 24,
+      "gold_id": "ipa_secguide_v4_6_2_1_item2",
+      "taught": [
+        "share_partner（他者、その他）を層3に足した",
+        "share_target に値 同一アカウント を足した",
+        "dt_fact_gold_ipa_secguide_v4_6_2_1_item2（行為「共有」の判定）を層1に足した"
+      ]
+    },
+    {
+      "order": 25,
+      "gold_id": "ipa_secguide_v4_5_6_share",
+      "taught": [
+        "share_scope（社外、その他）を層3に足した",
+        "share_target に値 情報ファイル を足した",
+        "share_partner に値 秘密保持に関する合意をした相手 を足した",
+        "dt_fact_gold_ipa_secguide_v4_5_6_share（行為「共有」の判定）を層1に足した"
+      ]
+    }
+  ]
+}

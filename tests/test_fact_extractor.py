@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -1170,44 +1171,33 @@ def test_the_condition_prompt_shows_the_shape_for_parallel_items():
     assert "言い換えの名前ではなく、並んでいた元の語をそれぞれ" in CONDITION_PROMPT
 
 
-def test_the_condition_prompt_keeps_an_enumeration_on_the_summary_side():
-    """パートB【v0.16】: 値の中身の列挙は、まとめた側だけを条件にする(P44)。
+def test_the_condition_prompt_has_no_rule_against_over_extraction():
+    """パートA【v0.17】: 出しすぎを外す規則(v0.16 の手順B7・B8)は入れない(10.12節)。
 
-    Claude では条件の付け足し(重大)が23件に増え、その14件が「列挙の展開」だった
-    (`レベル2領域` を出したうえで、その中身の区域も足す型)。手順B に外す規則を
-    足して、まとめた側だけを出させる。
+    第58回で手順B に「値の中身の列挙はまとめた側だけ」「1つの名詞句は割らない」を
+    足したところ、**モデルによって効き方が逆になった**。
+    Claude では正しい＋提案で救えるが 3.7 → 6.0 に伸びたが、本番・開発の反復に使う
+    14b では値の突き合わせが 21/80 → 14/80 に下がり、条件の落としが 27 → 37件に
+    増えた(手順C の並びの片方まで落とすようになった)。出しすぎ(列挙の展開)は 14b では
+    0件で、**強いモデルにだけ出る型**なので、直しを戻して v0.15 の手順1 を使う。
+    P44(逐語の付け足しの参考指標)の数え方だけは残す。
 
-    **再試行1回目**: 最初の書き方（「A（B・C）」「A：B、C」のように並べているとき）は
-    手順C の並びにも及び、14b で条件の落としが 27 → 41件に増えた。外す範囲を
-    **括弧の中か「：」の後ろだけ**に狭め、まとめた呼び名が無い並びには当てないと
-    明記した。
+    この直しは、本番のモデルを強いものに替えるときに一緒に入れる
+    (Kazuhiro さんの判断、2026年12月7日・要判断1＝(A))。
     """
-    assert "ある値の中身の列挙" in CONDITION_PROMPT
-    # 外す範囲は「括弧の中」か「「：」の後ろ」だけ
-    assert "**括弧の中**か**「：」の後ろ**" in CONDITION_PROMPT
-    assert "まとめた側（括弧や「：」の前の語）だけ" in CONDITION_PROMPT
-    assert "言い換えの名前" in CONDITION_PROMPT
-    # まとめた呼び名が無い並びには当てない(手順C と矛盾させない)
-    assert "**まとめた呼び名が無く**" in CONDITION_PROMPT
-    assert "括弧も「：」も無いなら" in CONDITION_PROMPT
-    # 手順C の側にも、分ける・分けないの線引きを書いてある
-    assert "この2つに当たらない並びは、すべて分けてください" in CONDITION_PROMPT
-    # 外す規則は手順B にあり、「これ以外の理由で外さない」の下に並んでいる
-    body = CONDITION_PROMPT.split("## 手順B: 候補から外す")[1]
-    assert "ある値の中身の列挙" in body.split("## 手順C")[0]
-
-
-def test_the_condition_prompt_does_not_split_one_noun_phrase():
-    """パートB【v0.16】: 属性を重ねた1つの名詞句は割らない(P44)。
-
-    Claude は正解の1つの値(`産後8週間を経過していない女性労働者`)を2つに割った。
-    割ると、その件の正解の値が1つも出せなくなる。
-    """
-    assert "1つの名詞句を割って作った値" in CONDITION_PROMPT
-    assert "割らずにそのまま1つの値" in CONDITION_PROMPT
-    # 再試行1回目: 並びの語で結ばれているときは、この規則を当てない
-    assert "並びの語で結ばれているときは、この規則は\n   当てはまりません" in CONDITION_PROMPT
-    assert "「本店又は支店の窓口」" in CONDITION_PROMPT
+    # 手順B で外すのは6つだけ(v0.15 のまま)
+    body = CONDITION_PROMPT.split("## 手順B: 候補から外す")[1].split("## 手順C")[0]
+    numbers = re.findall(r"^(\d+)\. \*\*", body, flags=re.MULTILINE)
+    assert numbers == ["1", "2", "3", "4", "5", "6"], numbers
+    # v0.16 で足した語句が残っていない
+    for phrase in (
+        "ある値の中身の列挙",
+        "1つの名詞句を割って作った値",
+        "まとめた側（括弧や「：」の前の語）だけ",
+        "この2つに当たらない並びは、すべて分けてください",
+        "「本店又は支店の窓口」",
+    ):
+        assert phrase not in CONDITION_PROMPT, phrase
 
 
 def test_the_condition_prompt_tells_the_llm_not_to_condition_on_the_trigger():

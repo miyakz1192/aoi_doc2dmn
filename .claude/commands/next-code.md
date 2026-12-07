@@ -19,7 +19,7 @@ description: Claude Code 側。最新の HANDOFF_*_to_claudecode.md を pull し
 3. **その HANDOFF の指示に従って作業する。**
    - 進め方は運用メモ `docs/design/aoi_doc2dmn_operating_rules.md` に従う。
    - 1回の HANDOFF の中で、同じ作業の再試行は2回まで。
-4. **運用メモの止まる条件（S1〜S5）に当たったら、そこで止まる。**
+4. **運用メモの止まる条件（S1〜S6）に当たったら、そこで止まる。**
 5. **報告を `HANDOFF_<日付>_round<NN>_to_web.md` として書く。**
    - 冒頭は運用メモ 5章の3行（分かったこと／次にすること／判断が要る点）にする。
    - 判断が要る点は3区分（既定採用／一目確認／要判断）に分ける。迷ったら重い側に入れる。

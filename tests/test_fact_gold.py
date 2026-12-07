@@ -320,3 +320,78 @@ def test_teaching_also_wires_the_action_to_its_facts(items):
         "destination"
     )
     assert ledger.match_value("従業員個人のアドレス", action="保存").chosen is None
+
+
+# --------------------------------------------------------------------------
+# 第60回パートC1: 保留評価の出発点(層1〜3)
+# --------------------------------------------------------------------------
+
+START_LEDGER_FILE = (
+    ROOT / "docs" / "eval" / "fact_holdout_start_ledger_v017.json"
+)
+
+
+def test_the_holdout_start_point_matches_the_taught_dev25_ledger():
+    """パートC1: 出発点の台帳は、開発用25件を足し終えた層1〜3と同じである。
+
+    保留評価は1回しか流せない(S2)ので、出発点を**ファイルに固定**して、流す前に
+    中身を人が確かめられるようにする。作り直したものと一致しなければ、台帳が古い。
+    """
+    seed = json.loads(START_LEDGER_FILE.read_text(encoding="utf-8"))
+    registry = Registry.load(ROOT / "registry" / "registry.json")
+    ledger = FactLedger.from_registry(registry)
+    for item in load_items(GOLD_FILE):
+        teach(ledger, item["gold"])
+    assert seed["ledger_seed"] == ledger.to_json()
+    assert seed["wiring_seed"]["tables"] == ledger.wiring.tables
+    assert seed["wiring_seed"]["rows"] == ledger.wiring.rows
+    # 人が読む一覧も、同じ44件・同じ順である
+    assert [e["variable"] for e in seed["layer3"]] == ledger.names()
+    assert seed["_meta"]["counts"]["layer3_facts"] == 44
+
+
+def test_the_start_seed_is_read_only_when_the_gold_file_points_at_it(tmp_path):
+    """パートC1: `_meta.ledger_seed_file` があるときだけ出発点を差し替える。
+
+    開発用25件は初期登録の登録簿から始めるので、`None` が返る。
+    """
+    from src.stage3_frontstage.fact_gold import load_start_seed
+
+    assert load_start_seed(GOLD_FILE) is None
+
+    gold = tmp_path / "fact_gold_holdout_dummy.json"
+    gold.write_text(
+        json.dumps(
+            {
+                "_meta": {
+                    "split": "holdout",
+                    "ledger_seed_file": "docs/eval/fact_holdout_start_ledger_v017.json",
+                },
+                "items": [],
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    seed = load_start_seed(gold, root=ROOT)
+    assert seed is not None
+    assert len(seed["ledger_seed"]) == 44
+    assert seed["path"].endswith("fact_holdout_start_ledger_v017.json")
+
+
+def test_a_broken_start_seed_is_refused(tmp_path):
+    """出発点のファイルに層3が無ければ、黙って登録簿から始めずに止める。"""
+    from src.stage3_frontstage.fact_gold import load_start_seed
+
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "seed.json").write_text("{}", encoding="utf-8")
+    gold = tmp_path / "gold.json"
+    gold.write_text(
+        json.dumps(
+            {"_meta": {"ledger_seed_file": "docs/seed.json"}, "items": []},
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="ledger_seed"):
+        load_start_seed(gold, root=tmp_path)

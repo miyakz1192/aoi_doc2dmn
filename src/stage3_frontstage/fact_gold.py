@@ -131,3 +131,31 @@ def load_items(
             raise ValueError(f"知らない正解の種類 {kind!r}（{entry.get('gold_id')}）")
         items.append({"order": order, "gold": gold, "manifest": entry})
     return items
+
+
+def load_start_seed(
+    gold_file: str | Path = DEV_GOLD_FILE, *, root: Optional[str | Path] = None
+) -> Optional[dict]:
+    """出発点の層1〜3を正解ファイルの外から読む(保留評価。第60回パートC1)。
+
+    保留評価の出発点は「開発用25件の正解をすべて足し終えた状態」で、初期登録の登録簿
+    とは違う(第1要素の保留評価と同じ考え方。`run_action_eval` の `ledger_seed`)。
+    第1要素は正解ファイルの中に `ledger_seed` を持つが、第2要素は層1・層2も要るので
+    **別ファイルに分け**、正解ファイルの `_meta.ledger_seed_file` でそこを指す。
+    こうすると、正解ファイルを承認する人が出発点の中身に引きずられない。
+
+    `_meta.ledger_seed_file` が無ければ `None` を返す(開発用25件はこちら。出発点は
+    初期登録の登録簿のまま)。
+    """
+    path = Path(gold_file)
+    base = Path(root) if root is not None else path.resolve().parents[2]
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    rel = (payload.get("_meta") or {}).get("ledger_seed_file")
+    if not rel:
+        return None
+    seed_path = base / rel
+    seed = json.loads(seed_path.read_text(encoding="utf-8"))
+    for key in ("ledger_seed", "wiring_seed"):
+        if key not in seed:
+            raise ValueError(f"出発点のファイル {rel} に {key} が無い")
+    return {"path": str(rel), **seed}

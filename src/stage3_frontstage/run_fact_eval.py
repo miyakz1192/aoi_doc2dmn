@@ -91,7 +91,8 @@ from src.common import mem_guard
 
 from .fact_gold import DEV_GOLD_FILE
 from .fact_gold import load_items as load_fact_gold_items
-from .fact_ledger import NO_MATCH, FactEntry, FactLedger
+from .fact_gold import load_start_seed as load_fact_start_seed
+from .fact_ledger import NO_MATCH, FactEntry, FactLedger, FactWiring
 
 GOLD_DIR = "testdata/ir_gold"
 REGISTRY_PATH = "registry/registry.json"
@@ -1431,6 +1432,25 @@ def run(
     # P37 改訂: 寄せ先を「同じ行為の決定表が使う fact」に限るので、層3だけでなく
     # 層1・層2の配線も読む
     ledger = FactLedger.from_registry(registry)
+    ledger_source = f"registry: {registry_path}"
+    # 保留評価は、出発点が初期登録の登録簿ではなく「開発用25件を足し終えた状態」に
+    # なる(第60回パートC1)。正解ファイルの `_meta.ledger_seed_file` がそこを指す
+    seed = load_fact_start_seed(gold_file) if gold_file else None
+    if seed:
+        ledger = FactLedger.from_json(seed["ledger_seed"])
+        ledger.wiring = FactWiring(
+            tables=[dict(t) for t in seed["wiring_seed"].get("tables") or []],
+            rows=[dict(r) for r in seed["wiring_seed"].get("rows") or []],
+            action_ledger=[
+                dict(a) for a in seed["wiring_seed"].get("action_ledger") or []
+            ],
+        )
+        ledger_source = f"seed: {seed['path']}"
+        if verbose:
+            print(
+                f"出発点を {seed['path']} から読んだ"
+                f"（層3 {len(ledger.entries)}件／層1 {len(ledger.wiring.tables)}枚）"
+            )
     claude_cli = is_claude_cli_model(model)
     if use_oracle:
         llm = OracleFactLlm(items)
@@ -1533,6 +1553,7 @@ def run(
             "gold_file": None if gold_file is None else str(gold_file),
             "items": len(items),
             "registry": str(registry_path),
+            "ledger_source": ledger_source,
             "llm": (
                 "oracle(偽物)"
                 if use_oracle
@@ -1544,12 +1565,13 @@ def run(
             ),
             "k": 1,
             "temperature": "指定できない（claude コマンド）" if claude_cli else TEMPERATURE,
-            "design": "前段 v0.16（第2要素「事実の抽出」。P34〜P44。"
+            "design": "前段 v0.17（第2要素「事実の抽出」。P34〜P44。"
             "P37 改訂＝寄せ先は同じ行為の fact／P40 再改訂＝新しい列を作った"
             "寄せ損ねは取りこぼし（中）／P36 改訂＝手順2 は条文本文＋context／"
             "P43＝手順3a は緩めず、目標は「正しい＋提案で救える」と「値の突き合わせ」で見る／"
-            "P44＝条件の付け足しの分類は変えず、逐語の付け足しを参考指標で併記し、"
-            "手順1 の手順B に「値の中身の列挙はまとめた側だけ」「1つの名詞句は割らない」を足した）",
+            "P44＝条件の付け足しの分類は変えず、逐語の付け足しを参考指標で併記する。"
+            "v0.16 で手順1 の手順B に足した「値の中身の列挙はまとめた側だけ」"
+            "「1つの名詞句は割らない」は、14b で逆に働いたので戻した（10.12節））",
             "note": "合格の条件は「ゲートをすり抜けた重大な誤りが0件」(P40・10.4.2節)。"
             "参考指標 slipped_strict（重大な誤りで疑いのゲートが1つも立たなかった件）"
             "を併記する。sources は評価しない(P39)。fact の名前は文字列で比べない(Q2)",

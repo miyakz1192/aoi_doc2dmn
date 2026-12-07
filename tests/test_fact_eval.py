@@ -994,3 +994,61 @@ def test_an_added_value_that_is_not_verbatim_is_not_counted_as_verbatim():
 
     assert summary["errors_by_kind"]["condition_added"] == 1
     assert summary["verbatim_added"] == 0
+
+
+# --------------------------------------------------------------------------
+# 第60回パートA3: 戻したことの確認（最終の基準値）
+# --------------------------------------------------------------------------
+
+
+def test_the_final_baseline_reproduces_the_round55_numbers():
+    """パートA3【v0.17】: 手順1 を戻したら、第55回と1件も違わない。
+
+    手順B7・B8 を消して v0.15 の文面に戻したので、temperature 0.0 の 14b では
+    第55回（`fact_eval_dev25_20261203_v014.json`）と同じ答えになるはずである。
+    ずれていれば戻し方を間違えている（運用メモ S6）。LLM は回さず、保存した結果を
+    いまの数え方（v0.17）で数え直して比べる。
+    """
+    def recount(name: str) -> dict:
+        path = ROOT / "docs" / "eval" / name
+        return reclassify(
+            json.loads(path.read_text(encoding="utf-8")), design="前段 v0.17"
+        )
+
+    before = recount("fact_eval_dev25_20261203_v014.json")
+    after = recount("fact_eval_dev25_20261207_v017_baseline.json")
+
+    for key in (
+        "slipped",
+        "slipped_strict",
+        "correct",
+        "correct_or_rescuable",
+        "matched_values",
+        "gold_values",
+        "output_values",
+        "conditions_total",
+        "conditions_verbatim",
+        "suggestion_hits",
+        "suggestion_false_alarms",
+        "verbatim_added",
+        "errors_by_kind",
+    ):
+        assert before["summary"][key] == after["summary"][key], key
+    # 合格の条件（P40）と目標（P43）の値そのもの
+    assert after["summary"]["slipped"] == 0
+    assert after["summary"]["correct_or_rescuable"] == 2
+    assert after["summary"]["matched_values"] == 21
+    assert after["summary"]["gold_values"] == 80
+    # 件ごとに見ても、判定と出力の値が同じである
+    def by_id(payload: dict) -> dict:
+        return {item["gold_id"]: item for item in payload["items"]}
+
+    def shape(values: list[dict]) -> list[str]:
+        return sorted(json.dumps(v, ensure_ascii=False, sort_keys=True) for v in values)
+
+    old_items, new_items = by_id(before), by_id(after)
+    assert set(old_items) == set(new_items)
+    for gold_id, old in old_items.items():
+        new = new_items[gold_id]
+        assert old["verdict"] == new["verdict"], gold_id
+        assert shape(old["output"]) == shape(new["output"]), gold_id
