@@ -1052,7 +1052,47 @@ def teach_wiring(ledger: FactLedger, gold: dict) -> list[str]:
     for row in ir.get("rule_row_additions", []) or []:
         ledger.wiring.add_row(row)
         log.append(f"{row.get('decision_table_id')} に行を足した")
+    log.extend(teach_action(ledger, gold))
     return log
+
+
+def teach_action(ledger: FactLedger, gold: dict) -> list[str]:
+    """新しい Action を行為の台帳に足す(第62回パートA4)。
+
+    保留用の正解は、第1要素の正解が無い条文で作ったので Action の正解も持つ。
+    `action_gold.is_new` が真の件では、**その件の後で行為の台帳にも足す**
+    （次の条文で同じ行為を既存として扱えるようにするため。P42 と同じ向き）。
+    `action_gold` を持たない件（開発用25件）では何もしない。
+    """
+    action_gold = gold.get("action_gold") or {}
+    if ledger.wiring is None or not action_gold.get("is_new"):
+        return []
+    name = gold["ir"]["action"]["normalized"]
+    if any(a.get("name") == name for a in ledger.wiring.action_ledger):
+        return [f"行為「{name}」（すでに台帳にある）"]
+    definition = action_gold.get("definition")
+    ledger.wiring.action_ledger.append(
+        {
+            "name": name,
+            "definition": (
+                definition.get("text") if isinstance(definition, dict) else definition
+            ),
+            "kind": action_gold.get("kind") or "concrete",
+            "parent": action_gold.get("parent"),
+            "excludes": [],
+            "surfaces": [gold["ir"]["action"].get("surface", "")],
+            "actors": [gold["ir"].get("actor")] if gold["ir"].get("actor") else [],
+            "name_status": "provisional",
+            "definition_status": "provisional",
+            "approved_by": (gold.get("review") or {}).get("approved_by"),
+            "provenance": {
+                "origin": "fact_gold",
+                "clause_ref": gold["ir"]["clause_ref"],
+                "note": "保留用の正解で足した行為（第62回パートA）",
+            },
+        }
+    )
+    return [f"行為「{name}」を台帳に足した"]
 
 
 def teach(ledger: FactLedger, gold: dict) -> list[str]:

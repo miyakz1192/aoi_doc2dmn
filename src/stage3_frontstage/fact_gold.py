@@ -83,8 +83,16 @@ def _facts_payload(entry: dict) -> dict:
 
 
 def gold_from_fact_entry(entry: dict) -> dict:
-    """付録の1件を、正解 IR と同じ形(評価が読める形)にする。"""
+    """付録の1件を、正解 IR と同じ形(評価が読める形)にする。
+
+    保留用の正解は、第1要素(Action 正規化)の正解が無い条文で作ったので、
+    **Action の正解も同じ件の中に持つ**(`action_gold`。第62回パートA)。
+    `action_gold.is_new` が真のとき、教師ありの評価では各件の後で**行為の台帳にも
+    足す**(`run_fact_eval.teach_wiring`)。開発用25件は `action_gold` を持たないので、
+    台帳は触らない(出発点の数字が動かない)。
+    """
     table = _wiring_table(entry)
+    action_gold = entry.get("action_gold") or {}
     return {
         "gold_id": entry["gold_id"],
         "context": entry.get("context"),
@@ -92,6 +100,7 @@ def gold_from_fact_entry(entry: dict) -> dict:
         "source": entry.get("source"),
         # 正解の値はここから読む(run_fact_eval.gold_values)
         "fact_gold": entry,
+        "action_gold": action_gold or None,
         "ir": {
             "clause_ref": entry["clause_ref"],
             "clause_text": entry["clause_text"],
@@ -99,7 +108,11 @@ def gold_from_fact_entry(entry: dict) -> dict:
             "action": {
                 "surface": entry.get("action_surface", ""),
                 "normalized": entry["action"],
-                "is_new": False,
+                "is_new": bool(action_gold.get("is_new")),
+                "core_verb": action_gold.get("core_verb"),
+                "kind": action_gold.get("kind"),
+                "parent": action_gold.get("parent"),
+                "definition": action_gold.get("definition"),
                 "approved_by": "Kazuhiro",
             },
             "target": {

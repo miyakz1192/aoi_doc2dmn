@@ -1,0 +1,384 @@
+{
+ "_meta": {
+  "purpose": "HANDOFF_20261208_round62_to_claudecode.md パートB に基づく、事実の抽出（第2要素）の保留用の候補の**追加**。保留用の候補20件（round5）のうち評価に入れられたのが6件だけだったので、評価に入れられる件を15件前後にするために足した。前段は流していない。正解の案・②の分類器の結果は入れていない（保留用として使えなくなるため）",
+  "task": "round62_partB",
+  "status": "pending_human_review",
+  "not_run": [
+   "前段（Action 正規化・事実の抽出）をこの候補に流していない",
+   "正解の案（facts・Action・ラベル）を付けていない",
+   "②の分類器（軸1・軸2）にかけていない"
+  ],
+  "selection_note": "候補 round3・round4・round5 と、すでに正解を作った条文（clauses_v1・clauses_frontstage_v1・clauses_holdout_v1・clauses_holdout_v2・ir_gold・action_gold・fact_gold_dev_v1）と、本文・位置・ID のどれも重ならないものだけを選んだ",
+  "excluded_types": [
+   "規範の中心が、誰かの許可・承認を得ることである条文（エスカレーション基準）＝round5 で14件のうち9件が外れた型",
+   "出来事や時点をきっかけに何かをする義務（請求・申出・採用・退職・〜の際に・定期的に）＝round5 で5件が外れた型",
+   "評価の判断の語だけが条件の条文（D51。「十分な強度」「不審な」「盗み見可能な環境」「必要最低限」など）",
+   "「/」の選択肢が残る条文（D72）、空欄（「○時間」「　　日」）を含む条文",
+   "前項・前条・「以下のとおり」で他を参照し、1文で読めない条文"
+  ],
+  "preferred_type": "禁止・許可・方法の制限が、その時点の状態で決まるもの（「〜してはならない」「〜は〜で行う」「〜しない」「〜は禁止する」）",
+  "document_split_note": "IPA 13件・厚労 2件。厚労「モデル就業規則」の規程例は、ハード制約 × 宣言的で1文で読めるものを round3・round4・round5 と開発用25件でほぼ使い切っており、残りは解説の本文（「〜が必要です」）、出来事をきっかけにする条文、空欄（「○時間」）を含む条文、他条を参照する条文が中心だったため、IPA 側を多くした（round5 の IPA 12件・厚労 8件からさらに偏った）",
+  "action_hint_note": "行為の見込みは note の材料で、正解ではない。既存の行為（使用・保存・送信・操作・共有・放置・立入り・労働指示）の見込みが13/15 件で、新しい行為になりそうなのは2件（ソフトウェアの導入）",
+  "counts": {
+   "candidates": 15,
+   "existing_action_hint": 13,
+   "new_action_hint": 2,
+   "ipa": 13,
+   "mhlw": 2
+  },
+  "topics": [
+   {
+    "topic": "情報資産・媒体の社外持ち出し",
+    "count": 3,
+    "reason": "持ち出す機器・媒体の種類で方法が変わる型を3件。保存の列の再利用を見る"
+   },
+   {
+    "topic": "パスワードの設定",
+    "count": 2,
+    "reason": "対象の並列（5つ）と、状態だけで決まる型を2件"
+   },
+   {
+    "topic": "端末の認証とタイムアウト",
+    "count": 2,
+    "reason": "扱う情報の重要度を条件にする型を2件。同じ列を2件で共有する見込み"
+   },
+   {
+    "topic": "クリアスクリーン",
+    "count": 3,
+    "reason": "設定の値（5分以内）と状態（ログオフ状態）を条件にする型を3件"
+   },
+   {
+    "topic": "電子メールの送信",
+    "count": 1,
+    "reason": "括弧付きの言い換えを含む1件（P24）。送信の列の再利用を見る"
+   },
+   {
+    "topic": "ソフトウェア・アプリの導入",
+    "count": 2,
+    "reason": "新しい行為になりそうな2件。既存の行為に寄せるかの判断も見る"
+   },
+   {
+    "topic": "所定労働時間の上限",
+    "count": 2,
+    "reason": "主体の属性で上限が変わる型を2件。労働指示の列の再利用を見る"
+   }
+  ],
+  "condition_kinds": {
+   "対象": [
+    "ipa_secguide_v4_5_6_mobile_lock",
+    "ipa_secguide_v4_5_6_media_erase",
+    "ipa_secguide_v4_6_2_2_usb_encrypt",
+    "ipa_secguide_v4_6_5_login_password",
+    "ipa_secguide_v4_6_8_device_auth",
+    "ipa_secguide_v4_6_9_timeout",
+    "ipa_secguide_v4_5_2_screensaver",
+    "ipa_secguide_v4_5_2_sleep",
+    "ipa_secguide_v4_5_2_logoff_screen",
+    "ipa_secguide_v4_2_4_bulk_mail",
+    "ipa_secguide_v4_6_2_2_nonstandard_app",
+    "ipa_secguide_v4_2_3_2_antivirus_install"
+   ],
+   "状況": [
+    "ipa_secguide_v4_5_6_mobile_lock",
+    "ipa_secguide_v4_5_6_media_erase",
+    "ipa_secguide_v4_6_2_2_usb_encrypt",
+    "ipa_secguide_v4_6_8_device_auth",
+    "ipa_secguide_v4_5_2_screensaver",
+    "ipa_secguide_v4_5_2_sleep",
+    "ipa_secguide_v4_2_4_bulk_mail",
+    "mhlw_r7dec_art19_1",
+    "mhlw_r7dec_art19_2_no_variable"
+   ],
+   "状態": [
+    "ipa_secguide_v4_6_5_initial_password",
+    "ipa_secguide_v4_6_9_timeout",
+    "ipa_secguide_v4_5_2_logoff_screen"
+   ],
+   "主体の属性": [
+    "mhlw_r7dec_art19_2_no_variable"
+   ]
+  }
+ },
+ "candidates": [
+  {
+   "candidate_id": "ipa_secguide_v4_5_6_mobile_lock",
+   "topic": "情報資産・媒体の社外持ち出し",
+   "source": {
+    "name": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+    "section": "1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）",
+    "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+    "locator": "P0094.1",
+    "extraction_note": "原典から逐語で写した。箇条書きの番号・項番号の表記のみ落とした（既存の candidates_round5.json と同じ扱い）"
+   },
+   "task": "round62_partB",
+   "text_raw": "スマートフォン、タブレットに保存して持ち出す場合は、セキュリティロックを設定する。",
+   "expected_action_hint": "保存",
+   "condition_kinds_hint": [
+    "対象",
+    "状況"
+   ],
+   "note": "持ち出す機器の種類で方法が決まる（許可の取得ではなく、方法の制限）"
+  },
+  {
+   "candidate_id": "ipa_secguide_v4_5_6_media_erase",
+   "topic": "情報資産・媒体の社外持ち出し",
+   "source": {
+    "name": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+    "section": "1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き・電子媒体）",
+    "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+    "locator": "P0095.1",
+    "extraction_note": "原典から逐語で写した。箇条書きの番号・項番号の表記のみ落とした（既存の candidates_round5.json と同じ扱い）"
+   },
+   "task": "round62_partB",
+   "text_raw": "USBメモリ、HDD等の電子媒体に保存して持ち出す場合は、不要データは全て完全消去専用ツールで消去し、持ち出すデータを暗号化する。",
+   "expected_action_hint": "保存",
+   "condition_kinds_hint": [
+    "対象",
+    "状況"
+   ],
+   "note": "電子媒体に保存して持ち出す状態で方法が決まる。前の1件と媒体の列を共有する見込み"
+  },
+  {
+   "candidate_id": "ipa_secguide_v4_6_2_2_usb_encrypt",
+   "topic": "情報資産・媒体の社外持ち出し",
+   "source": {
+    "name": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+    "section": "2.人的対策 6.2.2 私有機器を利用する場合（箇条書き・USBメモリ）",
+    "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+    "locator": "P0471.1",
+    "extraction_note": "原典から逐語で写した。箇条書きの番号・項番号の表記のみ落とした（既存の candidates_round5.json と同じ扱い）"
+   },
+   "task": "round62_partB",
+   "text_raw": "重要情報または個人情報を保存して外出する場合は、ファイルを暗号化する。",
+   "expected_action_hint": "保存",
+   "condition_kinds_hint": [
+    "対象",
+    "状況"
+   ],
+   "note": "保存する情報の種類で方法が決まる。きっかけではなく、外出する状態が条件"
+  },
+  {
+   "candidate_id": "ipa_secguide_v4_6_5_login_password",
+   "topic": "パスワードの設定",
+   "source": {
+    "name": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+    "section": "1.組織的対策 6.5 パスワードの設定（箇条書き）",
+    "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+    "locator": "P0158.1",
+    "extraction_note": "原典から逐語で写した。箇条書きの番号・項番号の表記のみ落とした（既存の candidates_round5.json と同じ扱い）"
+   },
+   "task": "round62_partB",
+   "text_raw": "パソコン、タブレット、サーバー、スマートデバイス及びクラウドサービスには、ログインパスワードを設定する。",
+   "expected_action_hint": "操作",
+   "condition_kinds_hint": [
+    "対象"
+   ],
+   "note": "対象の機器・サービスが並列で5つ。許可の取得もきっかけも無い"
+  },
+  {
+   "candidate_id": "ipa_secguide_v4_6_5_initial_password",
+   "topic": "パスワードの設定",
+   "source": {
+    "name": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+    "section": "1.組織的対策 6.5 パスワードの設定（箇条書き）",
+    "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+    "locator": "P0159.1",
+    "extraction_note": "原典から逐語で写した。箇条書きの番号・項番号の表記のみ落とした（既存の candidates_round5.json と同じ扱い）"
+   },
+   "task": "round62_partB",
+   "text_raw": "初期パスワードは変更し、パスワードの使い回しは不可とする。",
+   "expected_action_hint": "操作",
+   "condition_kinds_hint": [
+    "状態"
+   ],
+   "note": "パスワードの状態（初期・使い回し）だけで決まる。前の1件と同じ列を使う見込み"
+  },
+  {
+   "candidate_id": "ipa_secguide_v4_6_8_device_auth",
+   "topic": "端末の認証とタイムアウト",
+   "source": {
+    "name": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+    "section": "1.組織的対策 6.8 端末の識別による認証",
+    "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+    "locator": "P0177.1",
+    "extraction_note": "原典から逐語で写した。箇条書きの番号・項番号の表記のみ落とした（既存の candidates_round5.json と同じ扱い）"
+   },
+   "task": "round62_partB",
+   "text_raw": "社外秘又は極秘の情報資産を扱う情報システムに、ネットワーク接続によりアクセスする際の認証方式として、端末の識別による認証を用いる。",
+   "expected_action_hint": "使用",
+   "condition_kinds_hint": [
+    "対象",
+    "状況"
+   ],
+   "note": "扱う情報の重要度とアクセスの経路で認証方式が決まる（方法の制限）"
+  },
+  {
+   "candidate_id": "ipa_secguide_v4_6_9_timeout",
+   "topic": "端末の認証とタイムアウト",
+   "source": {
+    "name": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+    "section": "1.組織的対策 6.9 端末のタイムアウト機能",
+    "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+    "locator": "P0180.1",
+    "extraction_note": "原典から逐語で写した。箇条書きの番号・項番号の表記のみ落とした（既存の candidates_round5.json と同じ扱い）"
+   },
+   "task": "round62_partB",
+   "text_raw": "社外秘又は極秘の情報資産を扱う情報システムの端末又は情報機器を、アカウントを付与していない者が接触可能な場所に設置する場合は、接続時間制限やタイムアウト等機能を利用する。",
+   "expected_action_hint": "使用",
+   "condition_kinds_hint": [
+    "対象",
+    "状態"
+   ],
+   "note": "設置する場所の状態で方法が決まる。前の1件と情報の重要度の列を共有する見込み"
+  },
+  {
+   "candidate_id": "ipa_secguide_v4_5_2_screensaver",
+   "topic": "クリアスクリーン",
+   "source": {
+    "name": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+    "section": "3.物理的対策 5.2 クリアスクリーン（箇条書き）",
+    "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+    "locator": "P0610.1",
+    "extraction_note": "原典から逐語で写した。箇条書きの番号・項番号の表記のみ落とした（既存の candidates_round5.json と同じ扱い）"
+   },
+   "task": "round62_partB",
+   "text_raw": "スクリーンセーバー起動時間を5分以内に設定し、パスワードを設定する。",
+   "expected_action_hint": "操作",
+   "condition_kinds_hint": [
+    "対象",
+    "状況"
+   ],
+   "note": "設定の値（5分以内）が条文に書かれている。きっかけではなく常時の制限"
+  },
+  {
+   "candidate_id": "ipa_secguide_v4_5_2_sleep",
+   "topic": "クリアスクリーン",
+   "source": {
+    "name": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+    "section": "3.物理的対策 5.2 クリアスクリーン（箇条書き）",
+    "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+    "locator": "P0611.1",
+    "extraction_note": "原典から逐語で写した。箇条書きの番号・項番号の表記のみ落とした（既存の candidates_round5.json と同じ扱い）"
+   },
+   "task": "round62_partB",
+   "text_raw": "スリープ起動時間を5分以内に設定し、解除時のパスワード保護を設定する。",
+   "expected_action_hint": "操作",
+   "condition_kinds_hint": [
+    "対象",
+    "状況"
+   ],
+   "note": "前の1件と同じ型で、対象がスリープに変わる（同じ列を使う見込み）"
+  },
+  {
+   "candidate_id": "ipa_secguide_v4_5_2_logoff_screen",
+   "topic": "クリアスクリーン",
+   "source": {
+    "name": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+    "section": "3.物理的対策 5.2 クリアスクリーン（箇条書き）",
+    "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+    "locator": "P0613.1",
+    "extraction_note": "原典から逐語で写した。箇条書きの番号・項番号の表記のみ落とした（既存の candidates_round5.json と同じ扱い）"
+   },
+   "task": "round62_partB",
+   "text_raw": "ログオフ状態ではシステム操作画面は非表示に設定する。",
+   "expected_action_hint": "操作",
+   "condition_kinds_hint": [
+    "対象",
+    "状態"
+   ],
+   "note": "ログオフ状態という状態だけで決まる。許可の取得もきっかけも無い"
+  },
+  {
+   "candidate_id": "ipa_secguide_v4_2_4_bulk_mail",
+   "topic": "電子メールの送信",
+   "source": {
+    "name": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+    "section": "1.組織的対策 2.4 電子メールの利用（箇条書き・メールアドレス漏えい防止）",
+    "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+    "locator": "P0208.1",
+    "extraction_note": "原典から逐語で写した。箇条書きの番号・項番号の表記のみ落とした（既存の candidates_round5.json と同じ扱い）"
+   },
+   "task": "round62_partB",
+   "text_raw": "同報メール（外部の多数相手に同時に送信するとき）を送信する場合は、宛先（TO）に自分自身のアドレスを入力し、BCCで複数相手のアドレスを指定する。",
+   "expected_action_hint": "送信",
+   "condition_kinds_hint": [
+    "対象",
+    "状況"
+   ],
+   "note": "同報メールという状況で宛先の書き方が決まる（方法の制限）。括弧の扱い（P24）も見られる"
+  },
+  {
+   "candidate_id": "ipa_secguide_v4_6_2_2_nonstandard_app",
+   "topic": "ソフトウェア・アプリの導入",
+   "source": {
+    "name": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+    "section": "2.人的対策 6.2.2 私有機器を利用する場合（箇条書き・アプリ）",
+    "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+    "locator": "P0469.1",
+    "extraction_note": "原典から逐語で写した。箇条書きの番号・項番号の表記のみ落とした（既存の candidates_round5.json と同じ扱い）"
+   },
+   "task": "round62_partB",
+   "text_raw": "社内標準外アプリのインストールは禁止する。",
+   "expected_action_hint": "導入（新規の見込み。操作に寄せる案もある）",
+   "condition_kinds_hint": [
+    "対象"
+   ],
+   "note": "社内標準かどうかという状態で禁止が決まる。許可の取得を求めていない"
+  },
+  {
+   "candidate_id": "ipa_secguide_v4_2_3_2_antivirus_install",
+   "topic": "ソフトウェア・アプリの導入",
+   "source": {
+    "name": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+    "section": "4.技術的対策 2.3.2 利用開始時（箇条書き）",
+    "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+    "locator": "P0690.1",
+    "extraction_note": "原典から逐語で写した。箇条書きの番号・項番号の表記のみ落とした（既存の candidates_round5.json と同じ扱い）"
+   },
+   "task": "round62_partB",
+   "text_raw": "システム管理者が指定するウイルス対策ソフトをインストールし、定義ファイルを更新する。",
+   "expected_action_hint": "導入（新規の見込み。操作に寄せる案もある）",
+   "condition_kinds_hint": [
+    "対象"
+   ],
+   "note": "システム管理者が指定したものかどうかで決まる（指定は許可の取得ではない）"
+  },
+  {
+   "candidate_id": "mhlw_r7dec_art19_1",
+   "topic": "所定労働時間の上限",
+   "source": {
+    "name": "厚生労働省「モデル就業規則」（令和7年12月版）",
+    "section": "第19条（労働時間及び休憩時間）第1項",
+    "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/zenbun/naiyou.html",
+    "locator": "T23.R1.C1.L2",
+    "extraction_note": "原典から逐語で写した。箇条書きの番号・項番号の表記のみ落とした（既存の candidates_round5.json と同じ扱い）"
+   },
+   "task": "round62_partB",
+   "text_raw": "労働時間は、１週間については４０時間、１日については８時間とする。",
+   "expected_action_hint": "労働指示",
+   "condition_kinds_hint": [
+    "状況"
+   ],
+   "note": "期間（1週間・1日）ごとの上限が条文に書かれている。きっかけも許可も無い"
+  },
+  {
+   "candidate_id": "mhlw_r7dec_art19_2_no_variable",
+   "topic": "所定労働時間の上限",
+   "source": {
+    "name": "厚生労働省「モデル就業規則」（令和7年12月版）",
+    "section": "第19条（労働時間及び休憩時間）第2項（1年単位の変形労働時間制を採用する場合の規程例）",
+    "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/zenbun/naiyou.html",
+    "locator": "T30.R1.C1.L3",
+    "extraction_note": "原典から逐語で写した。箇条書きの番号・項番号の表記のみ落とした（既存の candidates_round5.json と同じ扱い）"
+   },
+   "task": "round62_partB",
+   "text_raw": "１年単位の変形労働時間制を適用しない労働者について、１週間の所定労働時間は４０時間、１日の所定労働時間は８時間とする。",
+   "expected_action_hint": "労働指示",
+   "condition_kinds_hint": [
+    "主体の属性",
+    "状況"
+   ],
+   "note": "労働者の属性（変形労働時間制を適用しない）で上限が決まる。前の1件と同じ列を使う見込み"
+  }
+ ]
+}

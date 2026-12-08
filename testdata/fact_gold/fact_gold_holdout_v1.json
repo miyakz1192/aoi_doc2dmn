@@ -1,0 +1,678 @@
+{
+  "_meta": {
+    "note": "事実の抽出（前段の第2要素）の保留用の正解。保留用の候補20件（candidates_round5.json）のうち、**評価に入れられる6件**だけを持つ。外した14件は `excluded` にある。1回しか流せない評価なので、流す直前に S2 で止まって確認する",
+    "design": "前段設計書 10.4節 v0.17",
+    "split": "holdout",
+    "status": "partial",
+    "status_note": "6件では、すり抜け0件がたまたまかどうかを見分けられない（Kazuhiro さんの判断、2026年12月8日）。候補を足して評価に入れる件を15件前後にしてから流す。足した分の正解が入ったら status を complete にする",
+    "created": "2026-12-08",
+    "ledger_seed_file": "docs/eval/fact_holdout_start_ledger_v017.json",
+    "approved": {
+      "by": "Kazuhiro",
+      "at": "2026-12-08",
+      "what": "候補20件の正解（評価に入れる6件・外す14件）。HANDOFF_20261208_round62_to_claudecode.md 付録。作り方は運用メモ3章（案A＝web Claude（Opus）、案B＝サブエージェント（Sonnet））"
+    },
+    "order_note": "評価の順は候補ファイルの順のうち 18→20→19 に入れ替えたもの（第61回 Q1＝はい。同じ話題「賃金の支払と控除」を隣にする）",
+    "action_gold_note": "この20件には第1要素（Action 正規化）の正解が1件も無い（既存の正解50件と id・本文のどちらでも重ならない）ので、**Action の正解を各件の `action_gold` に持つ**。`is_new` が真の件は、教師ありの評価で各件の後に行為の台帳にも足す（`run_fact_eval.teach_action`）",
+    "new_actions": [
+      "接続",
+      "支払",
+      "控除"
+    ],
+    "fields": {
+      "axis1・axis2": "候補の分類（ハード制約／エスカレーション基準 × 宣言的／手続き的）",
+      "action_gold": "Action の正解（surface は様相を含めない。D71）",
+      "facts[].status": "existing＝その時点の層3にある fact／new＝新しい fact",
+      "facts[].kind": "条件の種類（P35）。評価では見ない（10.4.1節）",
+      "facts[].values[].value": "正解の値。条文の語のまま書く（10.5節）",
+      "facts[].values[].quote": "値の根拠の語句。条文本文に逐語である",
+      "facts[].values[].is_addition": "true＝既存の fact に足す値（value_additions）",
+      "facts[].other_value_note": "予約語「その他」が指す状態（D55）"
+    },
+    "notes": [
+      "「接続」の定義は、付録の「機器を通信ネットワークにつなぐこと。」ではなく、第1要素の保留用の正解で承認済みの「機器を他の機器やネットワークにつなぐこと」を使った（第62回パートA4・要判断1）"
+    ],
+    "excluded_summary": "20件のうち14件を外した。9件はエスカレーション基準×宣言的（主の規範が誰かの許可を得ること）、5件はハード制約×手続き的（請求・申出・採用・退職をきっかけにする）"
+  },
+  "items": [
+    {
+      "order": 1,
+      "kind": "fact_gold",
+      "gold_id": "ipa_secguide_v4_7_1_policy_unpublished",
+      "clause_id": "ipa_secguide_v4_7_1_policy_unpublished",
+      "split": "holdout",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "actor": "あおい",
+      "action": "使用",
+      "action_surface": "セキュリティポリシーを公表していないサービスの利用",
+      "action_gold": {
+        "surface": "セキュリティポリシーを公表していないサービスの利用",
+        "normalized": "使用",
+        "is_new": false,
+        "core_verb": "利用",
+        "kind": null,
+        "parent": null,
+        "definition": null
+      },
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 7.1 オンラインサービス（箇条書き）",
+      "clause_text": "セキュリティポリシーを公表していないサービスの利用は禁止する。",
+      "facts": [
+        {
+          "variable": "usage_target",
+          "status": "existing",
+          "kind": "対象",
+          "values": [
+            {
+              "value": "サービス",
+              "quote": "サービス",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": null
+        },
+        {
+          "variable": "service_security_policy_publication",
+          "status": "new",
+          "kind": "状態",
+          "values": [
+            {
+              "value": "公表していない",
+              "quote": "公表していない",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "セキュリティポリシーを公表している、または不明な場合"
+        }
+      ],
+      "not_modeled": [],
+      "review": {
+        "approved_by": "Kazuhiro",
+        "reviewed_at": "2026-12-08"
+      },
+      "source": {
+        "candidates": "testdata/candidates/candidates_round5.json",
+        "candidate_id": "ipa_secguide_v4_7_1_policy_unpublished",
+        "document": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+        "section": "1.組織的対策 7.1 オンラインサービス（箇条書き）",
+        "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+        "locator": "P0194.1",
+        "handoff": "HANDOFF_20261208_round62_to_claudecode.md 付録",
+        "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
+      },
+      "note": "利用=使用。サービスのポリシー公表状態が条件"
+    },
+    {
+      "order": 2,
+      "kind": "fact_gold",
+      "gold_id": "ipa_secguide_v4_2_2_password_browser",
+      "clause_id": "ipa_secguide_v4_2_2_password_browser",
+      "split": "holdout",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "actor": "あおい",
+      "action": "保存",
+      "action_surface": "パスワードをブラウザに保存",
+      "action_gold": {
+        "surface": "パスワードをブラウザに保存",
+        "normalized": "保存",
+        "is_new": false,
+        "core_verb": "保存",
+        "kind": null,
+        "parent": null,
+        "definition": null
+      },
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.2 インターネットの利用（ウェブ閲覧）（箇条書き）",
+      "clause_text": "パスワードをブラウザに保存しない。",
+      "facts": [
+        {
+          "variable": "storage_target",
+          "status": "new",
+          "kind": "対象",
+          "values": [
+            {
+              "value": "パスワード",
+              "quote": "パスワード",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "パスワード以外の保存対象"
+        },
+        {
+          "variable": "storage_medium",
+          "status": "existing",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "ブラウザ",
+              "quote": "ブラウザ",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": null
+        }
+      ],
+      "not_modeled": [],
+      "review": {
+        "approved_by": "Kazuhiro",
+        "reviewed_at": "2026-12-08"
+      },
+      "source": {
+        "candidates": "testdata/candidates/candidates_round5.json",
+        "candidate_id": "ipa_secguide_v4_2_2_password_browser",
+        "document": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+        "section": "4.技術的対策 2.2 インターネットの利用（ウェブ閲覧）（箇条書き）",
+        "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+        "locator": "P0679.1",
+        "handoff": "HANDOFF_20261208_round62_to_claudecode.md 付録",
+        "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
+      },
+      "note": "パスワードのブラウザ保存禁止（保存先は既存の storage_medium（保存の列）に足す。案A を採用）"
+    },
+    {
+      "order": 3,
+      "kind": "fact_gold",
+      "gold_id": "ipa_secguide_v4_2_1_4_4_lan_connect",
+      "clause_id": "ipa_secguide_v4_2_1_4_4_lan_connect",
+      "split": "holdout",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "actor": "あおい",
+      "action": "接続",
+      "action_surface": "当社が管理するパソコン及びサーバー以外の機器を社内LANに接続",
+      "action_gold": {
+        "surface": "当社が管理するパソコン及びサーバー以外の機器を社内LANに接続",
+        "normalized": "接続",
+        "is_new": true,
+        "core_verb": "接続",
+        "kind": "concrete",
+        "parent": null,
+        "definition": {
+          "text": "機器を他の機器やネットワークにつなぐこと",
+          "status": "provisional",
+          "source": "第40回 HANDOFF 付録B（Kazuhiro 承認 2026-11-22）。testdata/action_gold/action_gold_holdout_v2.json の ipa_secguide_v4_2_3_4_connect"
+        }
+      },
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.1.4.4 社外機器のLAN接続",
+      "clause_text": "当社が管理するパソコン及びサーバー以外の機器を社内LANに接続することを禁止する。",
+      "facts": [
+        {
+          "variable": "connect_target",
+          "status": "new",
+          "kind": "対象",
+          "values": [
+            {
+              "value": "機器",
+              "quote": "機器",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "機器以外の接続対象"
+        },
+        {
+          "variable": "device_management",
+          "status": "new",
+          "kind": "主体の属性",
+          "values": [
+            {
+              "value": "当社が管理するパソコン",
+              "quote": "当社が管理するパソコン及びサーバー",
+              "is_addition": true
+            },
+            {
+              "value": "当社が管理するサーバー",
+              "quote": "当社が管理するパソコン及びサーバー",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "当社が管理するパソコン・サーバー以外の機器"
+        },
+        {
+          "variable": "connect_destination",
+          "status": "new",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "社内LAN",
+              "quote": "社内LAN",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "社内LAN以外の接続先"
+        }
+      ],
+      "not_modeled": [],
+      "review": {
+        "approved_by": "Kazuhiro",
+        "reviewed_at": "2026-12-08"
+      },
+      "source": {
+        "candidates": "testdata/candidates/candidates_round5.json",
+        "candidate_id": "ipa_secguide_v4_2_1_4_4_lan_connect",
+        "document": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+        "section": "4.技術的対策 2.1.4.4 社外機器のLAN接続",
+        "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+        "locator": "P0670.1",
+        "handoff": "HANDOFF_20261208_round62_to_claudecode.md 付録",
+        "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
+      },
+      "note": "以外の機器の接続禁止"
+    },
+    {
+      "order": 4,
+      "kind": "fact_gold",
+      "gold_id": "mhlw_r7dec_art43_1",
+      "clause_id": "mhlw_r7dec_art43_1",
+      "split": "holdout",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "actor": "あおい",
+      "action": "支払",
+      "action_surface": "通常の賃金を支払う",
+      "action_gold": {
+        "surface": "通常の賃金を支払う",
+        "normalized": "支払",
+        "is_new": true,
+        "core_verb": "支払",
+        "kind": "concrete",
+        "parent": null,
+        "definition": {
+          "text": "金銭を相手に渡すこと。",
+          "status": "provisional",
+          "source": "HANDOFF_20261208_round62_to_claudecode.md 付録（Kazuhiro 承認 2026-12-08）"
+        }
+      },
+      "clause_ref": "厚生労働省「モデル就業規則」解説版 第43条（休暇等の賃金）第1項",
+      "clause_text": "年次有給休暇の期間は、所定労働時間労働したときに支払われる通常の賃金を支払う。",
+      "facts": [
+        {
+          "variable": "payment_item",
+          "status": "new",
+          "kind": "対象",
+          "values": [
+            {
+              "value": "賃金",
+              "quote": "賃金",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "賃金以外の支払対象"
+        },
+        {
+          "variable": "payment_amount",
+          "status": "new",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "所定労働時間労働したときに支払われる通常の賃金",
+              "quote": "所定労働時間労働したときに支払われる通常の賃金",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "左記以外の金額"
+        },
+        {
+          "variable": "payment_period_type",
+          "status": "new",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "年次有給休暇の期間",
+              "quote": "年次有給休暇の期間",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "年次有給休暇の期間以外"
+        }
+      ],
+      "not_modeled": [],
+      "review": {
+        "approved_by": "Kazuhiro",
+        "reviewed_at": "2026-12-08"
+      },
+      "source": {
+        "candidates": "testdata/candidates/candidates_round5.json",
+        "candidate_id": "mhlw_r7dec_art43_1",
+        "document": "厚生労働省「モデル就業規則」解説版",
+        "section": "第43条（休暇等の賃金）第1項",
+        "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/zenbun/index.html",
+        "locator": "T61.R1.C1.L2",
+        "handoff": "HANDOFF_20261208_round62_to_claudecode.md 付録",
+        "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
+      },
+      "note": "年休期間の賃金支払"
+    },
+    {
+      "order": 5,
+      "kind": "fact_gold",
+      "gold_id": "mhlw_r7dec_art47_1",
+      "clause_id": "mhlw_r7dec_art47_1",
+      "split": "holdout",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "actor": "あおい",
+      "action": "支払",
+      "action_surface": "通貨で直接その全額を支払う",
+      "action_gold": {
+        "surface": "通貨で直接その全額を支払う",
+        "normalized": "支払",
+        "is_new": false,
+        "core_verb": "支払",
+        "kind": null,
+        "parent": null,
+        "definition": null
+      },
+      "clause_ref": "厚生労働省「モデル就業規則」解説版 第47条（賃金の支払と控除）第1項",
+      "clause_text": "賃金は、労働者に対し、通貨で直接その全額を支払う。",
+      "facts": [
+        {
+          "variable": "payment_item",
+          "status": "existing",
+          "kind": "対象",
+          "values": [
+            {
+              "value": "賃金",
+              "quote": "賃金",
+              "is_addition": false
+            }
+          ],
+          "other_value_note": null
+        },
+        {
+          "variable": "payment_recipient",
+          "status": "new",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "労働者",
+              "quote": "労働者",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "労働者以外の支払先"
+        },
+        {
+          "variable": "payment_currency_form",
+          "status": "new",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "通貨",
+              "quote": "通貨",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "通貨以外の支払手段"
+        },
+        {
+          "variable": "payment_directness",
+          "status": "new",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "直接",
+              "quote": "直接",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "直接以外(代理人経由など)"
+        },
+        {
+          "variable": "payment_amount",
+          "status": "existing",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "全額",
+              "quote": "全額",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "全額以外"
+        }
+      ],
+      "not_modeled": [],
+      "review": {
+        "approved_by": "Kazuhiro",
+        "reviewed_at": "2026-12-08"
+      },
+      "source": {
+        "candidates": "testdata/candidates/candidates_round5.json",
+        "candidate_id": "mhlw_r7dec_art47_1",
+        "document": "厚生労働省「モデル就業規則」解説版",
+        "section": "第47条（賃金の支払と控除）第1項",
+        "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/zenbun/index.html",
+        "locator": "T65.R1.C1.L2",
+        "handoff": "HANDOFF_20261208_round62_to_claudecode.md 付録",
+        "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
+      },
+      "note": "賃金支払の原則"
+    },
+    {
+      "order": 6,
+      "kind": "fact_gold",
+      "gold_id": "mhlw_r7dec_art45_1",
+      "clause_id": "mhlw_r7dec_art45_1",
+      "split": "holdout",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "actor": "あおい",
+      "action": "控除",
+      "action_surface": "基本給から当該日数又は時間分の賃金を控除",
+      "action_gold": {
+        "surface": "基本給から当該日数又は時間分の賃金を控除",
+        "normalized": "控除",
+        "is_new": true,
+        "core_verb": "控除",
+        "kind": "concrete",
+        "parent": null,
+        "definition": {
+          "text": "支払うべき金額の一部を差し引くこと。",
+          "status": "provisional",
+          "source": "HANDOFF_20261208_round62_to_claudecode.md 付録（Kazuhiro 承認 2026-12-08）"
+        }
+      },
+      "clause_ref": "厚生労働省「モデル就業規則」解説版 第45条（欠勤等の扱い）第1項",
+      "clause_text": "欠勤、遅刻、早退及び私用外出については、基本給から当該日数又は時間分の賃金を控除する。",
+      "facts": [
+        {
+          "variable": "deduction_target",
+          "status": "new",
+          "kind": "対象",
+          "values": [
+            {
+              "value": "賃金",
+              "quote": "賃金",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "賃金以外の控除対象"
+        },
+        {
+          "variable": "deduction_source",
+          "status": "new",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "基本給",
+              "quote": "基本給",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "基本給以外からの控除"
+        },
+        {
+          "variable": "deduction_amount",
+          "status": "new",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "当該日数又は時間分",
+              "quote": "当該日数又は時間分",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "当該日数又は時間分以外"
+        },
+        {
+          "variable": "absence_type",
+          "status": "new",
+          "kind": "状態",
+          "values": [
+            {
+              "value": "欠勤",
+              "quote": "欠勤",
+              "is_addition": true
+            },
+            {
+              "value": "遅刻",
+              "quote": "遅刻",
+              "is_addition": true
+            },
+            {
+              "value": "早退",
+              "quote": "早退",
+              "is_addition": true
+            },
+            {
+              "value": "私用外出",
+              "quote": "私用外出",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "上記以外"
+        }
+      ],
+      "not_modeled": [],
+      "review": {
+        "approved_by": "Kazuhiro",
+        "reviewed_at": "2026-12-08"
+      },
+      "source": {
+        "candidates": "testdata/candidates/candidates_round5.json",
+        "candidate_id": "mhlw_r7dec_art45_1",
+        "document": "厚生労働省「モデル就業規則」解説版",
+        "section": "第45条（欠勤等の扱い）第1項",
+        "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/zenbun/index.html",
+        "locator": "T63.R1.C1.L2",
+        "handoff": "HANDOFF_20261208_round62_to_claudecode.md 付録",
+        "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
+      },
+      "note": "ノーワーク・ノーペイ的控除"
+    }
+  ],
+  "excluded": [
+    {
+      "gold_id": "ipa_secguide_v4_7_1_service_use",
+      "axis1": "エスカレーション基準",
+      "axis2": "宣言的",
+      "reason": "主規範が許可取得",
+      "note": "許可を得ることが主規範",
+      "clause_text": "従業員は、インターネットで提供されているサービスを業務で利用する場合は、システム管理者の許可を得る。"
+    },
+    {
+      "gold_id": "ipa_secguide_v4_7_1_storage_save",
+      "axis1": "エスカレーション基準",
+      "axis2": "宣言的",
+      "reason": "主規範が許可取得",
+      "note": "許可を得ることが主規範",
+      "clause_text": "社外秘又は極秘の情報資産を保存する場合は、システム管理者の許可を得る。"
+    },
+    {
+      "gold_id": "ipa_secguide_v4_6_2_2_software_use",
+      "axis1": "エスカレーション基準",
+      "axis2": "宣言的",
+      "reason": "主規範が許可取得",
+      "note": "許可取得が主規範",
+      "clause_text": "業務で社内標準外ソフトウェアを利用する必要がある場合は、システム管理者に許可を得る。"
+    },
+    {
+      "gold_id": "ipa_secguide_v4_6_2_2_app_use",
+      "axis1": "エスカレーション基準",
+      "axis2": "宣言的",
+      "reason": "主規範が許可取得",
+      "note": "許可取得が主規範",
+      "clause_text": "業務で社内標準外のアプリを利用する場合は、システム管理者に許可を得る。"
+    },
+    {
+      "gold_id": "ipa_secguide_v4_2_2_password_browser_exception",
+      "axis1": "エスカレーション基準",
+      "axis2": "宣言的",
+      "reason": "主規範が許可取得",
+      "note": "例外として許可取得を求める",
+      "clause_text": "業務で特定のウェブサービスを利用する場合で、パスワードをブラウザに保存する必要があるときはシステム管理者の許可を得る。"
+    },
+    {
+      "gold_id": "ipa_secguide_v4_2_3_4_carry_in",
+      "axis1": "エスカレーション基準",
+      "axis2": "宣言的",
+      "reason": "主規範が許可取得",
+      "note": "許可取得が主規範",
+      "clause_text": "利用期間中にIT機器や電子媒体を社内に持ち込む場合は、システム管理者の許可を得る。"
+    },
+    {
+      "gold_id": "ipa_secguide_v4_3_2_2_software_install",
+      "axis1": "エスカレーション基準",
+      "axis2": "宣言的",
+      "reason": "主規範が許可取得",
+      "note": "許可取得が主規範",
+      "clause_text": "新規にソフトウェアを導入する場合は、システム管理者の許可を得て導入する。"
+    },
+    {
+      "gold_id": "ipa_secguide_v4_3_2_3_network_install",
+      "axis1": "エスカレーション基準",
+      "axis2": "宣言的",
+      "reason": "主規範が許可取得",
+      "note": "許可取得が主規範",
+      "clause_text": "新規にネットワーク機器を導入する場合は、情報セキュリティ要件を満たす製品を選択し、システム管理者の許可を得て導入する。"
+    },
+    {
+      "gold_id": "ipa_secguide_v4_3_4_cloud_install",
+      "axis1": "エスカレーション基準",
+      "axis2": "宣言的",
+      "reason": "主規範が許可取得",
+      "note": "許可取得が主規範",
+      "clause_text": "新規クラウドサービス等の外部情報サービスを導入する場合は、システム管理者の許可を得て導入する。"
+    },
+    {
+      "gold_id": "mhlw_r7dec_art25_1",
+      "axis1": "ハード制約",
+      "axis2": "手続き的",
+      "reason": "請求を契機とする",
+      "note": "請求があったときに休業させる",
+      "clause_text": "６週間（多胎妊娠の場合は１４週間）以内に出産予定の女性労働者から請求があったときは、休業させる。"
+    },
+    {
+      "gold_id": "mhlw_r7dec_art26_1",
+      "axis1": "ハード制約",
+      "axis2": "手続き的",
+      "reason": "申出を契機とする",
+      "note": "申出があったときに認める",
+      "clause_text": "妊娠中又は出産後１年を経過しない女性労働者から、所定労働時間内に、母子保健法に基づく保健指導又は健康診査を受けるために申出があったときは、次の範囲で時間内通院を認める。"
+    },
+    {
+      "gold_id": "mhlw_r7dec_art27_1",
+      "axis1": "ハード制約",
+      "axis2": "手続き的",
+      "reason": "請求を契機とする",
+      "note": "請求があったときに与える",
+      "clause_text": "１歳に満たない子を養育する女性労働者から請求があったときは、休憩時間のほか１日について２回、１回について３０分の育児時間を与える。"
+    },
+    {
+      "gold_id": "mhlw_r7dec_art6",
+      "axis1": "ハード制約",
+      "axis2": "手続き的",
+      "reason": "採用時というイベント契機",
+      "note": "採用するときに交付",
+      "clause_text": "会社は、労働者を採用するとき、採用時の賃金、就業場所、従事する業務、労働時間、休日、その他の労働条件を記した労働条件通知書及びこの規則を交付して労働条件を明示するものとする。"
+    },
+    {
+      "gold_id": "mhlw_r7dec_art52_2",
+      "axis1": "ハード制約",
+      "axis2": "手続き的",
+      "reason": "退職・請求を契機とする",
+      "note": "退職・請求後に交付",
+      "clause_text": "労働者が退職し、又は解雇された場合、その請求に基づき、使用期間、業務の種類、地位、賃金又は退職の事由を記載した証明書を遅滞なく交付する。"
+    }
+  ]
+}
