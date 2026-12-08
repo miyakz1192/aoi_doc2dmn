@@ -8,6 +8,7 @@
 | --- | --- |
 | 15件で、id の重なりが無い | パートB1 |
 | round3〜round5、および正解を作った条文と、本文が重ならない | パートB1・P20 |
+| （この候補から作った正解は、自分自身との衝突なので比べる相手に入れない） | 第64回パートA |
 | 正解の案・②の分類器の結果が入っていない | P20 |
 | 外す型（許可の取得・出来事のきっかけ・評価の判断・「/」・空欄）に当たらない | パートB2 |
 | 原典の .docx から逐語で写してある（落としたのは番号だけ） | パートB1 |
@@ -73,6 +74,13 @@ def previous() -> set[str]:
 
     def collect(obj):
         if isinstance(obj, dict):
+            # この候補ファイルから作った正解（第64回パートA の保留用13件・外した8件）は
+            # 「これまでの条文」ではない。自分自身との衝突になるので飛ばす
+            source = obj.get("source")
+            if isinstance(source, dict) and str(
+                source.get("candidates", "")
+            ).endswith("candidates_round6.json"):
+                return
             for key, value in obj.items():
                 if key in ("text_raw", "text", "clause_text") and isinstance(value, str):
                     out.add(value.strip())
