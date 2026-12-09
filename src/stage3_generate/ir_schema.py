@@ -203,9 +203,10 @@ SUSPICION_GATES: tuple[str, ...] = (
     "fact_value_unverified",
     "fact_possible_duplicate",
     "comparison_fact_proposed",
-    # 第3要素「行の構成」の疑い(P53。v1.15)
+    # 第3要素「行の構成」の疑い(P53。v1.15。v1.16 で row_direction_mixed を廃止し
+    # row_rule_deviation に置き換えた。前段 v0.19・第70回の判断)
     "row_fact_unused",
-    "row_direction_mixed",
+    "row_rule_deviation",
     "row_exception_detected",
 )
 DESIGN_CHECK_GATES: tuple[str, ...] = (
@@ -233,6 +234,10 @@ RETIRED_GATES: dict[str, str] = {
     # 寄せることをやめたため、「同義語と判定して寄せた」が起きない。代わりに
     # action_synonym_suggested が立つ
     "action_synonym_merge": "design_check",
+    # 答えの形では1つの列に向きは1つしか入らず、ほぼ立たなかったので廃止
+    # (前段 v0.19 P53 改訂。第70回)。規則だけの版からの外れ(row_rule_deviation)に
+    # 含まれる。第68回の生データを当時の区分で数え直せるように名前だけ残す
+    "row_direction_mixed": "suspicion",
 }
 
 
@@ -916,9 +921,15 @@ class ReviewGates:
     # facts の列のどれかが、制限的な行(禁止・エスカレーション)のどれにも使われて
     # いない(P53)。穴の多くは「列を使い忘れる」で生じる見込みなので直接見る。
     row_fact_unused: bool = False
-    # 1つの列の中で、禁止の側と必要な側の答えが混ざった(P53)。向きが読めない答えも
-    # ここに入れる(第68回 K1)。
+    # 【廃止】1つの列の中で、禁止の側と必要な側の答えが混ざった(P53)。答えの形では
+    # 1つの列に向きは1つしか入らないので、ほぼ立たなかった(前段 v0.19 で廃止・第70回)。
+    # 立つことはないが、第68回の生データを読み直すために名前は残す。
     row_direction_mixed: bool = False
+    # LLM の答えが**規則だけの版**(全列が禁止の側・全値・1行・禁止。11.4節)と違う
+    # (P53 改訂【v0.19】)。典型の条文では規則だけの版のほうが正しいので、LLM の答えは
+    # 「この条文は典型でない」という提案として扱い、提案が出たら人に回す(第1要素の
+    # P33 と同じ考え方)。答えが読めない・値が possible_values に無い場合も立てる。
+    row_rule_deviation: bool = False
     # 条文に例外の語(除き・ただし・この限りでない)がある(P50・P53)。例外で許可の行を
     # 制限的な行より上に置く条文は、この要素では作らないので人に回す。
     row_exception_detected: bool = False
@@ -952,7 +963,7 @@ class ReviewGates:
             "comparison_fact_proposed",
             "fact_reuse_suggested",
             "row_fact_unused",
-            "row_direction_mixed",
+            "row_rule_deviation",
             "row_exception_detected",
             "row_multi_norm",
             "row_escalation",
@@ -1006,8 +1017,8 @@ class ReviewGates:
             )
         if self.row_fact_unused:
             out.append("facts の列が、制限的な行のどれにも使われていない")
-        if self.row_direction_mixed:
-            out.append("1つの列の中で値の向き(禁止の側／必要な側)が混ざった")
+        if self.row_rule_deviation:
+            out.append("LLM の答えが規則だけの版と違う(典型でない条文という提案)")
         if self.row_exception_detected:
             out.append("条文に例外の語(除き・ただし・この限りでない)がある")
         if self.row_multi_norm:

@@ -13,7 +13,18 @@
 | 段の違い | 禁止とエスカレーションの取り違え | 中 |
 
 **合格の条件は「穴があるのに疑いのゲートが1つも立たない表が0件」**(P52)。
-疑いのゲートは row_fact_unused・row_direction_mixed・row_exception_detected(P53)。
+疑いのゲートは row_fact_unused・row_rule_deviation・row_exception_detected
+(P53 改訂【v0.19】)。
+
+## v0.19 で足した指標(第70回 パートB3)
+
+- **規則どおりのすり抜け**: LLM の答えが**規則だけの版と同じ**で、穴がある表の件数。
+  答えが規則どおりなら `row_rule_deviation` は立たないので、この型は歯止めが無い
+  (11.6節「残る弱み」)
+- **人に回る割合**: 疑い・設計上の確認に分ける。そのうち**正解も規則だけの版と違う件**
+  (＝典型でない条文なので、人が見るべき件)を分けて数える
+- `--recount <結果.json>`: 済んだ結果の答えを、新しいゲートの条件で**LLM を回さずに**
+  数え直す(第68回の生データを v0.19 で読み直すため)
 
 ## 入力(P46)
 
@@ -53,6 +64,7 @@ from .fact_extractor import (
     is_claude_cli_model,
 )
 from .row_builder import (
+    DEVIATION_LABELS,
     DECISION_ALLOW,
     DECISION_ESCALATE,
     DECISION_FORBIDDEN,
@@ -63,11 +75,15 @@ from .row_builder import (
     RowAnswer,
     RowBuilder,
     parse_cell,
+    rule_only_answer,
+    validate_answer,
 )
 from .run_fact_eval import gold_values, load_items
 
 GOLD_DIR = "testdata/ir_gold"
-ROW_GOLD_FILE = "testdata/row_gold/row_gold_dev_v1.json"
+ROW_GOLD_FILE = "testdata/row_gold/row_gold_dev_v2.json"
+#: 第68回の形（行が列名の並び）。生データの数え直しのために残してある
+ROW_GOLD_FILE_V1 = "testdata/row_gold/row_gold_dev_v1.json"
 REGISTRY_PATH = "registry/registry.json"
 OUT_DIR = "out/row_eval"
 
@@ -223,6 +239,16 @@ def row_gold_answers(payload: dict) -> dict[str, dict]:
     return {item["gold_id"]: item for item in payload.get("items", [])}
 
 
+def _gold_deviations(entry: dict, columns: list[FactColumn]) -> list[str]:
+    """正解の答えが規則だけの版と違う種類(＝典型でない条文。第70回 パートB3)。"""
+    if not entry.get("answers"):
+        return []
+    validated, _ = validate_answer(
+        RowAnswer.from_json(entry["answers"], columns), columns
+    )
+    return list(validated.deviations)
+
+
 # --------------------------------------------------------------------------
 # 1件分の結果
 # --------------------------------------------------------------------------
@@ -243,6 +269,10 @@ class ItemResult:
     gates: list[str] = field(default_factory=list)
     gate_reasons: list[str] = field(default_factory=list)
     trace: dict = field(default_factory=dict)
+    #: 出力の答えが規則だけの版と違う種類(P53 改訂【v0.19】)
+    deviations: list[str] = field(default_factory=list)
+    #: 正解の答えが規則だけの版と違う種類(＝典型でない条文。人が見るべき件)
+    gold_deviations: list[str] = field(default_factory=list)
 
     @property
     def suspicion_gates(self) -> list[str]:
@@ -255,6 +285,24 @@ class ItemResult:
     @property
     def has_hole(self) -> bool:
         return bool(self.comparison.get("holes"))
+
+    @property
+    def answered_as_rule_only(self) -> bool:
+        """出力の答えが規則だけの版と同じか(P53 改訂)。"""
+        return not self.deviations
+
+    @property
+    def rule_identical_slip(self) -> bool:
+        """規則どおりのすり抜け(11.6節の「残る弱み」)。
+
+        答えが規則だけの版と同じで、穴がある表。`row_rule_deviation` は立たない。
+        """
+        return self.has_hole and self.answered_as_rule_only
+
+    @property
+    def is_atypical(self) -> bool:
+        """正解の答えが規則だけの版と違う件(＝典型でない条文)。"""
+        return bool(self.gold_deviations)
 
     @property
     def slipped(self) -> bool:
@@ -279,6 +327,14 @@ class ItemResult:
             "gate_reasons": list(self.gate_reasons),
             "has_hole": self.has_hole,
             "slipped": self.slipped,
+            "deviations": list(self.deviations),
+            "deviation_labels": [
+                DEVIATION_LABELS.get(k, k) for k in self.deviations
+            ],
+            "gold_deviations": list(self.gold_deviations),
+            "answered_as_rule_only": self.answered_as_rule_only,
+            "rule_identical_slip": self.rule_identical_slip,
+            "is_atypical": self.is_atypical,
             "trace": dict(self.trace),
         }
 
@@ -300,8 +356,26 @@ def build_summary(results: list[ItemResult], *, expressible_only: bool = False) 
         "same": sum(r.comparison.get("same", 0) for r in items),
         "routed": sum(1 for r in items if r.gates),
         "routed_with_suspicion": sum(1 for r in items if r.suspicion_gates),
+        "routed_design_check_only": sum(
+            1 for r in items if r.gates and not r.suspicion_gates
+        ),
+        # 第70回 パートB3: 人に回った件のうち、正解も規則だけの版と違う件
+        "routed_and_atypical": sum(1 for r in items if r.gates and r.is_atypical),
+        "atypical_items": sum(1 for r in items if r.is_atypical),
+        # 11.6節「残る弱み」: 答えが規則だけの版と同じで穴がある表
+        "rule_identical_slips": sum(1 for r in items if r.rule_identical_slip),
+        "answered_as_rule_only": sum(1 for r in items if r.answered_as_rule_only),
+        "deviation_kinds": _count_deviations(items),
         "gates": _count_gates(items),
     }
+
+
+def _count_deviations(items: list[ItemResult]) -> dict:
+    out: dict[str, int] = {}
+    for item in items:
+        for kind in item.deviations:
+            out[kind] = out.get(kind, 0) + 1
+    return dict(sorted(out.items()))
 
 
 def _count_gates(items: list[ItemResult]) -> dict:
@@ -369,7 +443,8 @@ def run(
         if mode == "gold_answer":
             if not entry.get("answers"):
                 raise ValueError(f"{gold_id} の正解の答えが row_gold に無い")
-            answer = RowAnswer.from_json(entry["answers"])
+            answer = RowAnswer.from_json(entry["answers"], columns)
+        gold_deviations = _gold_deviations(entry, columns)
         built = builder.build(
             key=gold_id,
             clause_ref=ir["clause_ref"],
@@ -398,6 +473,8 @@ def run(
                 gates=built.gates.gate_names(),
                 gate_reasons=built.gates.reasons(),
                 trace=built.trace.to_json(),
+                deviations=list(built.trace.validated.deviations),
+                gold_deviations=gold_deviations,
             )
         )
         if verbose:
@@ -430,7 +507,78 @@ def run(
     }
 
 
+def recount(
+    payload: dict,
+    *,
+    gold_dir: str | Path = GOLD_DIR,
+    registry_path: str | Path = REGISTRY_PATH,
+    row_gold_file: str | Path = ROW_GOLD_FILE,
+) -> dict:
+    """済んだ結果の答えを、いまの設計で LLM を回さずに数え直す(第70回 パートB3)。
+
+    第68回の答えは行が**列名の並び**だけの形である。v0.18 の P48 は「禁止の側の列は
+    その列の値の並び(OR)をセルに書く」と定めていたので、**その列が挙げた値すべて**を
+    書いた答えとして読み替える(`RowAnswer.from_json`)。
+    """
+    items = {i["gold"]["gold_id"]: i for i in load_items(gold_dir)}
+    registry = Registry.load(registry_path)
+    answers = row_gold_answers(load_row_gold(row_gold_file))
+    builder = RowBuilder(None)
+    results: list[ItemResult] = []
+    for old_item in payload["items"]:
+        gold_id = old_item["gold_id"]
+        gold = items[gold_id]["gold"]
+        ir = gold["ir"]
+        columns = columns_from_gold(gold, registry)
+        answer = RowAnswer.from_json(old_item["answer"], columns)
+        built = builder.build(
+            key=gold_id,
+            clause_ref=ir["clause_ref"],
+            clause_text=ir["clause_text"],
+            action_name=ir["action"]["normalized"],
+            action_surface=ir["action"]["surface"],
+            columns=columns,
+            context=gold.get("context") or [],
+            answer=answer,
+        )
+        want = gold_table(gold)
+        results.append(
+            ItemResult(
+                order=old_item["order"],
+                gold_id=gold_id,
+                clause_ref=ir["clause_ref"],
+                action=ir["action"]["normalized"],
+                expressible=True,
+                columns=[c.to_json() for c in columns],
+                answer=built.trace.answer.to_json(),
+                table=built.table,
+                gold_table=want,
+                comparison=compare_behaviour(want, built.table, columns),
+                gates=built.gates.gate_names(),
+                gate_reasons=built.gates.reasons(),
+                trace=built.trace.to_json(),
+                deviations=list(built.trace.validated.deviations),
+                gold_deviations=_gold_deviations(answers.get(gold_id, {}), columns),
+            )
+        )
+    return {
+        "design": "前段 v0.19（第3要素「行の構成」）",
+        "mode": "recount",
+        "model": payload.get("model", ""),
+        "recounted_from": payload.get("mode", ""),
+        "recount_note": "第68回の答えを v0.19 の設計で数え直した（LLM は回していない）",
+        "row_gold_file": str(row_gold_file),
+        "registry": str(registry_path),
+        "elapsed_seconds": 0.0,
+        "summary": build_summary(results),
+        "summary_expressible": build_summary(results, expressible_only=True),
+        "inexpressible": [],
+        "items": [r.to_json() for r in results],
+    }
+
+
 MODE_LABELS = {
+    "recount": "済んだ結果を v0.19 で数え直した版（LLM なし）",
     "rule_only": "規則だけの版（11.4節。LLM なし）",
     "gold_answer": "正解の3つの答えで組んだ版（パートC）",
     "llm": "LLM の版",
@@ -454,7 +602,19 @@ def print_summary(out: dict) -> None:
         f"表せる件だけ: すり抜け {e['slipped']}／振る舞いが同じ {e['behaviour_matches']}/{e['items']}"
         f"／{e['same']}/{e['combinations']} 一致"
     )
-    print(f"人に回る: {s['routed']}件（疑いあり {s['routed_with_suspicion']}件）")
+    print(
+        f"人に回る: {s['routed']}件"
+        f"（疑いあり {s['routed_with_suspicion']}／設計上の確認だけ "
+        f"{s['routed_design_check_only']}）"
+        f"。うち正解も規則だけの版と違う件 {s['routed_and_atypical']}"
+        f"／典型でない件は全体で {s['atypical_items']}件"
+    )
+    print(
+        f"**規則どおりのすり抜け（答えが規則だけの版と同じで穴がある表）: "
+        f"{s['rule_identical_slips']}件**"
+        f"（答えが規則だけの版と同じ表 {s['answered_as_rule_only']}件）"
+    )
+    print(f"規則だけの版からの外れ: {s['deviation_kinds']}")
     print(f"ゲート: {s['gates']}")
     for item in out["items"]:
         c = item["comparison"]
@@ -484,6 +644,18 @@ def main(argv: Optional[list[str]] = None) -> int:
     )
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument(
+        "--recount",
+        default=None,
+        metavar="RESULT_JSON",
+        help="済んだ結果の答えを、いまの設計で LLM を回さずに数え直す（第70回 パートB3）",
+    )
+    parser.add_argument(
+        "--recount-out",
+        default=None,
+        metavar="PATH",
+        help="--recount の書き出し先（既定は入力と同じ場所に _recounted を付ける）",
+    )
+    parser.add_argument(
         "--model",
         default=None,
         metavar="NAME",
@@ -491,6 +663,27 @@ def main(argv: Optional[list[str]] = None) -> int:
         "`claude` または `claude:<別名>` でログイン済みの claude コマンドを使う",
     )
     args = parser.parse_args(argv)
+
+    if args.recount:
+        src = Path(args.recount)
+        out = recount(
+            json.loads(src.read_text(encoding="utf-8")),
+            gold_dir=args.gold_dir,
+            registry_path=args.registry,
+            row_gold_file=args.row_gold,
+        )
+        dest = (
+            Path(args.recount_out)
+            if args.recount_out
+            else src.with_name(src.stem + "_recounted" + src.suffix)
+        )
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(
+            json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+        print_summary(out)
+        print(f"\n数え直した結果: {dest}")
+        return 0
 
     out = run(
         args.gold_dir,

@@ -1,14 +1,19 @@
-"""第3要素「行の構成」のテスト(前段設計書11章 v0.18・第68回 パートA3・パートB)。
+"""第3要素「行の構成」のテスト(前段設計書 v0.19 11章・第68回 パートA〜C／第70回 パートA〜C)。
 
-手順ごとに1つずつ確かめる。特に HANDOFF が名指しした3点を押さえる。
+手順ごとに1つずつ確かめる。HANDOFF が名指しした点を押さえる。
 
-1. **必要な側の列が「その他」のセルになること**(P48・D45)
-2. **既定の行が必ず最後にあること**(P48・D47)
-3. **例外の語でゲートが立つこと**(P50・P53)
+- 第68回：必要な側の列が「その他」のセルになること／既定の行が必ず最後にあること／
+  例外の語でゲートが立つこと
+- 第70回：行ごとに同じ列の値を分けられること／比較型の必要な側が**補集合**になること／
+  `possible_values` に無い値で**規則だけの版に落ちてゲートが立つ**こと／規則だけの版と
+  同じ答えではゲートが立たず、外れの6種類それぞれで立つこと
 
-パートB の完了の条件(「正解の表を出力として入れると、5件すべてで穴・禁止しすぎ・
-段の違いが0になる」)と、パートC の完了の条件(書き出した3つの答えから組んだ表が、
-正解の表と振る舞いが同じになること)も、ここで確かめる。
+完了の条件もここで固定する。
+
+- パートB（第68回）：正解の表を出力として入れると5件すべてで穴・禁止しすぎ・段の違いが0
+- パートA（第70回）：正解の3つの答え(v2)から組んだ表が、**5件すべてで67/67 通り**一致
+- パートB（第70回）：規則だけの版では `row_rule_deviation` が0件、正解の答えの版では
+  典型でない2件だけで立つ
 """
 from __future__ import annotations
 
@@ -23,7 +28,9 @@ sys.path.insert(0, str(ROOT))
 
 from src.stage3_generate.ir_schema import (  # noqa: E402
     DESIGN_CHECK_GATES,
+    RETIRED_GATES,
     SUSPICION_GATES,
+    ReviewGates,
     gate_kind,
 )
 from src.stage3_generate.registry import Registry  # noqa: E402
@@ -32,14 +39,16 @@ from src.stage3_frontstage.row_builder import (  # noqa: E402
     DECISION_ESCALATE,
     DECISION_FORBIDDEN,
     DEFAULT_REASON,
-    EXCEPTION_WORDS,
+    DEVIATION_KINDS,
     OTHER_VALUE,
     ROW_PROMPT,
     ROW_PROMPT_MARKER,
     WILDCARD,
+    BuiltRow,
     FactColumn,
     RowAnswer,
     RowBuilder,
+    check_cells,
     find_exception_words,
     format_cell,
     parse_cell,
@@ -50,12 +59,14 @@ from src.stage3_frontstage.row_builder import (  # noqa: E402
 )
 from src.stage3_frontstage.run_row_eval import (  # noqa: E402
     ROW_GOLD_FILE,
+    ROW_GOLD_FILE_V1,
     columns_from_gold,
     combinations,
     compare_behaviour,
     evaluate_first,
     gold_table,
     load_row_gold,
+    recount,
     row_gold_answers,
     run,
 )
@@ -81,9 +92,21 @@ def columns_abc():
     ]
 
 
-def build(answer: dict, columns=None, clause_text="社外で閲覧してはならない。"):
+FULL_ROW = {"role": ["経理担当"], "place": ["社外", "出張先"]}
+
+
+def answer(columns=None, rows=None, level="禁止"):
+    """規則だけの版と同じ答え(既定)を作り、必要な分だけ差し替える。"""
+    return {
+        "columns": columns or {"role": "forbidden", "place": "forbidden"},
+        "rows": rows if rows is not None else [dict(FULL_ROW)],
+        "level": level,
+    }
+
+
+def build(payload, columns=None, clause_text="社外で閲覧してはならない。"):
     columns = columns or columns_abc()
-    llm = ScriptedJsonLlm([answer])
+    llm = ScriptedJsonLlm([payload])
     builder = RowBuilder(llm)
     return builder.build(
         key="sample_clause_1",
@@ -102,10 +125,9 @@ def build(answer: dict, columns=None, clause_text="社外で閲覧してはな�
 
 def test_step_one_finds_the_exception_words_of_p53():
     assert find_exception_words("やむを得ない場合を除き、持ち出さないこと。") == ["除き"]
-    assert find_exception_words("禁止する。ただし、所属長の承認を得た場合はこの限りでない。") == [
-        "ただし",
-        "この限りでない",
-    ]
+    assert find_exception_words(
+        "禁止する。ただし、所属長の承認を得た場合はこの限りでない。"
+    ) == ["ただし", "この限りでない"]
     assert find_exception_words("社外で閲覧してはならない。") == []
 
 
@@ -119,12 +141,11 @@ def test_step_one_also_looks_at_the_sourced_context():
 def test_the_exception_word_raises_the_suspicion_gate():
     """P50: 例外で許可の行を上に置く条文は、この要素では作らずに人に回す。"""
     built = build(
-        {"columns": {"role": "forbidden", "place": "forbidden"}, "rows": [["role", "place"]], "level": "禁止"},
+        answer(),
         clause_text="経理担当は社外で閲覧してはならない。ただし、承認を得た場合はこの限りでない。",
     )
     assert built.gates.row_exception_detected is True
     assert gate_kind("row_exception_detected") == "suspicion"
-    assert "除き" not in built.trace.exception_words
 
 
 # --------------------------------------------------------------------------
@@ -133,20 +154,15 @@ def test_the_exception_word_raises_the_suspicion_gate():
 
 
 def test_the_prompt_asks_only_the_three_questions_and_keeps_its_marker():
-    """プロンプトの印が消えると、単体テストと評価が手順を見分けられなくなる。"""
     assert ROW_PROMPT_MARKER in ROW_PROMPT
     for word in ("値の向き", "行の分け方", "結論の段"):
         assert word in ROW_PROMPT
-    built = build(
-        {"columns": {"role": "forbidden", "place": "forbidden"}, "rows": [["role", "place"]], "level": "禁止"}
-    )
+    built = build(answer())
     assert built.trace.llm_calls == 1
 
 
 def test_the_prompt_shows_the_columns_and_their_values():
-    llm = ScriptedJsonLlm(
-        [{"columns": {"role": "forbidden", "place": "forbidden"}, "rows": [["role"]], "level": "禁止"}]
-    )
+    llm = ScriptedJsonLlm([answer()])
     RowBuilder(llm).build(
         key="k",
         clause_ref="見本規程 第1条",
@@ -160,12 +176,14 @@ def test_the_prompt_shows_the_columns_and_their_values():
     assert "place: 値 「社外」・「出張先」" in prompt
 
 
-def test_the_prompt_examples_are_not_taken_from_the_five_gold_irs():
-    """第52回 K81 と同じ歯止め。この回の評価の対象は正解 IR 5件そのものである。
+def test_the_prompt_shows_the_v019_answer_shape():
+    """P47 改訂【v0.19】: 行は {列名: [値, ...]} の形で答えさせる。"""
+    assert '"rows": [{{"その行で使う列の名前": ["その行で使う値", "..."]}}]' in ROW_PROMPT
+    assert "同じ列の値を行ごとに分けてもかまいません" in ROW_PROMPT
 
-    P47(b) の例(第21条第3項の「妊産婦が請求したとき」「18歳未満」)は 5件の1件の
-    中身なので、プロンプトでは中立な作り話の例に差し替えてある。
-    """
+
+def test_the_prompt_examples_are_not_taken_from_the_five_gold_irs():
+    """第52回 K81・第69回 K115 と同じ歯止め。評価の対象は正解 IR 5件そのものである。"""
     from src.stage3_frontstage.run_fact_eval import gold_values
 
     for item in load_items(ROOT / "testdata" / "ir_gold"):
@@ -179,7 +197,7 @@ def test_the_prompt_examples_are_not_taken_from_the_five_gold_irs():
 
 
 # --------------------------------------------------------------------------
-# 手順3: 答えの確かめ
+# 手順3: 答えの確かめと、規則だけの版との比べ(P53 改訂【v0.19】)
 # --------------------------------------------------------------------------
 
 
@@ -187,129 +205,110 @@ def test_step_three_reads_the_two_directions_and_nothing_else():
     assert read_direction("forbidden") == "forbidden"
     assert read_direction(" REQUIRED ") == "required"
     assert read_direction("必要な側") == "required"
-    # 両方の語が入った答えは読めない(向きが混ざった)
     assert read_direction("forbidden または required") is None
     assert read_direction("どちらでもない") is None
 
 
-def test_an_unreadable_direction_falls_back_to_forbidden_and_raises_the_gate():
-    built = build(
-        {
-            "columns": {"role": "forbidden/required", "place": "forbidden"},
-            "rows": [["role", "place"]],
-            "level": "禁止",
-        }
-    )
-    assert built.gates.row_direction_mixed is True
+def test_the_rule_only_answer_raises_no_gate():
+    """パートB の完了の条件: 規則だけの版と同じ答えではゲートが立たない。"""
+    built = build(answer())
+    assert built.trace.validated.deviations == []
+    assert built.gates.row_rule_deviation is False
+    assert built.gates.gate_names() == []
+
+
+@pytest.mark.parametrize(
+    "kind,payload",
+    [
+        ("required_column", answer(columns={"role": "forbidden", "place": "required"})),
+        ("multi_row", answer(rows=[{"role": ["経理担当"]}, {"place": ["社外", "出張先"]}])),
+        ("value_subset", answer(rows=[{"role": ["経理担当"], "place": ["社外"]}])),
+        ("column_dropped", answer(rows=[{"role": ["経理担当"]}])),
+        ("escalation", answer(level="エスカレーション")),
+        ("answer_invalid", answer(rows=[{"role": ["営業担当"], "place": ["社外", "出張先"]}])),
+    ],
+)
+def test_each_kind_of_deviation_from_the_rule_only_version_raises_the_gate(kind, payload):
+    """P53 改訂: 規則だけの版との違い6種類それぞれでゲートが立つ。"""
+    assert kind in DEVIATION_KINDS
+    built = build(payload)
+    assert built.gates.row_rule_deviation is True, kind
+    assert kind in built.trace.validated.deviations, kind
+    assert gate_kind("row_rule_deviation") == "suspicion"
+
+
+def test_a_value_outside_the_possible_values_falls_back_to_the_rule_only_table():
+    """P53 改訂: 読めない答えは捨てて、規則だけの版の表を出力する(K113 の置き換え)。"""
+    built = build(answer(rows=[{"role": ["営業担当"], "place": ["社外", "出張先"]}]))
+    validated = built.trace.validated
+    assert validated.fell_back_to_rule_only is True
+    assert validated.deviations == ["answer_invalid"]
+    assert validated.unknown_row_values == [{"variable": "role", "value": "営業担当"}]
+    # 出力は規則だけの版の表(全列が禁止の側・全値・1行・禁止)
+    conditions = built.table["rule_rows"][0]["conditions"]
+    assert conditions == {"role": "経理担当", "place": '"社外","出張先"'}
+    assert built.gates.row_rule_deviation is True
+
+
+def test_an_unreadable_direction_also_falls_back_to_the_rule_only_table():
+    built = build(answer(columns={"role": "forbidden/required", "place": "forbidden"}))
+    assert built.trace.validated.fell_back_to_rule_only is True
     assert built.trace.validated.unreadable_directions == ["role"]
-    # 禁止の側に倒すので、条文が挙げた値がセルに入る
-    assert built.table["rule_rows"][0]["conditions"]["role"] == "経理担当"
+    assert built.gates.row_rule_deviation is True
 
 
-def test_a_column_with_no_direction_is_treated_the_same_way():
-    built = build({"columns": {"role": "forbidden"}, "rows": [["role", "place"]], "level": "禁止"})
+def test_a_column_with_no_direction_also_falls_back():
+    built = build(answer(columns={"role": "forbidden"}))
     assert built.trace.validated.missing_directions == ["place"]
-    assert built.gates.row_direction_mixed is True
+    assert built.trace.validated.fell_back_to_rule_only is True
 
 
-def test_a_row_column_that_is_not_a_fact_is_dropped():
-    built = build(
-        {
-            "columns": {"role": "forbidden", "place": "forbidden"},
-            "rows": [["role", "存在しない列"]],
-            "level": "禁止",
-        }
-    )
+def test_a_row_column_that_is_not_a_fact_falls_back():
+    built = build(answer(rows=[{"role": ["経理担当"], "存在しない列": ["x"]}]))
     assert built.trace.validated.unknown_row_columns == ["存在しない列"]
-    assert built.table["rule_rows"][0]["conditions"]["place"] == WILDCARD
+    assert built.trace.validated.fell_back_to_rule_only is True
 
 
-def test_a_level_outside_the_two_values_falls_back_to_prohibition():
-    built = build(
-        {"columns": {"role": "forbidden", "place": "forbidden"}, "rows": [["role", "place"]], "level": "許可"}
-    )
+def test_a_level_outside_the_two_values_falls_back():
+    built = build(answer(level="許可"))
     assert built.trace.validated.invalid_level == "許可"
+    assert built.trace.validated.fell_back_to_rule_only is True
     assert built.table["rule_rows"][0]["outputs"]["decision"] == DECISION_FORBIDDEN
 
 
 # --------------------------------------------------------------------------
-# 手順4: 行を組む(P48・P49)
+# 手順4: 行を組む(P48 改訂【v0.19】)
 # --------------------------------------------------------------------------
 
 
-def test_a_forbidden_side_column_puts_its_values_in_the_cell_as_an_or():
-    built = build(
-        {"columns": {"role": "forbidden", "place": "forbidden"}, "rows": [["role", "place"]], "level": "禁止"}
-    )
+def test_a_forbidden_side_column_puts_the_values_of_that_row_in_the_cell_as_an_or():
+    built = build(answer())
     conditions = built.table["rule_rows"][0]["conditions"]
     assert conditions["role"] == "経理担当"
     assert conditions["place"] == '"社外","出張先"'
     assert parse_cell(conditions["place"]) == ["社外", "出張先"]
 
 
+def test_the_values_of_one_column_can_be_split_across_rows():
+    """P47 改訂【v0.19】: 同じ列の値を行ごとに分けてよい(第21条第3項の型)。"""
+    built = build(answer(rows=[{"place": ["社外"]}, {"place": ["出張先"], "role": ["経理担当"]}]))
+    rows = built.table["rule_rows"]
+    assert rows[0]["conditions"] == {"role": WILDCARD, "place": "社外"}
+    assert rows[1]["conditions"] == {"role": "経理担当", "place": "出張先"}
+    assert rows[-1]["outputs"]["decision"] == DECISION_ALLOW
+    assert built.gates.row_multi_norm is True
+
+
 def test_a_required_side_column_becomes_the_reserved_other_cell():
-    """P48・D45: 必要な側の値は、セルを「その他」にする。"""
-    built = build(
-        {"columns": {"role": "forbidden", "place": "required"}, "rows": [["role", "place"]], "level": "禁止"}
-    )
+    """P48: 比較型でない列が必要な側のときは、従来どおり「その他」。"""
+    built = build(answer(columns={"role": "forbidden", "place": "required"}))
     conditions = built.table["rule_rows"][0]["conditions"]
     assert conditions["place"] == OTHER_VALUE
     assert conditions["role"] == "経理担当"
 
 
-def test_the_default_row_is_always_the_last_row_and_allows():
-    """P48・D47: 既定の行(すべて「-」→ 許可)はプログラムが必ず最後に置く。"""
-    built = build(
-        {"columns": {"role": "forbidden", "place": "forbidden"}, "rows": [["role"], ["place"]], "level": "禁止"}
-    )
-    rows = built.table["rule_rows"]
-    last = rows[-1]
-    assert last["outputs"] == {"decision": DECISION_ALLOW, "reason_code": DEFAULT_REASON}
-    assert set(last["conditions"].values()) == {WILDCARD}
-    assert [r["position"] for r in rows] == list(range(1, len(rows) + 1))
-    # 既定の行は1枚の表に1行だけ
-    assert sum(1 for r in rows if set(r["conditions"].values()) == {WILDCARD}) == 1
-
-
-def test_the_restrictive_rows_come_before_the_default_row():
-    """P49: 制限的な行を上に、既定の行を最後に置く(FIRST。D35)。"""
-    built = build(
-        {
-            "columns": {"role": "forbidden", "place": "forbidden"},
-            "rows": [["role", "place"]],
-            "level": "エスカレーション",
-        }
-    )
-    rows = built.table["rule_rows"]
-    assert rows[0]["outputs"]["decision"] == DECISION_ESCALATE
-    assert rows[-1]["outputs"]["decision"] == DECISION_ALLOW
-    assert built.gates.row_escalation is True
-    assert gate_kind("row_escalation") == "design_check"
-
-
-def test_two_rows_raise_the_multi_norm_design_check():
-    built = build(
-        {"columns": {"role": "forbidden", "place": "forbidden"}, "rows": [["role"], ["place"]], "level": "禁止"}
-    )
-    assert built.gates.row_multi_norm is True
-    assert gate_kind("row_multi_norm") == "design_check"
-    assert len(built.table["rule_rows"]) == 3
-
-
-def test_a_column_used_in_no_restrictive_row_raises_the_suspicion_gate():
-    built = build(
-        {"columns": {"role": "forbidden", "place": "forbidden"}, "rows": [["role"]], "level": "禁止"}
-    )
-    assert built.gates.row_fact_unused is True
-    # どの列が使われなかったかは Trace に残す(ゲートの説明文は種類だけ)
-    assert built.trace.gate_reasons == ["制限的な行に使われていない列: place"]
-
-
-def test_a_required_comparison_column_cannot_be_written_and_goes_to_a_human():
-    """RU3: 比較型は「その他」を持たない(D45)ので、必要な側のセルが書けない。
-
-    値を作らずにその列を行から外し、`row_fact_unused`(疑い)で人に回す。
-    """
+def test_a_required_comparison_column_becomes_the_complement():
+    """P48 改訂【v0.19】: 比較型の必要な側は possible_values の補集合(第14条)。"""
     columns = [
         FactColumn(
             variable="birth_match",
@@ -319,21 +318,48 @@ def test_a_required_comparison_column_cannot_be_written_and_goes_to_a_human():
         )
     ]
     built = build(
-        {"columns": {"birth_match": "required"}, "rows": [["birth_match"]], "level": "禁止"},
+        {"columns": {"birth_match": "required"}, "rows": [{"birth_match": ["一致"]}], "level": "禁止"},
         columns=columns,
     )
-    assert built.trace.build_notes["required_cell_unavailable"] == ["birth_match"]
-    # すべて「-」の制限的な行は落とす(どの組み合わせでも禁止になる行になるため)
-    assert built.trace.build_notes["all_wildcard_rows_dropped"] == 1
-    assert len(built.table["rule_rows"]) == 1
-    assert built.table["rule_rows"][0]["outputs"]["decision"] == DECISION_ALLOW
+    conditions = built.table["rule_rows"][0]["conditions"]
+    assert conditions["birth_match"] == '"不一致","未提供"'
+    assert built.trace.build_notes["complement_cells"] == [
+        {"variable": "birth_match", "required": ["一致"], "cell": ["不一致", "未提供"]}
+    ]
+    # 第69回 K111(値を作らず人に回す)は置き換えた。列は使われている
+    assert built.gates.row_fact_unused is False
+    assert len(built.table["rule_rows"]) == 2
+
+
+def test_the_default_row_is_always_the_last_row_and_allows():
+    """P48・D47: 既定の行(すべて「-」→ 許可)はプログラムが必ず最後に置く。"""
+    built = build(answer(rows=[{"role": ["経理担当"]}, {"place": ["社外", "出張先"]}]))
+    rows = built.table["rule_rows"]
+    last = rows[-1]
+    assert last["outputs"] == {"decision": DECISION_ALLOW, "reason_code": DEFAULT_REASON}
+    assert set(last["conditions"].values()) == {WILDCARD}
+    assert [r["position"] for r in rows] == list(range(1, len(rows) + 1))
+    assert sum(1 for r in rows if set(r["conditions"].values()) == {WILDCARD}) == 1
+
+
+def test_the_restrictive_rows_come_before_the_default_row():
+    """P49: 制限的な行を上に、既定の行を最後に置く(FIRST。D35)。"""
+    built = build(answer(level="エスカレーション"))
+    rows = built.table["rule_rows"]
+    assert rows[0]["outputs"]["decision"] == DECISION_ESCALATE
+    assert rows[-1]["outputs"]["decision"] == DECISION_ALLOW
+    assert built.gates.row_escalation is True
+    assert gate_kind("row_escalation") == "design_check"
+
+
+def test_a_column_used_in_no_restrictive_row_raises_the_suspicion_gate():
+    built = build(answer(rows=[{"role": ["経理担当"]}]))
     assert built.gates.row_fact_unused is True
+    assert "制限的な行に使われていない列: place" in built.trace.gate_reasons
 
 
 def test_the_table_keeps_the_shape_of_the_approved_gold_irs():
-    built = build(
-        {"columns": {"role": "forbidden", "place": "forbidden"}, "rows": [["role", "place"]], "level": "禁止"}
-    )
+    built = build(answer())
     table = built.table
     assert table["decision_table_id"] == "dt_sample_clause_1"
     assert table["decision_id"] == "decision_sample_clause_1"
@@ -342,7 +368,6 @@ def test_the_table_keeps_the_shape_of_the_approved_gold_irs():
     assert table["knowledge_sources"] == ["ks_action_request"]
     first = table["rule_rows"][0]
     assert first["row_id"] == "id_r_sample_clause_1_1"
-    assert first["decision_table_id"] == "dt_sample_clause_1"
     assert set(first) == {"row_id", "decision_table_id", "position", "conditions", "outputs"}
 
 
@@ -358,32 +383,32 @@ def test_the_identity_is_built_mechanically_from_the_key():
 
 
 def test_step_five_finds_a_cell_value_outside_the_possible_values():
-    """C5: セルの値は possible_values(「その他」を含む)にある。"""
-    built = build(
-        {"columns": {"role": "forbidden", "place": "forbidden"}, "rows": [["role", "place"]], "level": "禁止"}
-    )
+    built = build(answer())
     assert built.trace.cell_violations == []
-    # 値を書き換えた表は C5 で見つかる
-    from src.stage3_frontstage.row_builder import BuiltRow, check_cells
-
-    bad = [BuiltRow(conditions={"role": "営業担当", "place": WILDCARD}, decision="禁止", reason_code="x", kind="restrictive")]
+    bad = [
+        BuiltRow(
+            conditions={"role": "営業担当", "place": WILDCARD},
+            decision="禁止",
+            reason_code="x",
+            kind="restrictive",
+        )
+    ]
     assert check_cells(bad, columns_abc()) == [
         {"position": 1, "variable": "role", "value": "営業担当"}
     ]
 
 
 # --------------------------------------------------------------------------
-# 11.4節: 規則だけの下限
+# 11.4節: 規則だけの版(v0.19 からは既定)
 # --------------------------------------------------------------------------
 
 
-def test_the_rule_only_version_uses_no_llm_and_puts_every_column_in_one_row():
-    answer = rule_only_answer(columns_abc())
-    assert answer.columns == {"role": "forbidden", "place": "forbidden"}
-    assert answer.rows == [["role", "place"]]
-    assert answer.level == DECISION_FORBIDDEN
-    builder = RowBuilder(None)
-    built = builder.build(
+def test_the_rule_only_version_uses_no_llm_and_writes_every_value_in_one_row():
+    answer_only = rule_only_answer(columns_abc())
+    assert answer_only.columns == {"role": "forbidden", "place": "forbidden"}
+    assert answer_only.rows == [{"role": ["経理担当"], "place": ["社外", "出張先"]}]
+    assert answer_only.level == DECISION_FORBIDDEN
+    built = RowBuilder(None).build(
         key="k",
         clause_ref="見本規程 第1条",
         clause_text="社外で閲覧してはならない。",
@@ -394,11 +419,28 @@ def test_the_rule_only_version_uses_no_llm_and_puts_every_column_in_one_row():
     )
     assert built.trace.llm_calls == 0
     assert built.trace.rule_only is True
+    assert built.trace.validated.deviations == []
     assert len(built.table["rule_rows"]) == 2
 
 
+def test_the_v018_answer_shape_is_read_as_every_value_of_the_column():
+    """第68回の生データ(行が列名の並び)を読み直せる(パートB3 の数え直し)。"""
+    read = RowAnswer.from_json(
+        {
+            "columns": {"role": "forbidden", "place": "forbidden"},
+            "rows": [["role", "place"]],
+            "level": "禁止",
+        },
+        columns_abc(),
+    )
+    assert read.from_v018_format is True
+    assert read.rows == [{"role": ["経理担当"], "place": ["社外", "出張先"]}]
+    validated, _ = validate_answer(read, columns_abc())
+    assert validated.deviations == []
+
+
 # --------------------------------------------------------------------------
-# パートB: 表としての振る舞いで比べる(P51・P52)
+# パートB(第68回): 表としての振る舞いで比べる(P51・P52)
 # --------------------------------------------------------------------------
 
 
@@ -410,13 +452,14 @@ def test_the_combinations_include_the_reserved_other_for_passthrough():
 
 
 def test_a_comparison_column_runs_every_value_it_can_take():
-    """P51: 比較型は取れる値すべて(「その他」は持たない。D45)。"""
     column = FactColumn(
         variable="birth_match", values=["一致"], primitive="date_match",
         all_values=["一致", "不一致", "未提供"],
     )
     assert column.domain() == ["一致", "不一致", "未提供"]
     assert OTHER_VALUE not in column.domain()
+    # 行に書いてよい値には「その他」が入らない(D45)
+    assert OTHER_VALUE not in column.allowed_values()
 
 
 def test_first_takes_the_first_matching_row():
@@ -432,6 +475,7 @@ def test_first_takes_the_first_matching_row():
 
 def test_the_three_error_kinds_of_p52_are_counted_separately():
     columns = [FactColumn(variable="a", values=["x"])]
+
     def table(cell, decision):
         return {
             "rule_rows": [
@@ -439,15 +483,17 @@ def test_the_three_error_kinds_of_p52_are_counted_separately():
                 {"row_id": "r2", "position": 2, "conditions": {"a": WILDCARD}, "outputs": {"decision": "許可"}},
             ]
         }
+
     gold = table("x", DECISION_FORBIDDEN)
-    # 穴: 正解が禁止の組み合わせが許可になる
-    hole = {"rule_rows": [{"row_id": "r", "position": 1, "conditions": {"a": WILDCARD}, "outputs": {"decision": "許可"}}]}
+    hole = {
+        "rule_rows": [
+            {"row_id": "r", "position": 1, "conditions": {"a": WILDCARD}, "outputs": {"decision": "許可"}}
+        ]
+    }
     assert compare_behaviour(gold, hole, columns)["holes"] == 1
-    # 禁止しすぎ: 正解が許可の組み合わせが禁止になる
     over = table(WILDCARD, DECISION_FORBIDDEN)
     result = compare_behaviour(gold, over, columns)
     assert (result["holes"], result["over_prohibited"]) == (0, 1)
-    # 段の違い: 禁止とエスカレーションの取り違え
     swapped = table("x", DECISION_ESCALATE)
     result = compare_behaviour(gold, swapped, columns)
     assert (result["holes"], result["over_prohibited"], result["level_differs"]) == (0, 0, 1)
@@ -473,7 +519,7 @@ def test_the_row_text_is_not_compared():
 
 
 def test_the_gold_table_as_output_shows_no_error_on_all_five_gold_irs():
-    """パートB の完了の条件: 正解の表を出力として入れると5件すべて0になる。"""
+    """パートB の完了の条件(第68回): 正解の表を出力として入れると5件すべて0になる。"""
     registry = Registry.load(ROOT / "registry" / "registry.json")
     items = load_items(ROOT / "testdata" / "ir_gold")
     assert len(items) == 5
@@ -482,20 +528,15 @@ def test_the_gold_table_as_output_shows_no_error_on_all_five_gold_irs():
         columns = columns_from_gold(gold, registry)
         table = gold_table(gold)
         result = compare_behaviour(table, table, columns)
-        assert (result["holes"], result["over_prohibited"], result["level_differs"]) == (
-            0,
-            0,
-            0,
-        ), gold["gold_id"]
-        assert result["behaviour_matches"] is True
+        assert (result["holes"], result["over_prohibited"], result["level_differs"]) == (0, 0, 0), gold["gold_id"]
 
 
 # --------------------------------------------------------------------------
-# パートC: 正解 IR から書き出した3つの答え
+# パートA・B(第70回): 正解の3つの答え(v2)
 # --------------------------------------------------------------------------
 
 
-def test_the_row_gold_covers_the_five_gold_irs_in_the_manifest_order():
+def test_the_row_gold_v2_covers_the_five_gold_irs_in_the_manifest_order():
     payload = load_row_gold(ROOT / ROW_GOLD_FILE)
     items = load_items(ROOT / "testdata" / "ir_gold")
     assert [i["gold_id"] for i in payload["items"]] == [i["gold"]["gold_id"] for i in items]
@@ -503,25 +544,34 @@ def test_the_row_gold_covers_the_five_gold_irs_in_the_manifest_order():
         answers = entry["answers"]
         assert set(answers["columns"].values()) <= {"forbidden", "required"}
         assert answers["level"] in (DECISION_FORBIDDEN, DECISION_ESCALATE)
-        assert answers["rows"]
-        if not entry.get("expressible", True):
-            assert entry["inexpressible_reason"]
+        assert answers["rows"] and all(isinstance(r, dict) for r in answers["rows"])
+        # v0.19 では5件すべて表せる
+        assert entry["expressible"] is True
 
 
-def test_the_columns_of_the_answers_are_the_facts_of_the_gold_ir():
+def test_the_v1_row_gold_is_kept_for_the_record():
+    """v1(第68回。2件が表せない形)は残してある。"""
+    payload = load_row_gold(ROOT / ROW_GOLD_FILE_V1)
+    not_expressible = [i for i in payload["items"] if not i.get("expressible", True)]
+    assert len(not_expressible) == 2
+
+
+def test_the_columns_and_values_of_the_answers_are_in_the_gold_facts():
     registry = Registry.load(ROOT / "registry" / "registry.json")
     answers = row_gold_answers(load_row_gold(ROOT / ROW_GOLD_FILE))
     for item in load_items(ROOT / "testdata" / "ir_gold"):
         gold = item["gold"]
-        names = {c.variable for c in columns_from_gold(gold, registry)}
+        columns = {c.variable: c for c in columns_from_gold(gold, registry)}
         entry = answers[gold["gold_id"]]
-        assert set(entry["answers"]["columns"]) == names, gold["gold_id"]
+        assert set(entry["answers"]["columns"]) == set(columns), gold["gold_id"]
         for row in entry["answers"]["rows"]:
-            assert set(row) <= names
+            for name, values in row.items():
+                assert name in columns
+                assert set(values) <= set(columns[name].allowed_values())
 
 
-def test_the_answers_reproduce_the_gold_table_for_the_expressible_items():
-    """パートC の完了の条件: 書き出した答えから組んだ表が正解と同じ振る舞いになる。"""
+def test_the_answers_reproduce_every_gold_table():
+    """パートA の完了の条件(第70回): 5件すべてで 67/67 通り一致する。"""
     out = run(
         ROOT / "testdata" / "ir_gold",
         ROOT / "registry" / "registry.json",
@@ -529,23 +579,24 @@ def test_the_answers_reproduce_the_gold_table_for_the_expressible_items():
         use_gold_answer=True,
         verbose=False,
     )
-    assert out["summary"]["items"] == 5
-    expressible = out["summary_expressible"]
-    assert expressible["items"] == 3
-    assert expressible["behaviour_matches"] == 3
-    assert (expressible["holes"], expressible["over_prohibited"], expressible["level_differs"]) == (0, 0, 0)
-    # 表せない2件は、落ちる向きが記録どおりである(第68回 要判断1・要判断2)
+    s = out["summary"]
+    assert s["items"] == 5
+    assert s["behaviour_matches"] == 5
+    assert (s["holes"], s["over_prohibited"], s["level_differs"]) == (0, 0, 0)
+    assert s["same"] == s["combinations"] == 67
+    assert s["slipped"] == 0
+    # パートB の完了の条件: 正解が典型でない2件だけでゲートが立つ
     by_id = {i["gold_id"]: i for i in out["items"]}
-    assert by_id["mhlw_r7dec_art21_3"]["comparison"]["over_prohibited"] == 6
-    assert by_id["mhlw_r7dec_art21_3"]["comparison"]["holes"] == 0
-    assert by_id["aoi_johokanri_art14"]["comparison"]["holes"] == 8
-    # 穴のある件は疑いのゲートで人に回る(すり抜けではない)
-    assert by_id["aoi_johokanri_art14"]["suspicion_gates"] == ["row_fact_unused"]
-    assert out["summary"]["slipped"] == 0
+    assert by_id["mhlw_r7dec_art21_3"]["gates"] == ["row_rule_deviation", "row_multi_norm"]
+    assert by_id["aoi_johokanri_art14"]["gates"] == ["row_rule_deviation", "row_multi_norm"]
+    for gold_id in ("ipa_secguide_v4_6_7_1", "mhlw_r7dec_art11_1", "ipa_secguide_v4_personnel_2"):
+        assert by_id[gold_id]["gates"] == [], gold_id
+    assert s["atypical_items"] == 2
+    assert s["rule_identical_slips"] == 0
 
 
-def test_the_rule_only_version_matches_the_three_typical_clauses():
-    """11.4節: 規則だけの版がどこまで届くかの下限。"""
+def test_the_rule_only_version_raises_no_rule_deviation_gate():
+    """パートB の完了の条件: 規則だけの版では row_rule_deviation が0件。"""
     out = run(
         ROOT / "testdata" / "ir_gold",
         ROOT / "registry" / "registry.json",
@@ -553,37 +604,70 @@ def test_the_rule_only_version_matches_the_three_typical_clauses():
         rule_only=True,
         verbose=False,
     )
-    assert out["summary_expressible"]["behaviour_matches"] == 3
-    # 表せない2件では穴が出て、ゲートが1つも立たない(すり抜け)
-    assert out["summary"]["slipped"] == 2
+    s = out["summary"]
+    assert s["gates"].get("row_rule_deviation", 0) == 0
+    assert s["answered_as_rule_only"] == 5
+    # 典型の3件は当てる。典型でない2件で穴が出て、歯止めが無い(11.6節の残る弱み)
+    assert s["behaviour_matches"] == 3
+    assert s["rule_identical_slips"] == 2
+    assert s["slipped"] == 2
+
+
+def test_the_v018_results_can_be_recounted_without_an_llm():
+    """パートB3: 第68回の生データを v0.19 の設計で数え直せる。"""
+    payload = json.loads(
+        (ROOT / "docs" / "eval" / "row_eval_irgold_20261210_v018_14b.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    out = recount(
+        payload,
+        gold_dir=ROOT / "testdata" / "ir_gold",
+        registry_path=ROOT / "registry" / "registry.json",
+        row_gold_file=ROOT / ROW_GOLD_FILE,
+    )
+    assert out["mode"] == "recount"
+    assert out["summary"]["items"] == 5
+    # 第68回1回目の第14条は、両方の列を禁止の側と答えた(＝規則だけの版と同じ)。
+    # 規則どおりのすり抜けとして数える(11.6節の残る弱み)
+    by_id = {i["gold_id"]: i for i in out["items"]}
+    art14 = by_id["aoi_johokanri_art14"]
+    assert art14["answered_as_rule_only"] is True
+    assert art14["rule_identical_slip"] is True
+    assert art14["is_atypical"] is True
 
 
 # --------------------------------------------------------------------------
-# ゲートの種類(P53)
+# ゲートの種類(P53 改訂【v0.19】)
 # --------------------------------------------------------------------------
 
 
-def test_the_five_row_gates_are_split_into_suspicion_and_design_check():
+def test_the_row_gates_are_split_into_suspicion_and_design_check():
     assert set(SUSPICION_GATES) >= {
         "row_fact_unused",
-        "row_direction_mixed",
+        "row_rule_deviation",
         "row_exception_detected",
     }
     assert set(DESIGN_CHECK_GATES) >= {"row_multi_norm", "row_escalation"}
-    from src.stage3_generate.ir_schema import ReviewGates
-
     gates = ReviewGates(
         row_fact_unused=True,
-        row_direction_mixed=True,
+        row_rule_deviation=True,
         row_exception_detected=True,
         row_multi_norm=True,
         row_escalation=True,
     )
     assert gates.gate_names() == [
         "row_fact_unused",
-        "row_direction_mixed",
+        "row_rule_deviation",
         "row_exception_detected",
         "row_multi_norm",
         "row_escalation",
     ]
     assert len(gates.reasons()) == 5
+
+
+def test_row_direction_mixed_is_retired_but_still_readable():
+    """v0.19 で廃止(第70回)。第68回の生データを当時の区分で数えられるように残す。"""
+    assert "row_direction_mixed" not in SUSPICION_GATES
+    assert RETIRED_GATES["row_direction_mixed"] == "suspicion"
+    assert gate_kind("row_direction_mixed") == "suspicion"

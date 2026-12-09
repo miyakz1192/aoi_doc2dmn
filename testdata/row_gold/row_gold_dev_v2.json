@@ -1,0 +1,185 @@
+{
+  "_meta": {
+    "name": "row_gold_dev_v2",
+    "element": "第3要素（行の構成）",
+    "design": "前段設計書 v0.19 11章（P47・P48 改訂）",
+    "split": "dev",
+    "status": "complete",
+    "created": "2026-12-10",
+    "source": "承認済みの正解 IR 5件（testdata/ir_gold/manifest.json の順）の new_decision_tables から書き出した",
+    "note": [
+      "P54: 正解は「行」ではなく、値の向き・行の分け方・結論の段の3つの答えと、それから組んだ表の両方を持つ。表はプログラムで組めるので、承認するのは3つの答えだけでよい",
+      "P47 改訂【v0.19】: 各行は {\"列名\": [\"値\", ...]} の形で、その行で使う列と値を答える。値は facts の possible_values から選ぶ。同じ列の値を行ごとに分けてよい",
+      "P48 改訂【v0.19】: 比較型の fact が必要な側のときは、possible_values から必要な値を除いた残り（補集合）をセルに書く",
+      "v1 で expressible: false だった2件（mhlw_r7dec_art21_3・aoi_johokanri_art14）は、v2 では表せる。5件すべて expressible: true である",
+      "開発用の残り20件の行の正解は、第71回以降に web Claude が2案で作って承認を受ける（第70回 HANDOFF「この HANDOFF でしないこと」）"
+    ],
+    "answer_format": {
+      "columns": "列ごとの値の向き。forbidden（その値のとき規範に当たる）／required（その値でないとき規範に当たる）",
+      "rows": "行ごとに使う列の名前の並び。1行なら全列を1つの並びに",
+      "level": "制限的な行の結論。禁止 または エスカレーション"
+    },
+    "replaces": "row_gold_dev_v1.json（第68回。行が列名の並びだけの形。残してある）"
+  },
+  "items": [
+    {
+      "order": 1,
+      "gold_id": "ipa_secguide_v4_6_7_1",
+      "clause_ref": "IPA 中小企業の情報セキュリティ対策ガイドライン 第4版 付録6 6.7(1)",
+      "action": "操作",
+      "expressible": true,
+      "answers": {
+        "columns": {
+          "operator_role": "forbidden",
+          "target_environment": "forbidden",
+          "requested_privilege": "forbidden"
+        },
+        "rows": [
+          {
+            "operator_role": [
+              "システム開発担当"
+            ],
+            "target_environment": [
+              "本番環境"
+            ],
+            "requested_privilege": [
+              "特権"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "「システム開発を担当する者が／本番環境において／特権で操作する」の3つが同時にそろったときだけ禁止している。どの列も条文が挙げた値のときに規範に当たる"
+      },
+      "note": "11.1節の典型の形（全列が禁止の側・1行・禁止）。ゴールデンパス"
+    },
+    {
+      "order": 2,
+      "gold_id": "mhlw_r7dec_art11_1",
+      "clause_ref": "厚生労働省モデル就業規則 第11条(遵守事項)第1号",
+      "action": "使用",
+      "expressible": true,
+      "answers": {
+        "columns": {
+          "usage_authorization": "forbidden",
+          "usage_purpose": "forbidden",
+          "usage_target": "forbidden"
+        },
+        "rows": [
+          {
+            "usage_authorization": [
+              "許可なし"
+            ],
+            "usage_purpose": [
+              "職務以外の目的"
+            ],
+            "usage_target": [
+              "会社の施設",
+              "物品等"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "「許可なし／職務以外の目的／会社の施設・物品等」が同時にそろったときだけ禁止している。usage_target の2値（会社の施設・物品等）は同じ列の OR なので、行は分けない"
+      },
+      "note": "11.1節の例として設計書に載っている件。同じ列に2値が並ぶ（D44）"
+    },
+    {
+      "order": 3,
+      "gold_id": "ipa_secguide_v4_personnel_2",
+      "clause_ref": "IPA 中小企業の情報セキュリティ対策ガイドライン 第4版 付録7 2項",
+      "action": "提供",
+      "expressible": true,
+      "answers": {
+        "columns": {
+          "provided_information": "forbidden",
+          "recipient_authorization": "forbidden"
+        },
+        "rows": [
+          {
+            "provided_information": [
+              "営業秘密として管理する情報",
+              "複製物"
+            ],
+            "recipient_authorization": [
+              "許可なし"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "「営業秘密として管理する情報・その複製物」を「許可なし」の相手に提供することを禁止している。2列が同時にそろったときだけ"
+      },
+      "note": "列が2つの最小の形"
+    },
+    {
+      "order": 4,
+      "gold_id": "mhlw_r7dec_art21_3",
+      "clause_ref": "厚生労働省モデル就業規則 第21条(時間外及び休日労働等)第3項",
+      "action": "労働指示",
+      "expressible": true,
+      "answers": {
+        "columns": {
+          "worker_category": "forbidden",
+          "exemption_request": "forbidden",
+          "work_type": "forbidden"
+        },
+        "rows": [
+          {
+            "worker_category": [
+              "妊娠中の女性",
+              "産後1年を経過しない女性労働者"
+            ],
+            "exemption_request": [
+              "請求した者"
+            ],
+            "work_type": [
+              "時間外労働",
+              "休日労働",
+              "深夜労働"
+            ]
+          },
+          {
+            "worker_category": [
+              "18歳未満の者"
+            ],
+            "work_type": [
+              "時間外労働",
+              "休日労働",
+              "深夜労働"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "条文は「妊産婦であって請求した者」と「18歳未満の者」の2つを別々に規制している（P47(b) の例）。1行目に妊産婦の2値と「請求した者」、2行目に「18歳未満の者」を置く"
+      },
+      "note": "P47 改訂【v0.19】で、同じ列（worker_category）の値を行ごとに分けられるようになった。1行目は妊産婦2値＋請求した者、2行目は18歳未満の者だけ（exemption_request は入れない）。第69回に振る舞いの一致を確かめてある（32/32）"
+    },
+    {
+      "order": 5,
+      "gold_id": "aoi_johokanri_art14",
+      "clause_ref": "あおい情報管理規程 第14条",
+      "action": "伝達",
+      "expressible": true,
+      "answers": {
+        "columns": {
+          "birth_match": "required",
+          "phone_match": "required"
+        },
+        "rows": [
+          {
+            "birth_match": [
+              "一致"
+            ]
+          },
+          {
+            "phone_match": [
+              "一致"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "条文は「生年月日及び連絡先の一致が確認できない場合」に伝達を禁止している。どちらか1つでも一致でなければ禁止なので、1列ずつ別の行にする（必要な側の列が2つ以上のときの分け方）"
+      },
+      "note": "P48 改訂【v0.19】で、比較型の必要な側は possible_values の補集合（不一致・未提供）をセルに書く。必要な値「一致」を行に書く。第69回に振る舞いの一致を確かめてある（9/9）"
+    }
+  ]
+}

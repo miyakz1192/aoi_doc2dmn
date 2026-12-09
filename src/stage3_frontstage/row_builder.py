@@ -16,16 +16,24 @@
 
 LLM の呼び出しは1件あたり1回(11.3節)。
 
+## v0.19 の改訂(第70回・Kazuhiro さんの判断)
+
+- **P47 改訂**: 各行は `{"列名": ["値", ...]}` の形で、その行で使う**列と値**を答える。
+  値は facts の `possible_values` から選ぶ。同じ列の値を行ごとに分けてよい
+- **P48 改訂**: 比較型の fact(D45 で「その他」を持たない)が必要な側のときは、
+  `possible_values` から必要な値を除いた残り(**補集合**)をセルに書く。比較型でない
+  列が必要な側のときは、従来どおり「その他」
+- **P53 改訂**: **規則だけの版を既定**にする(11.4節)。LLM の答えが規則だけの版と
+  違えば `row_rule_deviation`(疑い)を立てて人に回す。`row_direction_mixed` は廃止。
+  典型の条文では規則だけの版のほうが正しかった(第68回)ので、LLM の答えは
+  「この条文は典型でない」という**提案**として扱う(第1要素の P33 と同じ考え方)
+
 ## この実装で判断したこと(設計書に書かれていない点)
 
-- **必要な側の列が比較型だったとき**(RU3): D45 で比較型の fact は「その他」を
-  持たないので、P48 の「セルを「その他」にする」が書けない。**値を作らず**、その列を
-  その行から外し、`required_cell_unavailable` を Trace に残して `row_fact_unused`
-  (疑い)で人に回す。比較型の取れる値の補集合をセルに書くのは D45・P48 を変える
-  ことなので、要判断として報告する(S4)
-- **向きが読めない答え**は、その列を禁止の側として組み、`row_direction_mixed` を
-  立てる。向きの欄が無い列も同じ扱いにする(P53 のゲートは5つで、増やさない)
-- **制限的な行の条件がすべて「-」になったときは、その行を落とす**。すべて「-」の
+- **読めない答え・`possible_values` に無い値を含む答えは捨て、規則だけの版の表を
+  出力する**(P53 改訂)。`answer_invalid` を Trace に残し、`row_rule_deviation` を
+  立てる。第69回 K113(禁止の側に倒す)を置き換えた
+- **制限的な行の条件がすべて「-」になったときは、その行を落とす**(K112)。すべて「-」の
   制限的な行は、どの組み合わせでも禁止になる行で、既定の行(D47)の意味を壊す。
   落としたことは Trace に残し、列が使われないので `row_fact_unused` が立つ
 - **決定表・判定の ID と名前、reason_code はプログラムで作る**(評価には使わない)。
@@ -103,6 +111,20 @@ class FactColumn:
         """予約語「その他」を持つか(D45。比較型は持たない)。"""
         return not self.is_comparison
 
+    def allowed_values(self) -> list[str]:
+        """行の答えに書いてよい値(P47 改訂【v0.19】)。
+
+        条文が挙げた値と、比較型の取れる値すべて(D59)。passthrough は予約語
+        「その他」も書いてよい(D45「決定表のセルには書いてよい」)。
+        """
+        out = [v for v in self.values]
+        for value in self.all_values:
+            if value not in out:
+                out.append(value)
+        if self.has_other and OTHER_VALUE not in out:
+            out.append(OTHER_VALUE)
+        return out
+
     def domain(self) -> list[str]:
         """評価で流す値(P51)。
 
@@ -142,38 +164,71 @@ def find_exception_words(clause_text: str, context: Optional[list[dict]] = None)
 
 @dataclass
 class RowAnswer:
-    """LLM の3つの答え(P47)。正解データもこの形で持つ(P54)。"""
+    """LLM の3つの答え(P47 改訂【v0.19】)。正解データもこの形で持つ(P54)。
+
+    `rows` は行ごとに `{列名: [値, ...]}`。その行で使う列と、その行で使う値を書く。
+    """
 
     columns: dict[str, str] = field(default_factory=dict)
-    rows: list[list[str]] = field(default_factory=list)
+    rows: list[dict[str, list[str]]] = field(default_factory=list)
     level: str = DECISION_FORBIDDEN
     rationale: str = ""
+    #: 第68回までの形(行が列名の並び)を読んだか(生データの数え直し用)
+    from_v018_format: bool = False
 
     def to_json(self) -> dict:
         return {
             "columns": dict(self.columns),
-            "rows": [list(r) for r in self.rows],
+            "rows": [{k: list(v) for k, v in r.items()} for r in self.rows],
             "level": self.level,
             "rationale": self.rationale,
+            "from_v018_format": self.from_v018_format,
         }
 
     @classmethod
-    def from_json(cls, payload: dict) -> "RowAnswer":
-        rows_raw = payload.get("rows") or []
-        rows: list[list[str]] = []
-        for row in rows_raw:
-            if isinstance(row, str):
-                rows.append([row])
-            elif isinstance(row, (list, tuple)):
-                rows.append([str(c) for c in row])
-        columns = {}
-        for key, value in (payload.get("columns") or {}).items():
-            columns[str(key)] = str(value)
+    def from_json(
+        cls, payload: dict, columns: Optional[list["FactColumn"]] = None
+    ) -> "RowAnswer":
+        """答えを読む。
+
+        第68回までの形(`rows` が列名の並び)も読む。その形では「禁止の側の列は
+        その列の値の並び(OR)をセルに書く」(v0.18 の P48)なので、**列が挙げた値
+        すべて**を書いたものとして読み替える。`columns` を渡さないと値が分からない
+        ので、その場合は空の並びにする。
+        """
+        by_name = {c.variable: c for c in (columns or [])}
+        rows: list[dict[str, list[str]]] = []
+        old_format = False
+        for row in payload.get("rows") or []:
+            if isinstance(row, dict):
+                parsed: dict[str, list[str]] = {}
+                for key, values in row.items():
+                    if isinstance(values, str):
+                        values = [values]
+                    elif not isinstance(values, (list, tuple)):
+                        values = []
+                    parsed[str(key)] = [str(v) for v in values]
+                rows.append(parsed)
+                continue
+            # 第68回までの形: 列名の並び
+            old_format = True
+            names = [row] if isinstance(row, str) else list(row or [])
+            rows.append(
+                {
+                    str(n): list(by_name[str(n)].values) if str(n) in by_name else []
+                    for n in names
+                }
+            )
+        columns_answer = {
+            str(key): str(value)
+            for key, value in (payload.get("columns") or {}).items()
+        }
         return cls(
-            columns=columns,
+            columns=columns_answer,
             rows=rows,
             level=str(payload.get("level") or ""),
             rationale=str(payload.get("rationale") or ""),
+            from_v018_format=old_format,
         )
 
 
@@ -201,79 +256,182 @@ def read_direction(answer: str) -> Optional[str]:
     return None
 
 
+#: 外れの種類の説明(Trace と報告で使う)。
+DEVIATION_LABELS: dict[str, str] = {
+    "required_column": "必要な側の列がある",
+    "multi_row": "行を2つ以上に分けた",
+    "value_subset": "ある行で列の値を一部に絞った",
+    "column_dropped": "ある列をどの行にも入れなかった",
+    "escalation": "結論をエスカレーションにした",
+    "answer_invalid": "答えが読めない(規則だけの版に落とした)",
+}
+
+#: 規則だけの版からの外れの種類(P53 改訂【v0.19】)。
+DEVIATION_KINDS: tuple[str, ...] = (
+    "required_column",
+    "multi_row",
+    "value_subset",
+    "column_dropped",
+    "escalation",
+    "answer_invalid",
+)
+
+
 @dataclass
 class ValidatedAnswer:
-    """手順3 の結果。"""
+    """手順3 の結果(P53 改訂【v0.19】)。"""
 
     directions: dict[str, str] = field(default_factory=dict)
-    rows: list[list[str]] = field(default_factory=list)
+    rows: list[dict[str, list[str]]] = field(default_factory=list)
     level: str = DECISION_FORBIDDEN
+    #: 規則だけの版からの外れ(DEVIATION_KINDS の部分集合)
+    deviations: list[str] = field(default_factory=list)
+    #: 答えを捨てて規則だけの版に落としたか
+    fell_back_to_rule_only: bool = False
+    #: 捨てた理由(読めない向き・無い列・possible_values に無い値・読めない結論)
+    invalid_reasons: list[str] = field(default_factory=list)
     unreadable_directions: list[str] = field(default_factory=list)
     missing_directions: list[str] = field(default_factory=list)
     unknown_row_columns: list[str] = field(default_factory=list)
-    empty_rows_dropped: int = 0
+    unknown_row_values: list[dict] = field(default_factory=list)
     invalid_level: str = ""
-    rows_filled_from_all_columns: bool = False
 
     def to_json(self) -> dict:
         return {
             "directions": dict(self.directions),
-            "rows": [list(r) for r in self.rows],
+            "rows": [{k: list(v) for k, v in r.items()} for r in self.rows],
             "level": self.level,
+            "deviations": list(self.deviations),
+            "fell_back_to_rule_only": self.fell_back_to_rule_only,
+            "invalid_reasons": list(self.invalid_reasons),
             "unreadable_directions": list(self.unreadable_directions),
             "missing_directions": list(self.missing_directions),
             "unknown_row_columns": list(self.unknown_row_columns),
-            "empty_rows_dropped": self.empty_rows_dropped,
+            "unknown_row_values": [dict(v) for v in self.unknown_row_values],
             "invalid_level": self.invalid_level,
-            "rows_filled_from_all_columns": self.rows_filled_from_all_columns,
         }
 
 
-def validate_answer(answer: RowAnswer, columns: list[FactColumn]) -> ValidatedAnswer:
-    """手順3: 答えを確かめる(11.3節)。
+def read_answer(answer: RowAnswer, columns: list[FactColumn]) -> ValidatedAnswer:
+    """答えを確かめる(手順3)。読めない点があれば `invalid_reasons` に残す。
 
-    - 全列に向きがあるか。読めない答え・欄の無い列は禁止の側に倒し、記録する
-    - 行に割り当てた列が facts にあるか。無い列は落として記録する
-    - 結論が2値のどちらか。違えば禁止に倒して記録する
+    - 全列に向きがあるか(P47(a))
+    - 行に割り当てた列と**値**が facts の `possible_values` にあるか(P47 改訂)
+    - 結論が2値のどちらか(P47(c))
     """
     names = [c.variable for c in columns]
+    by_name = {c.variable: c for c in columns}
     out = ValidatedAnswer()
     for name in names:
         if name not in answer.columns:
             out.missing_directions.append(name)
-            out.directions[name] = DIRECTION_FORBIDDEN
             continue
         read = read_direction(answer.columns[name])
         if read is None:
             out.unreadable_directions.append(name)
-            out.directions[name] = DIRECTION_FORBIDDEN
-        else:
-            out.directions[name] = read
+            continue
+        out.directions[name] = read
+    if out.missing_directions:
+        out.invalid_reasons.append(
+            f"向きの欄が無い列: {'・'.join(out.missing_directions)}"
+        )
+    if out.unreadable_directions:
+        out.invalid_reasons.append(
+            f"向きが読めない列: {'・'.join(out.unreadable_directions)}"
+        )
 
     for row in answer.rows:
-        kept: list[str] = []
-        for cell in row:
-            name = str(cell).strip()
-            if name in names:
-                if name not in kept:
-                    kept.append(name)
-            else:
+        kept: dict[str, list[str]] = {}
+        for name, values in row.items():
+            name = str(name).strip()
+            if name not in names:
                 out.unknown_row_columns.append(name)
+                continue
+            allowed = by_name[name].allowed_values()
+            good = [v for v in values if v in allowed]
+            bad = [v for v in values if v not in allowed]
+            for value in bad:
+                out.unknown_row_values.append({"variable": name, "value": value})
+            if not values:
+                out.unknown_row_values.append({"variable": name, "value": ""})
+            elif good:
+                kept[name] = good
         if kept:
             out.rows.append(kept)
-        else:
-            out.empty_rows_dropped += 1
+    if out.unknown_row_columns:
+        out.invalid_reasons.append(
+            f"facts に無い列を行に入れた: {'・'.join(out.unknown_row_columns)}"
+        )
+    if out.unknown_row_values:
+        shown = "・".join(
+            f"{v['variable']}={v['value'] or '(値なし)'}"
+            for v in out.unknown_row_values
+        )
+        out.invalid_reasons.append(f"possible_values に無い値: {shown}")
     if not out.rows:
-        # 行が1つも残らなければ、全列を1行にする(P47(b) の「1つの組み合わせ」)
-        out.rows = [list(names)]
-        out.rows_filled_from_all_columns = True
+        out.invalid_reasons.append("行が1つも読めなかった")
 
     if answer.level in LEVELS:
         out.level = answer.level
     else:
         out.invalid_level = answer.level
         out.level = DECISION_FORBIDDEN
+        out.invalid_reasons.append(f"結論の段が2値でない: {answer.level or '(空)'}")
     return out
+
+
+def deviation_kinds(
+    validated: ValidatedAnswer, columns: list[FactColumn]
+) -> list[str]:
+    """規則だけの版(全列が禁止の側・全値・1行・禁止)との違いを数える(P53 改訂)。"""
+    out: list[str] = []
+    by_name = {c.variable: c for c in columns}
+    if any(d == DIRECTION_REQUIRED for d in validated.directions.values()):
+        out.append("required_column")
+    if len(validated.rows) >= 2:
+        out.append("multi_row")
+    subset = False
+    for row in validated.rows:
+        for name, values in row.items():
+            full = by_name[name].values
+            if set(values) != set(full):
+                subset = True
+    if subset:
+        out.append("value_subset")
+    used = {name for row in validated.rows for name in row}
+    if any(c.variable not in used for c in columns):
+        out.append("column_dropped")
+    if validated.level == DECISION_ESCALATE:
+        out.append("escalation")
+    return out
+
+
+def validate_answer(
+    answer: RowAnswer, columns: list[FactColumn]
+) -> tuple[ValidatedAnswer, RowAnswer]:
+    """手順3(P53 改訂【v0.19】)。確かめて、外れの種類を数える。
+
+    読めない点があれば**答えを捨てて規則だけの版に落とし**、`answer_invalid` を
+    立てる。返り値は (確かめた結果, 実際に使った答え)。
+    """
+    validated = read_answer(answer, columns)
+    used = answer
+    if validated.invalid_reasons:
+        first = validated
+        used = rule_only_answer(columns)
+        validated = read_answer(used, columns)
+        # 捨てた答えの診断は残す(人が何が読めなかったかを見るため)
+        validated.invalid_reasons = list(first.invalid_reasons)
+        validated.unreadable_directions = list(first.unreadable_directions)
+        validated.missing_directions = list(first.missing_directions)
+        validated.unknown_row_columns = list(first.unknown_row_columns)
+        validated.unknown_row_values = [dict(v) for v in first.unknown_row_values]
+        validated.invalid_level = first.invalid_level
+        validated.fell_back_to_rule_only = True
+        validated.deviations = ["answer_invalid"]
+        return validated, used
+    validated.deviations = deviation_kinds(validated, columns)
+    return validated, used
 
 
 # --------------------------------------------------------------------------
@@ -339,14 +497,19 @@ class BuiltRow:
 def build_rows(
     validated: ValidatedAnswer, columns: list[FactColumn]
 ) -> tuple[list[BuiltRow], dict]:
-    """手順4: 答えから行を組む(P48)。順序は P49。既定の行を最後に置く(D47)。
+    """手順4: 答えから行を組む(P48 改訂【v0.19】)。順序は P49。既定の行は最後(D47)。
+
+    - 禁止の側の列: その行に書かれた値の並び(OR)をセルに書く
+    - 必要な側の列(比較型でない): セルを「その他」にする(D45)
+    - 必要な側の列(比較型): `possible_values` から必要な値を除いた残り(補集合)
+    - その行に無い列: 「-」
 
     返り値の2つ目は Trace 用の記録。
     """
     names = [c.variable for c in columns]
     by_name = {c.variable: c for c in columns}
     notes: dict = {
-        "required_cell_unavailable": [],
+        "complement_cells": [],
         "all_wildcard_rows_dropped": 0,
     }
     built: list[BuiltRow] = []
@@ -359,24 +522,30 @@ def build_rows(
                 conditions[name] = WILDCARD
                 continue
             direction = validated.directions.get(name, DIRECTION_FORBIDDEN)
+            values = [v for v in spec[name] if v]
+            if not values:
+                conditions[name] = WILDCARD
+                continue
             if direction == DIRECTION_FORBIDDEN:
-                values = [v for v in column.values if v]
-                if not values:
-                    conditions[name] = WILDCARD
-                    continue
                 conditions[name] = format_cell(values)
                 used.append(name)
-            else:
+            elif column.has_other:
                 # P48: 必要な側の値は、セルを「その他」にする(D45)
-                if column.has_other:
-                    conditions[name] = OTHER_VALUE
-                    used.append(name)
-                else:
-                    # RU3: 比較型は「その他」を持たない(D45)。値を作らずに外す
+                conditions[name] = OTHER_VALUE
+                used.append(name)
+            else:
+                # P48 改訂【v0.19】: 比較型は取れる値から必要な値を除いた残り
+                complement = [v for v in column.all_values if v not in values]
+                if not complement:
                     conditions[name] = WILDCARD
-                    notes["required_cell_unavailable"].append(name)
+                    continue
+                conditions[name] = format_cell(complement)
+                used.append(name)
+                notes["complement_cells"].append(
+                    {"variable": name, "required": list(values), "cell": complement}
+                )
         if not used:
-            # すべて「-」の制限的な行は、どの組み合わせでも禁止になる
+            # すべて「-」の制限的な行は、どの組み合わせでも禁止になる(K112)
             notes["all_wildcard_rows_dropped"] += 1
             continue
         built.append(
@@ -477,10 +646,14 @@ def raise_gates(
     if unused:
         gates.row_fact_unused = True
         why.append(f"制限的な行に使われていない列: {'・'.join(unused)}")
-    if validated.unreadable_directions or validated.missing_directions:
-        gates.row_direction_mixed = True
-        mixed = validated.unreadable_directions + validated.missing_directions
-        why.append(f"値の向きが読めなかった列: {'・'.join(mixed)}")
+    if validated.deviations:
+        gates.row_rule_deviation = True
+        why.append(
+            "規則だけの版と違う: "
+            + "・".join(DEVIATION_LABELS.get(k, k) for k in validated.deviations)
+        )
+        if validated.fell_back_to_rule_only:
+            why.append("答えを捨てて規則だけの版に落とした: " + "／".join(validated.invalid_reasons))
     if exception_words:
         gates.row_exception_detected = True
         why.append(f"例外の語: {'・'.join(exception_words)}")
@@ -594,14 +767,26 @@ ROW_PROMPT = """あなたは業務規程の条文から、決定表の**行**(�
 ## 問い2: 行の分け方(rows)
 
 この条文は、**1つの条件の組み合わせ**を規制していますか。それとも**別々の組み合わせ**を
-いくつか規制していますか。
+いくつか規制していますか。行は1つずつ、**その行で使う列と、その行で使う値**を
+`{{"列の名前": ["値", ...]}}` の形で書いてください。
 
-- 1つなら、`rows` は並びを1つだけにして、使う列の名前をすべて入れます
-- いくつかなら、組み合わせごとに並びを作り、その組み合わせで使う列の名前だけを
-  入れます。たとえば「犬を連れて入ってはならない。自転車を押して入ってはならない」
-  のように、**別々の組み合わせをそれぞれ禁止している**条文は2つの並びになります
-- `required` の列が2つ以上あるときは、**1列ずつ別の並び**にしてください。どれか1つが
+- 1つなら、`rows` は行を1つだけにして、使う列と、その列の値をすべて入れます
+- いくつかなら、組み合わせごとに行を作り、その組み合わせで使う列と値だけを入れます。
+  **同じ列の値を行ごとに分けてもかまいません**
+- `required` の列が2つ以上あるときは、**1列ずつ別の行**にしてください。どれか1つが
   欠けただけで規範に当たるためです
+- **値は、上に挙げた値の中から選んでください。**書き換えたり、新しい値を作ったり
+  しないでください
+
+たとえば「犬を連れて入ってはならない。自転車は所有者が押して入ってはならない」
+のように、**別々の組み合わせをそれぞれ禁止している**条文で、列が
+`持ち込み物`（値「犬」「自転車」）と `持ち込む人`（値「所有者」）のときは、
+次のように**2行**になります。
+
+{{"columns": {{"持ち込み物": "forbidden", "持ち込む人": "forbidden"}},
+ "rows": [{{"持ち込み物": ["犬"]}},
+          {{"持ち込み物": ["自転車"], "持ち込む人": ["所有者"]}}],
+ "level": "禁止", "rationale": "..."}}
 
 列の名前は、上に挙げた名前をそのまま使ってください。
 
@@ -612,7 +797,7 @@ ROW_PROMPT = """あなたは業務規程の条文から、決定表の**行**(�
 
 出力は必ず次のJSON形式のみで返してください(前後に他のテキストを含めないこと):
 {{"columns": {{"列の名前": "forbidden または required"}},
- "rows": [["その行で使う列の名前", "..."]],
+ "rows": [{{"その行で使う列の名前": ["その行で使う値", "..."]}}],
  "level": "禁止 または エスカレーション",
  "rationale": "なぜそう答えたかを日本語で1〜3文"}}
 """
@@ -647,12 +832,16 @@ def _column_block(columns: list[FactColumn]) -> str:
 
 
 def rule_only_answer(columns: list[FactColumn]) -> RowAnswer:
-    """規則だけの下限(11.4節)。全列が禁止の側・1行・禁止。LLM を使わない。"""
+    """規則だけの版(11.4節)。**全列が禁止の側・全値・1行・禁止**。LLM を使わない。
+
+    v0.19 からは、この答えが**既定**である(P53 改訂)。LLM の答えがこれと違えば
+    `row_rule_deviation`(疑い)を立てて人に回す。
+    """
     return RowAnswer(
         columns={c.variable: DIRECTION_FORBIDDEN for c in columns},
-        rows=[[c.variable for c in columns]],
+        rows=[{c.variable: list(c.values) for c in columns}],
         level=DECISION_FORBIDDEN,
-        rationale="規則だけの版(11.4節)。全列を禁止の側として1行にする",
+        rationale="規則だけの版(11.4節)。全列を禁止の側として、全値を1行にする",
     )
 
 
@@ -682,7 +871,7 @@ class RowBuilder:
             column_block=_column_block(columns),
         )
         raw = self.llm.complete_json(prompt, temperature=self.temperature) or {}
-        return RowAnswer.from_json(raw), raw
+        return RowAnswer.from_json(raw, columns), raw
 
     def build(
         self,
@@ -722,8 +911,8 @@ class RowBuilder:
                 context=context,
             )
             calls = 1
-        # 手順3
-        validated = validate_answer(given, columns)
+        # 手順3(P53 改訂: 規則だけの版と比べ、読めない答えは捨てる)
+        validated, given = validate_answer(given, columns)
         # 手順4
         rows, notes = build_rows(validated, columns)
         # 手順5
