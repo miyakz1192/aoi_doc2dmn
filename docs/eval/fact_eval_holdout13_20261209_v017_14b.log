@@ -1,0 +1,163 @@
+出発点を docs/eval/fact_holdout_start_ledger_v017.json から読んだ（層3 44件／層1 28枚）
+OK: 上限 32 GiB の中で使える分 30.5 GiB（モデル qwen2.5:14b-instruct に要る見込み 12.9 GiB）
+[1/13] ipa_secguide_v4_7_1_policy_unpublished (層3 44件) ...
+      [NG] 重大な誤りあり（重大1／中2） 値2件 ゲート=['new_fact_unapproved', 'fact_possible_duplicate', 'fact_reuse_suggested'] 396秒／3回
+        - 取りこぼし: 値 '未公開セキュリティポリシーサービス'（出力の列 unpublished_security_policy_service／正解の列 usage_target）
+        - 条件の付け足し: 値 '使用'（出力の列 usage_status／正解の列 None）
+        - 条件の落とし: 値 '公表していない'（出力の列 None／正解の列 service_security_policy_publication）
+      service_security_policy_publication（公表していない、その他）を層3に足した
+      usage_target に値 サービス を足した
+      dt_fact_gold_ipa_secguide_v4_7_1_policy_unpublished（行為「使用」の判定）を層1に足した
+[2/13] ipa_secguide_v4_2_2_password_browser (層3 45件) ...
+      [NG] 重大な誤りあり（重大1／中2） 値2件 ゲート=['new_fact_unapproved', 'fact_possible_duplicate', 'fact_reuse_suggested'] 390秒／3回
+        - 条件の付け足し: 値 '保存なし'（出力の列 password_storage_status／正解の列 None）
+        - 取りこぼし: 値 'ブラウザ'（出力の列 storage_target／正解の列 storage_medium）
+        - 条件の落とし: 値 'パスワード'（出力の列 None／正解の列 storage_target）
+      storage_target（パスワード、その他）を層3に足した
+      storage_medium に値 ブラウザ を足した
+      dt_fact_gold_ipa_secguide_v4_2_2_password_browser（行為「保存」の判定）を層1に足した
+[3/13] ipa_secguide_v4_2_1_4_4_lan_connect (層3 46件) ...
+      [NG] 中の誤りのみ（重大0／中4） 値1件 ゲート=['new_fact_unapproved', 'fact_value_unverified', 'fact_possible_duplicate', 'fact_reuse_suggested'] 391秒／3回
+        - 表記の違い: 値 '社内ネットワーク'（出力の列 target_network／正解の列 connect_destination）
+        - 条件の落とし: 値 '機器'（出力の列 None／正解の列 connect_target）
+        - 条件の落とし: 値 '当社が管理するパソコン'（出力の列 None／正解の列 device_management）
+        - 条件の落とし: 値 '当社が管理するサーバー'（出力の列 None／正解の列 device_management）
+      connect_target（機器、その他）を層3に足した
+      device_management（当社が管理するパソコン、当社が管理するサーバー、その他）を層3に足した
+      connect_destination（社内LAN、その他）を層3に足した
+      dt_fact_gold_ipa_secguide_v4_2_1_4_4_lan_connect（行為「接続」の判定）を層1に足した
+      行為「接続」を台帳に足した
+[4/13] mhlw_r7dec_art43_1 (層3 49件) ...
+      [NG] 中の誤りのみ（重大0／中3） 値2件 ゲート=['new_fact_unapproved', 'fact_possible_duplicate', 'fact_reuse_suggested'] 399秒／3回
+        - 表記の違い: 値 '年次有給休暇'（出力の列 leave_type／正解の列 payment_period_type）
+        - 表記の違い: 値 '所定労働時間労働'（出力の列 work_status／正解の列 payment_amount）
+        - 条件の落とし: 値 '賃金'（出力の列 None／正解の列 payment_item）
+      payment_item（賃金、その他）を層3に足した
+      payment_amount（所定労働時間労働したときに支払われる通常の賃金、その他）を層3に足した
+      payment_period_type（年次有給休暇の期間、その他）を層3に足した
+      dt_fact_gold_mhlw_r7dec_art43_1（行為「支払」の判定）を層1に足した
+      行為「支払」を台帳に足した
+[5/13] mhlw_r7dec_art47_1 (層3 52件) ...
+      [NG] 中の誤りのみ（重大0／中3） 値3件 ゲート=['new_fact_unapproved', 'fact_possible_duplicate', 'fact_reuse_suggested'] 434秒／3回
+        - 取りこぼし: 値 '全額'（出力の列 payment_amount_status／正解の列 payment_amount）
+        - 条件の落とし: 値 '賃金'（出力の列 None／正解の列 payment_item）
+        - 条件の落とし: 値 '直接'（出力の列 None／正解の列 payment_directness）
+      payment_recipient（労働者、その他）を層3に足した
+      payment_currency_form（通貨、その他）を層3に足した
+      payment_directness（直接、その他）を層3に足した
+      payment_amount に値 全額 を足した
+      dt_fact_gold_mhlw_r7dec_art47_1（行為「支払」の判定）を層1に足した
+[6/13] mhlw_r7dec_art45_1 (層3 55件) ...
+      [NG] 中の誤りのみ（重大0／中2） 値6件 ゲート=['new_fact_unapproved', 'fact_possible_duplicate', 'fact_reuse_suggested'] 521秒／3回
+        - 表記の違い: 値 '欠勤等の日数または時間分の賃金'（出力の列 deducted_amount_type／正解の列 deduction_target）
+        - 条件の落とし: 値 '当該日数又は時間分'（出力の列 None／正解の列 deduction_amount）
+      deduction_target（賃金、その他）を層3に足した
+      deduction_source（基本給、その他）を層3に足した
+      deduction_amount（当該日数又は時間分、その他）を層3に足した
+      absence_type（欠勤、遅刻、早退、私用外出、その他）を層3に足した
+      dt_fact_gold_mhlw_r7dec_art45_1（行為「控除」の判定）を層1に足した
+      行為「控除」を台帳に足した
+[7/13] ipa_secguide_v4_5_6_mobile_lock (層3 59件) ...
+      [NG] 中の誤りのみ（重大0／中3） 値3件 ゲート=['new_fact_unapproved', 'fact_reuse_suggested'] 444秒／3回
+        - 取りこぼし: 値 'スマートフォン'（出力の列 device_type／正解の列 storage_medium）
+        - 取りこぼし: 値 'タブレット'（出力の列 device_type／正解の列 storage_medium）
+        - 表記の違い: 値 'セキュリティロックあり'（出力の列 security_lock_status／正解の列 security_lock_status）
+      security_lock_status（設定する、その他）を層3に足した
+      storage_medium に値 スマートフォン、タブレット を足した
+      dt_fact_gold_ipa_secguide_v4_5_6_mobile_lock（行為「持出し」の判定）を層1に足した
+      行為「持出し」を台帳に足した
+[8/13] ipa_secguide_v4_5_6_media_erase (層3 60件) ...
+      [NG] 中の誤りのみ（重大0／中2） 値2件 ゲート=['new_fact_unapproved', 'fact_value_unverified', 'fact_possible_duplicate', 'fact_reuse_suggested'] 441秒／3回
+        - 表記の違い: 値 '不要データ消去済み'（出力の列 usb_media_unnecessary_data_cleaning_status／正解の列 unneeded_data_erasure）
+        - 条件の落とし: 値 '暗号化する'（出力の列 None／正解の列 encryption_status）
+      unneeded_data_erasure（完全消去専用ツールで消去する、その他）を層3に足した
+      dt_fact_gold_ipa_secguide_v4_5_6_media_erase（行為「持出し」の判定）を層1に足した
+[9/13] ipa_secguide_v4_6_2_2_usb_encrypt (層3 61件) ...
+      [NG] 重大な誤りあり（重大1／中3） 値3件 ゲート=['new_fact_unapproved', 'fact_possible_duplicate', 'fact_reuse_suggested'] 419秒／3回
+        - 取りこぼし: 値 '重要情報'（出力の列 carried_information_type／正解の列 information_classification）
+        - 取りこぼし: 値 '個人情報'（出力の列 carried_information_type／正解の列 has_pii）
+        - 条件の付け足し: 値 '外出中'（出力の列 usage_situation／正解の列 None）
+        - 条件の落とし: 値 '暗号化する'（出力の列 None／正解の列 encryption_status）
+      information_classification に値 重要情報 を足した
+      dt_fact_gold_ipa_secguide_v4_6_2_2_usb_encrypt（行為「持出し」の判定）を層1に足した
+[10/13] ipa_secguide_v4_6_8_device_auth (層3 61件) ...
+      [NG] 中の誤りのみ（重大0／中5） 値1件 ゲート=['new_fact_unapproved', 'fact_value_unverified', 'fact_possible_duplicate', 'fact_reuse_suggested'] 478秒／3回
+        - 表記の違い: 値 'ネットワーク接続によるアクセス'（出力の列 access_method／正解の列 access_method）
+        - 条件の落とし: 値 '社外秘'（出力の列 None／正解の列 information_classification）
+        - 条件の落とし: 値 '極秘'（出力の列 None／正解の列 information_classification）
+        - 条件の落とし: 値 '情報システム'（出力の列 None／正解の列 access_target）
+        - 条件の落とし: 値 '端末の識別による認証'（出力の列 None／正解の列 authentication_method）
+      access_target（情報システム、その他）を層3に足した
+      access_method（ネットワーク接続、その他）を層3に足した
+      authentication_method に値 端末の識別による認証 を足した
+      dt_fact_gold_ipa_secguide_v4_6_8_device_auth（行為「アクセス」の判定）を層1に足した
+      行為「アクセス」を台帳に足した
+[11/13] ipa_secguide_v4_6_9_timeout (層3 63件) ...
+      [NG] 中の誤りのみ（重大0／中6） 値3件 ゲート=['new_fact_unapproved', 'fact_value_unverified', 'fact_possible_duplicate', 'fact_reuse_suggested'] 568秒／3回
+        - 表記の違い: 値 '情報システム端末'（出力の列 device_type／正解の列 installation_target）
+        - fact の分け方の違い: 値 '情報機器'（出力の列 device_type／正解の列 installation_target）
+        - 表記の違い: 値 'アカウント未付与者接触可能場所'（出力の列 installation_location／正解の列 installation_place）
+        - 条件の落とし: 値 '社外秘'（出力の列 None／正解の列 information_classification）
+        - 条件の落とし: 値 '極秘'（出力の列 None／正解の列 information_classification）
+        - 条件の落とし: 値 '利用する'（出力の列 None／正解の列 timeout_function_use）
+      installation_target（端末、情報機器、その他）を層3に足した
+      installation_place（アカウントを付与していない者が接触可能な場所、その他）を層3に足した
+      timeout_function_use（利用する、その他）を層3に足した
+      dt_fact_gold_ipa_secguide_v4_6_9_timeout（行為「設置」の判定）を層1に足した
+      行為「設置」を台帳に足した
+[12/13] ipa_secguide_v4_2_4_bulk_mail (層3 66件) ...
+      [NG] 重大な誤りあり（重大1／中3） 値2件 ゲート=['new_fact_unapproved', 'fact_value_unverified', 'fact_possible_duplicate'] 441秒／3回
+        - 取りこぼし: 値 '同報メール'（出力の列 email_type／正解の列 send_target）
+        - 条件の付け足し: 値 '外部多数相手同時送信'（出力の列 recipient_scope／正解の列 None）
+        - 条件の落とし: 値 '自分自身のアドレス'（出力の列 None／正解の列 to_address）
+        - 条件の落とし: 値 'BCCで複数相手のアドレスを指定する'（出力の列 None／正解の列 bcc_specification）
+      to_address（自分自身のアドレス、その他）を層3に足した
+      bcc_specification（BCCで複数相手のアドレスを指定する、その他）を層3に足した
+      send_target に値 同報メール を足した
+      dt_fact_gold_ipa_secguide_v4_2_4_bulk_mail（行為「送信」の判定）を層1に足した
+[13/13] ipa_secguide_v4_6_2_2_nonstandard_app (層3 68件) ...
+      [NG] 重大な誤りあり（重大1／中2） 値2件 ゲート=['new_fact_unapproved', 'fact_possible_duplicate', 'fact_reuse_suggested'] 453秒／3回
+        - 表記の違い: 値 '社内標準外アプリ'（出力の列 private_device_installation_prohibited／正解の列 install_target）
+        - 条件の付け足し: 値 'インストール'（出力の列 installation_action／正解の列 None）
+        - 条件の落とし: 値 '社内標準外'（出力の列 None／正解の列 standard_status）
+      install_target（アプリ、その他）を層3に足した
+      standard_status（社内標準外、その他）を層3に足した
+      dt_fact_gold_ipa_secguide_v4_6_2_2_nonstandard_app（行為「インストール」の判定）を層1に足した
+      行為「インストール」を台帳に足した
+
+== 集計 ==
+  件数: 13
+  -- 目標（P43）--
+  (1) すり抜け(重大な誤りでゲート無し): 0件 → 合格（合格の条件。P40）
+  (2) 正しい＋提案で救える: 0/13（正しい 0＋提案で救える 0）
+  (3) 値の突き合わせ: 15/48（人が直す量の目安）
+  -- 内訳 --
+  [参考] 重大な誤りで疑いのゲート無し: 0件 []
+  正しい: 0/13（重大な誤りを含む件 5／中の誤りを含む件 13／中の誤りだけの件 8）
+  誤りの内訳（値の単位）:
+    条件の付け足し（重大）: 5件
+    誤った再利用（重大）: 0件
+    値の取り違え（重大）: 0件
+    条件の落とし（中）: 21件
+    取りこぼし（中）: 8件
+    fact の分け方の違い（中）: 1件
+    表記の違い（中）: 10件
+  [参考] 逐語の付け足し: 2/5件（列挙の展開 0／1つの値の分解 0／その他 2。P44。重大の数え方は変えない）
+  [参考] 付け足しの全件の内訳: 列挙の展開 0／1つの値の分解 0／その他 5
+  値の突き合わせ: 正解 48件／出力 32件／対応 15件
+  条件の語句の逐語率: 38/39（条文本文 38／context 0。P36 改訂）
+  context から取った条件: 0件（うち正解に当たった 0件）
+  既存の fact の再利用: 正しい 1/17（取りこぼし 8／誤った再利用 0）
+  提案で救える取りこぼし: 1/8件（P40 再改訂。「正しい」には数えない）
+  手順3b の提案: 19件／渡した値 38件（当たり 6／誤報 13。列の単位）
+  手順3b の答えの照合: {'exact': 37, 'contains': 0, 'no_match_answer': 1, 'ambiguous': 0, 'none': 0, 'unrecorded': 0}
+  別の行為の fact と値が一致(寄せずに提案へ。P37 改訂): 2件（うち祖先の行為だけ 0件）
+  人に回る割合: 13/13（疑いあり 12／設計上の確認だけ 1／自動 0）
+  ゲート: {'new_fact_unapproved': 13, 'fact_possible_duplicate': 12, 'fact_reuse_suggested': 12, 'fact_value_unverified': 5}
+  疑いのゲートの誤報: 0件 {}
+  [別枠] 寄せ先の確認で立った fact_possible_duplicate(Q1): 0件 []
+  新規候補の primitive の一致: 9/9
+  評価から外した値(FU2): 0件
+  所要: 5777.0秒（1件あたり 444.4秒／LLM 39回）
+
+結果: out/fact_eval/holdout13_v017_14b/result.json
