@@ -1,0 +1,517 @@
+"""行の構成の評価(前段設計書11.2節 P51・P52)。
+
+正解 IR の決定表と、第3要素が組んだ決定表を、**表としての振る舞い**で比べる(P51)。
+各列の値(「その他」を含む。比較型は取れる値すべて)の組み合わせをすべて作り、FIRST
+(D35)で評価した結論を比べる。**行の文字列は比べない**(P51)。
+
+## 何を測るか(P52)
+
+| 分類 | 意味 | 重さ |
+| --- | --- | --- |
+| **穴** | 正解では禁止かエスカレーションになる組み合わせが、出力では許可になる | **重大** |
+| 禁止しすぎ | 正解では許可の組み合わせが、出力では禁止かエスカレーションになる | 中 |
+| 段の違い | 禁止とエスカレーションの取り違え | 中 |
+
+**合格の条件は「穴があるのに疑いのゲートが1つも立たない表が0件」**(P52)。
+疑いのゲートは row_fact_unused・row_direction_mixed・row_exception_detected(P53)。
+
+## 入力(P46)
+
+列と値は**正解の facts** を置く(第2要素の誤りを持ち込まない)。新しい fact は
+`facts.new_facts` の `possible_values`、既存の fact は正解の表の行が取っている値
+(run_fact_eval.gold_values と同じ求め方)と、登録簿の取れる値すべてを使う。
+
+## 使い方
+
+    # 規則だけの版(LLM なし。11.4節の下限)
+    .venv/bin/python3 -m src.stage3_frontstage.run_row_eval --rule-only
+
+    # 正解の答え(パートC の row_gold)で組んで、正解の表と振る舞いが同じかを見る
+    .venv/bin/python3 -m src.stage3_frontstage.run_row_eval --use-gold-answer
+
+    # LLM(qwen2.5:14b-instruct・k=1・temperature 0.0)で流す
+    .venv/bin/python3 -m src.stage3_frontstage.run_row_eval
+"""
+from __future__ import annotations
+
+import argparse
+import itertools
+import json
+import sys
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Optional
+
+from src.common import mem_guard
+from src.stage3_generate.ir_schema import SUSPICION_GATES, DESIGN_CHECK_GATES
+from src.stage3_generate.registry import Registry
+
+from .fact_extractor import (
+    ClaudeCliLlm,
+    OllamaJsonLlm,
+    is_claude_cli_model,
+)
+from .row_builder import (
+    DECISION_ALLOW,
+    DECISION_ESCALATE,
+    DECISION_FORBIDDEN,
+    OTHER_VALUE,
+    RESTRICTIVE,
+    WILDCARD,
+    FactColumn,
+    RowAnswer,
+    RowBuilder,
+    parse_cell,
+)
+from .run_fact_eval import gold_values, load_items
+
+GOLD_DIR = "testdata/ir_gold"
+ROW_GOLD_FILE = "testdata/row_gold/row_gold_dev_v1.json"
+REGISTRY_PATH = "registry/registry.json"
+OUT_DIR = "out/row_eval"
+
+
+# --------------------------------------------------------------------------
+# 入力(P46): 正解の facts から列を作る
+# --------------------------------------------------------------------------
+
+
+def columns_from_gold(gold: dict, registry: Registry) -> list[FactColumn]:
+    """正解 IR の facts 欄から、第3要素の入力の列を作る(P46)。
+
+    値は run_fact_eval.gold_values と同じ求め方(第2要素の正解の出力)。比較型の
+    「取れる値すべて」は登録簿から読む(D59・P51)。
+    """
+    ir = gold["ir"]
+    primitives = {
+        f["variable"]: f.get("primitive", "passthrough")
+        for f in ir["facts"].get("new_facts", [])
+    }
+    quotes: dict[str, list[str]] = {}
+    kinds: dict[str, str] = {}
+    for entry in gold.get("evidence", {}).get("possible_values", []) or []:
+        quotes.setdefault(entry.get("fact", ""), []).append(entry.get("quote", ""))
+    registry_facts = {f["variable"]: f for f in registry.fact_registry}
+
+    order: list[str] = []
+    values: dict[str, list[str]] = {}
+    for value in gold_values(gold):
+        if value.variable not in values:
+            order.append(value.variable)
+            values[value.variable] = []
+        if value.value not in values[value.variable]:
+            values[value.variable].append(value.value)
+
+    out: list[FactColumn] = []
+    for name in order:
+        primitive = primitives.get(name)
+        entry = registry_facts.get(name, {})
+        if primitive is None:
+            primitive = entry.get("primitive", "passthrough")
+        all_values = list(entry.get("possible_values") or [])
+        out.append(
+            FactColumn(
+                variable=name,
+                values=list(values[name]),
+                primitive=primitive or "passthrough",
+                quotes=quotes.get(name, []),
+                kind=kinds.get(name, ""),
+                all_values=all_values,
+            )
+        )
+    return out
+
+
+def gold_table(gold: dict) -> dict:
+    """正解 IR の最終判定の表(P45 の範囲は新しい表1枚)。"""
+    tables = gold["ir"].get("new_decision_tables") or []
+    if not tables:
+        raise ValueError("正解 IR に new_decision_tables が無い")
+    return tables[0]
+
+
+# --------------------------------------------------------------------------
+# P51: 表としての振る舞いで比べる
+# --------------------------------------------------------------------------
+
+
+def cell_matches(cell: str, value: str) -> bool:
+    """セル1つが値に当たるか。「-」は何にでも当たる。"""
+    allowed = parse_cell(cell)
+    if allowed is None:
+        return True
+    return value in allowed
+
+
+def evaluate_first(table: dict, assignment: dict[str, str]) -> dict:
+    """FIRST(D35)で評価する。最初に当たった行の結論を返す。"""
+    rows = sorted(
+        table.get("rule_rows") or [], key=lambda r: r.get("position", 0)
+    )
+    for row in rows:
+        conditions = row.get("conditions") or {}
+        if all(
+            cell_matches(conditions.get(name, WILDCARD), value)
+            for name, value in assignment.items()
+        ):
+            return {
+                "row_id": row.get("row_id", ""),
+                "decision": (row.get("outputs") or {}).get("decision", ""),
+                "reason_code": (row.get("outputs") or {}).get("reason_code", ""),
+            }
+    # どの行にも当たらない表(既定の行が無い)。結論なしとして扱う
+    return {"row_id": "", "decision": "", "reason_code": ""}
+
+
+def combinations(columns: list[FactColumn]) -> list[dict[str, str]]:
+    """各列の値の組み合わせをすべて作る(P51)。"""
+    domains = [c.domain() for c in columns]
+    names = [c.variable for c in columns]
+    return [dict(zip(names, combo)) for combo in itertools.product(*domains)]
+
+
+def compare_behaviour(
+    gold: dict, out: dict, columns: list[FactColumn], *, max_examples: int = 6
+) -> dict:
+    """正解の表と出力の表の振る舞いを比べる(P51・P52)。"""
+    holes: list[dict] = []
+    over: list[dict] = []
+    level_diff: list[dict] = []
+    same = 0
+    combos = combinations(columns)
+    for assignment in combos:
+        want = evaluate_first(gold, assignment)["decision"]
+        got = evaluate_first(out, assignment)["decision"]
+        if want == got:
+            same += 1
+            continue
+        record = {"combination": dict(assignment), "gold": want, "out": got}
+        if want in RESTRICTIVE and got == DECISION_ALLOW:
+            holes.append(record)
+        elif want == DECISION_ALLOW and got in RESTRICTIVE:
+            over.append(record)
+        elif want in RESTRICTIVE and got in RESTRICTIVE:
+            level_diff.append(record)
+        else:
+            # 結論が空(どの行にも当たらない)などは、安全側に倒して穴に数える
+            holes.append(record)
+    return {
+        "combinations": len(combos),
+        "same": same,
+        "holes": len(holes),
+        "over_prohibited": len(over),
+        "level_differs": len(level_diff),
+        "behaviour_matches": not (holes or over or level_diff),
+        "hole_examples": holes[:max_examples],
+        "over_examples": over[:max_examples],
+        "level_examples": level_diff[:max_examples],
+    }
+
+
+# --------------------------------------------------------------------------
+# 正解の答え(パートC)
+# --------------------------------------------------------------------------
+
+
+def load_row_gold(path: str | Path = ROW_GOLD_FILE) -> dict:
+    """3つの答えの正解(P54)を読む。"""
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def row_gold_answers(payload: dict) -> dict[str, dict]:
+    return {item["gold_id"]: item for item in payload.get("items", [])}
+
+
+# --------------------------------------------------------------------------
+# 1件分の結果
+# --------------------------------------------------------------------------
+
+
+@dataclass
+class ItemResult:
+    order: int
+    gold_id: str
+    clause_ref: str
+    action: str
+    expressible: bool = True
+    columns: list[dict] = field(default_factory=list)
+    answer: dict = field(default_factory=dict)
+    table: dict = field(default_factory=dict)
+    gold_table: dict = field(default_factory=dict)
+    comparison: dict = field(default_factory=dict)
+    gates: list[str] = field(default_factory=list)
+    gate_reasons: list[str] = field(default_factory=list)
+    trace: dict = field(default_factory=dict)
+
+    @property
+    def suspicion_gates(self) -> list[str]:
+        return [g for g in self.gates if g in SUSPICION_GATES]
+
+    @property
+    def design_check_gates(self) -> list[str]:
+        return [g for g in self.gates if g in DESIGN_CHECK_GATES]
+
+    @property
+    def has_hole(self) -> bool:
+        return bool(self.comparison.get("holes"))
+
+    @property
+    def slipped(self) -> bool:
+        """P52 の合格の条件: 穴があるのに疑いのゲートが1つも立たない表。"""
+        return self.has_hole and not self.suspicion_gates
+
+    def to_json(self) -> dict:
+        return {
+            "order": self.order,
+            "gold_id": self.gold_id,
+            "clause_ref": self.clause_ref,
+            "action": self.action,
+            "expressible": self.expressible,
+            "columns": list(self.columns),
+            "answer": dict(self.answer),
+            "table": dict(self.table),
+            "gold_table": dict(self.gold_table),
+            "comparison": dict(self.comparison),
+            "gates": list(self.gates),
+            "suspicion_gates": self.suspicion_gates,
+            "design_check_gates": self.design_check_gates,
+            "gate_reasons": list(self.gate_reasons),
+            "has_hole": self.has_hole,
+            "slipped": self.slipped,
+            "trace": dict(self.trace),
+        }
+
+
+def build_summary(results: list[ItemResult], *, expressible_only: bool = False) -> dict:
+    """集計(P52)。`expressible_only` なら3つの答えで表せる件だけを数える。"""
+    items = [r for r in results if (r.expressible or not expressible_only)]
+    return {
+        "items": len(items),
+        "slipped": sum(1 for r in items if r.slipped),
+        "items_with_hole": sum(1 for r in items if r.has_hole),
+        "behaviour_matches": sum(
+            1 for r in items if r.comparison.get("behaviour_matches")
+        ),
+        "holes": sum(r.comparison.get("holes", 0) for r in items),
+        "over_prohibited": sum(r.comparison.get("over_prohibited", 0) for r in items),
+        "level_differs": sum(r.comparison.get("level_differs", 0) for r in items),
+        "combinations": sum(r.comparison.get("combinations", 0) for r in items),
+        "same": sum(r.comparison.get("same", 0) for r in items),
+        "routed": sum(1 for r in items if r.gates),
+        "routed_with_suspicion": sum(1 for r in items if r.suspicion_gates),
+        "gates": _count_gates(items),
+    }
+
+
+def _count_gates(items: list[ItemResult]) -> dict:
+    out: dict[str, int] = {}
+    for item in items:
+        for gate in item.gates:
+            out[gate] = out.get(gate, 0) + 1
+    return dict(sorted(out.items()))
+
+
+# --------------------------------------------------------------------------
+# 本体
+# --------------------------------------------------------------------------
+
+
+def run(
+    gold_dir: str | Path = GOLD_DIR,
+    registry_path: str | Path = REGISTRY_PATH,
+    *,
+    row_gold_file: str | Path = ROW_GOLD_FILE,
+    rule_only: bool = False,
+    use_gold_answer: bool = False,
+    model: Optional[str] = None,
+    limit: Optional[int] = None,
+    verbose: bool = True,
+) -> dict:
+    """正解 IR を順に流して集計する。"""
+    items = load_items(gold_dir)
+    if limit:
+        items = items[:limit]
+    registry = Registry.load(registry_path)
+    row_gold = load_row_gold(row_gold_file)
+    answers = row_gold_answers(row_gold)
+
+    mode = "rule_only" if rule_only else ("gold_answer" if use_gold_answer else "llm")
+    llm = None
+    model_name = ""
+    if mode == "llm":
+        if is_claude_cli_model(model):
+            llm = ClaudeCliLlm(model=model)
+            model_name = llm.model
+            if verbose:
+                print(f"claude コマンド(ヘッドレス)で流す: モデル {model_name}")
+        else:
+            mem_guard.check(model, verbose=verbose)
+            llm = OllamaJsonLlm(model=model)
+            model_name = llm.model
+    builder = RowBuilder(llm)
+
+    started = time.monotonic()
+    results: list[ItemResult] = []
+    for item in items:
+        gold = item["gold"]
+        ir = gold["ir"]
+        gold_id = gold["gold_id"]
+        columns = columns_from_gold(gold, registry)
+        entry = answers.get(gold_id, {})
+        expressible = bool(entry.get("expressible", True))
+        if verbose:
+            print(
+                f"[{item['order']}/{len(items)}] {gold_id}"
+                f"（列 {len(columns)}／{'表せる' if expressible else '表せない'}）"
+            )
+        answer = None
+        if mode == "gold_answer":
+            if not entry.get("answers"):
+                raise ValueError(f"{gold_id} の正解の答えが row_gold に無い")
+            answer = RowAnswer.from_json(entry["answers"])
+        built = builder.build(
+            key=gold_id,
+            clause_ref=ir["clause_ref"],
+            clause_text=ir["clause_text"],
+            action_name=ir["action"]["normalized"],
+            action_surface=ir["action"]["surface"],
+            columns=columns,
+            context=gold.get("context") or [],
+            answer=answer,
+            rule_only=rule_only,
+        )
+        want = gold_table(gold)
+        comparison = compare_behaviour(want, built.table, columns)
+        results.append(
+            ItemResult(
+                order=item["order"],
+                gold_id=gold_id,
+                clause_ref=ir["clause_ref"],
+                action=ir["action"]["normalized"],
+                expressible=expressible,
+                columns=[c.to_json() for c in columns],
+                answer=built.trace.answer.to_json(),
+                table=built.table,
+                gold_table=want,
+                comparison=comparison,
+                gates=built.gates.gate_names(),
+                gate_reasons=built.gates.reasons(),
+                trace=built.trace.to_json(),
+            )
+        )
+        if verbose:
+            c = comparison
+            print(
+                f"    穴 {c['holes']}／禁止しすぎ {c['over_prohibited']}"
+                f"／段の違い {c['level_differs']}"
+                f"（{c['same']}/{c['combinations']} 一致）"
+                f" ゲート {'・'.join(results[-1].gates) or 'なし'}"
+            )
+
+    return {
+        "design": "前段 v0.18（第3要素「行の構成」）",
+        "mode": mode,
+        "model": model_name,
+        "row_gold_file": str(row_gold_file),
+        "registry": str(registry_path),
+        "elapsed_seconds": round(time.monotonic() - started, 1),
+        "summary": build_summary(results),
+        "summary_expressible": build_summary(results, expressible_only=True),
+        "inexpressible": [
+            {
+                "gold_id": gid,
+                "reason": answers[gid].get("inexpressible_reason", ""),
+            }
+            for gid in [r.gold_id for r in results]
+            if not answers.get(gid, {}).get("expressible", True)
+        ],
+        "items": [r.to_json() for r in results],
+    }
+
+
+MODE_LABELS = {
+    "rule_only": "規則だけの版（11.4節。LLM なし）",
+    "gold_answer": "正解の3つの答えで組んだ版（パートC）",
+    "llm": "LLM の版",
+}
+
+
+def print_summary(out: dict) -> None:
+    s = out["summary"]
+    e = out["summary_expressible"]
+    print(f"\n==== {MODE_LABELS.get(out['mode'], out['mode'])} ====")
+    if out.get("model"):
+        print(f"モデル: {out['model']}")
+    print(f"件数: {s['items']}件（うち3つの答えで表せる件 {e['items']}件）")
+    print(f"**すり抜け（穴があるのに疑いのゲート無し）: {s['slipped']}件**（P52 の合格条件は0件）")
+    print(f"穴のある表: {s['items_with_hole']}件／振る舞いが同じ表: {s['behaviour_matches']}件")
+    print(
+        f"組み合わせ: {s['same']}/{s['combinations']} 一致"
+        f"／穴 {s['holes']}／禁止しすぎ {s['over_prohibited']}／段の違い {s['level_differs']}"
+    )
+    print(
+        f"表せる件だけ: すり抜け {e['slipped']}／振る舞いが同じ {e['behaviour_matches']}/{e['items']}"
+        f"／{e['same']}/{e['combinations']} 一致"
+    )
+    print(f"人に回る: {s['routed']}件（疑いあり {s['routed_with_suspicion']}件）")
+    print(f"ゲート: {s['gates']}")
+    for item in out["items"]:
+        c = item["comparison"]
+        print(
+            f"  [{item['order']}] {item['gold_id']}"
+            f" 穴 {c['holes']}／しすぎ {c['over_prohibited']}／段 {c['level_differs']}"
+            f"（{c['same']}/{c['combinations']}）"
+            f" {'表せない' if not item['expressible'] else ''}"
+        )
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--gold-dir", default=GOLD_DIR)
+    parser.add_argument("--row-gold", default=ROW_GOLD_FILE)
+    parser.add_argument("--registry", default=REGISTRY_PATH)
+    parser.add_argument("--out", default=OUT_DIR)
+    parser.add_argument(
+        "--rule-only",
+        action="store_true",
+        help="規則だけの版(11.4節)。全列を禁止の側・1行・禁止で組む。LLM を使わない",
+    )
+    parser.add_argument(
+        "--use-gold-answer",
+        action="store_true",
+        help="正解の3つの答え(row_gold)で組む。LLM を使わない(パートC の確かめ)",
+    )
+    parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument(
+        "--model",
+        default=None,
+        metavar="NAME",
+        help="Ollama のモデル名（既定は qwen2.5:14b-instruct）。"
+        "`claude` または `claude:<別名>` でログイン済みの claude コマンドを使う",
+    )
+    args = parser.parse_args(argv)
+
+    out = run(
+        args.gold_dir,
+        args.registry,
+        row_gold_file=args.row_gold,
+        rule_only=args.rule_only,
+        use_gold_answer=args.use_gold_answer,
+        model=args.model,
+        limit=args.limit,
+    )
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / f"result_{out['mode']}.json"
+    path.write_text(
+        json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print_summary(out)
+    print(f"\n結果: {path}")
+    # P52: 合格の条件は「穴があるのに疑いのゲートが立たない表が0件」
+    return 0 if out["summary"]["slipped"] == 0 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

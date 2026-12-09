@@ -1,1388 +1,1395 @@
 {
- "_meta": {
-  "note": "事実の抽出（前段の第2要素）の保留用の正解。保留用の候補 round5（20件）と round6（15件）のうち、**評価に入れられる13件**だけを持つ。外した22件は `excluded` にある。1回しか流せない評価なので、流す直前に S2 で止まって確認する",
-  "design": "前段設計書 10.4節 v0.17",
-  "split": "holdout",
-  "status": "complete",
-  "status_note": "第62回で6件、第64回で7件（round6 の候補15件のうち）。合わせて13件で「15件前後」の目安に達したと Kazuhiro さんが判断した（2026年12月9日）",
-  "created": "2026-12-08",
-  "ledger_seed_file": "docs/eval/fact_holdout_start_ledger_v017.json",
-  "approved": [
-   {
-    "by": "Kazuhiro",
-    "at": "2026-12-08",
-    "what": "候補20件（round5）の正解（評価に入れる6件・外す14件）。HANDOFF_20261208_round62_to_claudecode.md 付録"
-   },
-   {
-    "by": "Kazuhiro",
-    "at": "2026-12-09",
-    "what": "候補15件（round6）の正解（評価に入れる7件・外す8件）。HANDOFF_20261209_round64_to_claudecode.md 付録"
-   }
+  "_meta": {
+    "note": "事実の抽出（前段の第2要素）の保留用の正解。保留用の候補 round5（20件）と round6（15件）のうち、**評価に入れられる13件**だけを持つ。外した22件は `excluded` にある。1回しか流せない評価なので、流す直前に S2 で止まって確認する",
+    "design": "前段設計書 10.4節 v0.17",
+    "split": "holdout",
+    "status": "complete",
+    "status_note": "第62回で6件、第64回で7件（round6 の候補15件のうち）。合わせて13件で「15件前後」の目安に達したと Kazuhiro さんが判断した（2026年12月9日）",
+    "created": "2026-12-08",
+    "ledger_seed_file": "docs/eval/fact_holdout_start_ledger_v017.json",
+    "approved": [
+      {
+        "by": "Kazuhiro",
+        "at": "2026-12-08",
+        "what": "候補20件（round5）の正解（評価に入れる6件・外す14件）。HANDOFF_20261208_round62_to_claudecode.md 付録"
+      },
+      {
+        "by": "Kazuhiro",
+        "at": "2026-12-09",
+        "what": "候補15件（round6）の正解（評価に入れる7件・外す8件）。HANDOFF_20261209_round64_to_claudecode.md 付録"
+      }
+    ],
+    "order_note": "評価の順は、6件（round5。候補ファイルの順のうち 18→20→19 に入れ替えたもの。第61回 Q1）の後に、7件（round6。候補ファイルの順）を足したもの",
+    "action_gold_note": "この20件には第1要素（Action 正規化）の正解が1件も無い（既存の正解50件と id・本文のどちらでも重ならない）ので、**Action の正解を各件の `action_gold` に持つ**。`is_new` が真の件は、教師ありの評価で各件の後に行為の台帳にも足す（`run_fact_eval.teach_action`）",
+    "new_actions": [
+      "接続",
+      "支払",
+      "控除",
+      "持出し",
+      "アクセス",
+      "設置",
+      "インストール"
+    ],
+    "fields": {
+      "axis1・axis2": "候補の分類（ハード制約／エスカレーション基準 × 宣言的／手続き的）",
+      "action_gold": "Action の正解（surface は様相を含めない。D71）",
+      "facts[].status": "existing＝その時点の層3にある fact／new＝新しい fact",
+      "facts[].kind": "条件の種類（P35）。評価では見ない（10.4.1節）",
+      "facts[].values[].value": "正解の値。条文の語のまま書く（10.5節）",
+      "facts[].values[].quote": "値の根拠の語句。条文本文に逐語である",
+      "facts[].values[].is_addition": "true＝既存の fact に足す値（value_additions）",
+      "facts[].other_value_note": "予約語「その他」が指す状態（D55）"
+    },
+    "notes": [
+      "「接続」の定義は、付録の「機器を通信ネットワークにつなぐこと。」ではなく、第1要素の保留用の正解で承認済みの「機器を他の機器やネットワークにつなぐこと」を使った（第62回パートA4・要判断1）",
+      "第64回で足した7件の新しい行為のうち、持出し・アクセス・インストールは第1要素で承認済みの名前なので、**第1要素の正解の定義の文を使った**（付録の文とは違う。第64回パートA2）。設置だけが本当に新しい行為で、付録の定義を使った"
+    ],
+    "excluded_summary": "候補35件（round5 の20件・round6 の15件）のうち22件を外した。round5 は14件（9件はエスカレーション基準×宣言的＝主の規範が誰かの許可を得ること、5件はハード制約×手続き的）。round6 は8件（6件は常時の設定の義務または定義の規定で行為が無い、2件は手続き的）",
+    "completed": "2026-12-09",
+    "used": {
+      "at": "2026-12-09",
+      "round": 66,
+      "what": "保留評価に使用済み（第66回。qwen2.5:14b-instruct 1回・Claude Sonnet 1回）。結果は docs/eval/fact_eval_holdout13_20261209_v017_14b.json と ..._claude_sonnet.json",
+      "after": "以後は開発用として使ってよい（P20。結果を見た件は保留用にならない）。2026年12月10日 Kazuhiro さんの判断（第68回 HANDOFF Q1）",
+      "note": "`split` は holdout のまま書き換えない（第68回 HANDOFF Q1。印だけ付ける）"
+    }
+  },
+  "items": [
+    {
+      "order": 1,
+      "kind": "fact_gold",
+      "gold_id": "ipa_secguide_v4_7_1_policy_unpublished",
+      "clause_id": "ipa_secguide_v4_7_1_policy_unpublished",
+      "split": "holdout",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "actor": "あおい",
+      "action": "使用",
+      "action_surface": "セキュリティポリシーを公表していないサービスの利用",
+      "action_gold": {
+        "surface": "セキュリティポリシーを公表していないサービスの利用",
+        "normalized": "使用",
+        "is_new": false,
+        "core_verb": "利用",
+        "kind": null,
+        "parent": null,
+        "definition": null
+      },
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 7.1 オンラインサービス（箇条書き）",
+      "clause_text": "セキュリティポリシーを公表していないサービスの利用は禁止する。",
+      "facts": [
+        {
+          "variable": "usage_target",
+          "status": "existing",
+          "kind": "対象",
+          "values": [
+            {
+              "value": "サービス",
+              "quote": "サービス",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": null
+        },
+        {
+          "variable": "service_security_policy_publication",
+          "status": "new",
+          "kind": "状態",
+          "values": [
+            {
+              "value": "公表していない",
+              "quote": "公表していない",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "セキュリティポリシーを公表している、または不明な場合"
+        }
+      ],
+      "not_modeled": [],
+      "review": {
+        "approved_by": "Kazuhiro",
+        "reviewed_at": "2026-12-08"
+      },
+      "source": {
+        "candidates": "testdata/candidates/candidates_round5.json",
+        "candidate_id": "ipa_secguide_v4_7_1_policy_unpublished",
+        "document": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+        "section": "1.組織的対策 7.1 オンラインサービス（箇条書き）",
+        "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+        "locator": "P0194.1",
+        "handoff": "HANDOFF_20261208_round62_to_claudecode.md 付録",
+        "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
+      },
+      "note": "利用=使用。サービスのポリシー公表状態が条件"
+    },
+    {
+      "order": 2,
+      "kind": "fact_gold",
+      "gold_id": "ipa_secguide_v4_2_2_password_browser",
+      "clause_id": "ipa_secguide_v4_2_2_password_browser",
+      "split": "holdout",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "actor": "あおい",
+      "action": "保存",
+      "action_surface": "パスワードをブラウザに保存",
+      "action_gold": {
+        "surface": "パスワードをブラウザに保存",
+        "normalized": "保存",
+        "is_new": false,
+        "core_verb": "保存",
+        "kind": null,
+        "parent": null,
+        "definition": null
+      },
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.2 インターネットの利用（ウェブ閲覧）（箇条書き）",
+      "clause_text": "パスワードをブラウザに保存しない。",
+      "facts": [
+        {
+          "variable": "storage_target",
+          "status": "new",
+          "kind": "対象",
+          "values": [
+            {
+              "value": "パスワード",
+              "quote": "パスワード",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "パスワード以外の保存対象"
+        },
+        {
+          "variable": "storage_medium",
+          "status": "existing",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "ブラウザ",
+              "quote": "ブラウザ",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": null
+        }
+      ],
+      "not_modeled": [],
+      "review": {
+        "approved_by": "Kazuhiro",
+        "reviewed_at": "2026-12-08"
+      },
+      "source": {
+        "candidates": "testdata/candidates/candidates_round5.json",
+        "candidate_id": "ipa_secguide_v4_2_2_password_browser",
+        "document": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+        "section": "4.技術的対策 2.2 インターネットの利用（ウェブ閲覧）（箇条書き）",
+        "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+        "locator": "P0679.1",
+        "handoff": "HANDOFF_20261208_round62_to_claudecode.md 付録",
+        "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
+      },
+      "note": "パスワードのブラウザ保存禁止（保存先は既存の storage_medium（保存の列）に足す。案A を採用）"
+    },
+    {
+      "order": 3,
+      "kind": "fact_gold",
+      "gold_id": "ipa_secguide_v4_2_1_4_4_lan_connect",
+      "clause_id": "ipa_secguide_v4_2_1_4_4_lan_connect",
+      "split": "holdout",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "actor": "あおい",
+      "action": "接続",
+      "action_surface": "当社が管理するパソコン及びサーバー以外の機器を社内LANに接続",
+      "action_gold": {
+        "surface": "当社が管理するパソコン及びサーバー以外の機器を社内LANに接続",
+        "normalized": "接続",
+        "is_new": true,
+        "core_verb": "接続",
+        "kind": "concrete",
+        "parent": null,
+        "definition": {
+          "text": "機器を他の機器やネットワークにつなぐこと",
+          "status": "provisional",
+          "source": "第40回 HANDOFF 付録B（Kazuhiro 承認 2026-11-22）。testdata/action_gold/action_gold_holdout_v2.json の ipa_secguide_v4_2_3_4_connect"
+        }
+      },
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.1.4.4 社外機器のLAN接続",
+      "clause_text": "当社が管理するパソコン及びサーバー以外の機器を社内LANに接続することを禁止する。",
+      "facts": [
+        {
+          "variable": "connect_target",
+          "status": "new",
+          "kind": "対象",
+          "values": [
+            {
+              "value": "機器",
+              "quote": "機器",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "機器以外の接続対象"
+        },
+        {
+          "variable": "device_management",
+          "status": "new",
+          "kind": "主体の属性",
+          "values": [
+            {
+              "value": "当社が管理するパソコン",
+              "quote": "当社が管理するパソコン及びサーバー",
+              "is_addition": true
+            },
+            {
+              "value": "当社が管理するサーバー",
+              "quote": "当社が管理するパソコン及びサーバー",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "当社が管理するパソコン・サーバー以外の機器"
+        },
+        {
+          "variable": "connect_destination",
+          "status": "new",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "社内LAN",
+              "quote": "社内LAN",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "社内LAN以外の接続先"
+        }
+      ],
+      "not_modeled": [],
+      "review": {
+        "approved_by": "Kazuhiro",
+        "reviewed_at": "2026-12-08"
+      },
+      "source": {
+        "candidates": "testdata/candidates/candidates_round5.json",
+        "candidate_id": "ipa_secguide_v4_2_1_4_4_lan_connect",
+        "document": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+        "section": "4.技術的対策 2.1.4.4 社外機器のLAN接続",
+        "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+        "locator": "P0670.1",
+        "handoff": "HANDOFF_20261208_round62_to_claudecode.md 付録",
+        "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
+      },
+      "note": "以外の機器の接続禁止"
+    },
+    {
+      "order": 4,
+      "kind": "fact_gold",
+      "gold_id": "mhlw_r7dec_art43_1",
+      "clause_id": "mhlw_r7dec_art43_1",
+      "split": "holdout",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "actor": "あおい",
+      "action": "支払",
+      "action_surface": "通常の賃金を支払う",
+      "action_gold": {
+        "surface": "通常の賃金を支払う",
+        "normalized": "支払",
+        "is_new": true,
+        "core_verb": "支払",
+        "kind": "concrete",
+        "parent": null,
+        "definition": {
+          "text": "金銭を相手に渡すこと。",
+          "status": "provisional",
+          "source": "HANDOFF_20261208_round62_to_claudecode.md 付録（Kazuhiro 承認 2026-12-08）"
+        }
+      },
+      "clause_ref": "厚生労働省「モデル就業規則」解説版 第43条（休暇等の賃金）第1項",
+      "clause_text": "年次有給休暇の期間は、所定労働時間労働したときに支払われる通常の賃金を支払う。",
+      "facts": [
+        {
+          "variable": "payment_item",
+          "status": "new",
+          "kind": "対象",
+          "values": [
+            {
+              "value": "賃金",
+              "quote": "賃金",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "賃金以外の支払対象"
+        },
+        {
+          "variable": "payment_amount",
+          "status": "new",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "所定労働時間労働したときに支払われる通常の賃金",
+              "quote": "所定労働時間労働したときに支払われる通常の賃金",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "左記以外の金額"
+        },
+        {
+          "variable": "payment_period_type",
+          "status": "new",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "年次有給休暇の期間",
+              "quote": "年次有給休暇の期間",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "年次有給休暇の期間以外"
+        }
+      ],
+      "not_modeled": [],
+      "review": {
+        "approved_by": "Kazuhiro",
+        "reviewed_at": "2026-12-08"
+      },
+      "source": {
+        "candidates": "testdata/candidates/candidates_round5.json",
+        "candidate_id": "mhlw_r7dec_art43_1",
+        "document": "厚生労働省「モデル就業規則」解説版",
+        "section": "第43条（休暇等の賃金）第1項",
+        "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/zenbun/index.html",
+        "locator": "T61.R1.C1.L2",
+        "handoff": "HANDOFF_20261208_round62_to_claudecode.md 付録",
+        "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
+      },
+      "note": "年休期間の賃金支払"
+    },
+    {
+      "order": 5,
+      "kind": "fact_gold",
+      "gold_id": "mhlw_r7dec_art47_1",
+      "clause_id": "mhlw_r7dec_art47_1",
+      "split": "holdout",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "actor": "あおい",
+      "action": "支払",
+      "action_surface": "通貨で直接その全額を支払う",
+      "action_gold": {
+        "surface": "通貨で直接その全額を支払う",
+        "normalized": "支払",
+        "is_new": false,
+        "core_verb": "支払",
+        "kind": null,
+        "parent": null,
+        "definition": null
+      },
+      "clause_ref": "厚生労働省「モデル就業規則」解説版 第47条（賃金の支払と控除）第1項",
+      "clause_text": "賃金は、労働者に対し、通貨で直接その全額を支払う。",
+      "facts": [
+        {
+          "variable": "payment_item",
+          "status": "existing",
+          "kind": "対象",
+          "values": [
+            {
+              "value": "賃金",
+              "quote": "賃金",
+              "is_addition": false
+            }
+          ],
+          "other_value_note": null
+        },
+        {
+          "variable": "payment_recipient",
+          "status": "new",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "労働者",
+              "quote": "労働者",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "労働者以外の支払先"
+        },
+        {
+          "variable": "payment_currency_form",
+          "status": "new",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "通貨",
+              "quote": "通貨",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "通貨以外の支払手段"
+        },
+        {
+          "variable": "payment_directness",
+          "status": "new",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "直接",
+              "quote": "直接",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "直接以外(代理人経由など)"
+        },
+        {
+          "variable": "payment_amount",
+          "status": "existing",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "全額",
+              "quote": "全額",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "全額以外"
+        }
+      ],
+      "not_modeled": [],
+      "review": {
+        "approved_by": "Kazuhiro",
+        "reviewed_at": "2026-12-08"
+      },
+      "source": {
+        "candidates": "testdata/candidates/candidates_round5.json",
+        "candidate_id": "mhlw_r7dec_art47_1",
+        "document": "厚生労働省「モデル就業規則」解説版",
+        "section": "第47条（賃金の支払と控除）第1項",
+        "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/zenbun/index.html",
+        "locator": "T65.R1.C1.L2",
+        "handoff": "HANDOFF_20261208_round62_to_claudecode.md 付録",
+        "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
+      },
+      "note": "賃金支払の原則"
+    },
+    {
+      "order": 6,
+      "kind": "fact_gold",
+      "gold_id": "mhlw_r7dec_art45_1",
+      "clause_id": "mhlw_r7dec_art45_1",
+      "split": "holdout",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "actor": "あおい",
+      "action": "控除",
+      "action_surface": "基本給から当該日数又は時間分の賃金を控除",
+      "action_gold": {
+        "surface": "基本給から当該日数又は時間分の賃金を控除",
+        "normalized": "控除",
+        "is_new": true,
+        "core_verb": "控除",
+        "kind": "concrete",
+        "parent": null,
+        "definition": {
+          "text": "支払うべき金額の一部を差し引くこと。",
+          "status": "provisional",
+          "source": "HANDOFF_20261208_round62_to_claudecode.md 付録（Kazuhiro 承認 2026-12-08）"
+        }
+      },
+      "clause_ref": "厚生労働省「モデル就業規則」解説版 第45条（欠勤等の扱い）第1項",
+      "clause_text": "欠勤、遅刻、早退及び私用外出については、基本給から当該日数又は時間分の賃金を控除する。",
+      "facts": [
+        {
+          "variable": "deduction_target",
+          "status": "new",
+          "kind": "対象",
+          "values": [
+            {
+              "value": "賃金",
+              "quote": "賃金",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "賃金以外の控除対象"
+        },
+        {
+          "variable": "deduction_source",
+          "status": "new",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "基本給",
+              "quote": "基本給",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "基本給以外からの控除"
+        },
+        {
+          "variable": "deduction_amount",
+          "status": "new",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "当該日数又は時間分",
+              "quote": "当該日数又は時間分",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "当該日数又は時間分以外"
+        },
+        {
+          "variable": "absence_type",
+          "status": "new",
+          "kind": "状態",
+          "values": [
+            {
+              "value": "欠勤",
+              "quote": "欠勤",
+              "is_addition": true
+            },
+            {
+              "value": "遅刻",
+              "quote": "遅刻",
+              "is_addition": true
+            },
+            {
+              "value": "早退",
+              "quote": "早退",
+              "is_addition": true
+            },
+            {
+              "value": "私用外出",
+              "quote": "私用外出",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": "上記以外"
+        }
+      ],
+      "not_modeled": [],
+      "review": {
+        "approved_by": "Kazuhiro",
+        "reviewed_at": "2026-12-08"
+      },
+      "source": {
+        "candidates": "testdata/candidates/candidates_round5.json",
+        "candidate_id": "mhlw_r7dec_art45_1",
+        "document": "厚生労働省「モデル就業規則」解説版",
+        "section": "第45条（欠勤等の扱い）第1項",
+        "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/zenbun/index.html",
+        "locator": "T63.R1.C1.L2",
+        "handoff": "HANDOFF_20261208_round62_to_claudecode.md 付録",
+        "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
+      },
+      "note": "ノーワーク・ノーペイ的控除"
+    },
+    {
+      "order": 7,
+      "kind": "fact_gold",
+      "gold_id": "ipa_secguide_v4_5_6_mobile_lock",
+      "clause_id": "ipa_secguide_v4_5_6_mobile_lock",
+      "split": "holdout",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "actor": "あおい",
+      "action": "持出し",
+      "action_surface": "スマートフォン、タブレットに保存して持ち出す",
+      "action_gold": {
+        "surface": "スマートフォン、タブレットに保存して持ち出す",
+        "normalized": "持出し",
+        "is_new": true,
+        "core_verb": "持ち出す",
+        "kind": "concrete",
+        "parent": null,
+        "definition": {
+          "text": "物を、決められた場所の外へ持って出ること",
+          "status": "provisional",
+          "source": "第33回追補 4章の表（Kazuhiro 承認 2026-11-20）。testdata/action_gold/action_gold_holdout_v1.json の ipa_secguide_v4_phys_1_2_level2（expected_alternatives）"
+        }
+      },
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）",
+      "clause_text": "スマートフォン、タブレットに保存して持ち出す場合は、セキュリティロックを設定する。",
+      "facts": [
+        {
+          "variable": "storage_medium",
+          "status": "existing",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "スマートフォン",
+              "quote": "スマートフォン",
+              "is_addition": true
+            },
+            {
+              "value": "タブレット",
+              "quote": "タブレット",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": null
+        },
+        {
+          "variable": "security_lock_status",
+          "status": "new",
+          "kind": "状態",
+          "values": [
+            {
+              "value": "設定する",
+              "quote": "セキュリティロックを設定する",
+              "is_addition": false
+            }
+          ],
+          "other_value_note": "設定しない場合・未確認"
+        }
+      ],
+      "not_modeled": [],
+      "review": {
+        "approved_by": "Kazuhiro",
+        "reviewed_at": "2026-12-09"
+      },
+      "source": {
+        "candidates": "testdata/candidates/candidates_round6.json",
+        "candidate_id": "ipa_secguide_v4_5_6_mobile_lock",
+        "document": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+        "section": "1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）",
+        "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+        "locator": "P0094.1",
+        "handoff": "HANDOFF_20261209_round64_to_claudecode.md 付録",
+        "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
+      },
+      "note": "A=持出し、B=セキュリティロック設定は条件列。対象物は本文に明記なし(見出しの情報資産のみ)。"
+    },
+    {
+      "order": 8,
+      "kind": "fact_gold",
+      "gold_id": "ipa_secguide_v4_5_6_media_erase",
+      "clause_id": "ipa_secguide_v4_5_6_media_erase",
+      "split": "holdout",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "actor": "あおい",
+      "action": "持出し",
+      "action_surface": "USBメモリ、HDD等の電子媒体に保存して持ち出す",
+      "action_gold": {
+        "surface": "USBメモリ、HDD等の電子媒体に保存して持ち出す",
+        "normalized": "持出し",
+        "is_new": false,
+        "core_verb": "持ち出す",
+        "kind": null,
+        "parent": null,
+        "definition": null
+      },
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き・電子媒体）",
+      "clause_text": "USBメモリ、HDD等の電子媒体に保存して持ち出す場合は、不要データは全て完全消去専用ツールで消去し、持ち出すデータを暗号化する。",
+      "facts": [
+        {
+          "variable": "storage_medium",
+          "status": "existing",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "電子媒体",
+              "quote": "電子媒体",
+              "is_addition": false
+            }
+          ],
+          "other_value_note": null
+        },
+        {
+          "variable": "unneeded_data_erasure",
+          "status": "new",
+          "kind": "状態",
+          "values": [
+            {
+              "value": "完全消去専用ツールで消去する",
+              "quote": "完全消去専用ツールで消去",
+              "is_addition": false
+            }
+          ],
+          "other_value_note": "消去していない場合・その他"
+        },
+        {
+          "variable": "encryption_status",
+          "status": "existing",
+          "kind": "状態",
+          "values": [
+            {
+              "value": "暗号化する",
+              "quote": "暗号化する",
+              "is_addition": false
+            }
+          ],
+          "other_value_note": null
+        }
+      ],
+      "not_modeled": [
+        {
+          "quote": "不要データ",
+          "reason": "何が不要かは人の評価判断"
+        }
+      ],
+      "review": {
+        "approved_by": "Kazuhiro",
+        "reviewed_at": "2026-12-09"
+      },
+      "source": {
+        "candidates": "testdata/candidates/candidates_round6.json",
+        "candidate_id": "ipa_secguide_v4_5_6_media_erase",
+        "document": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+        "section": "1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き・電子媒体）",
+        "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+        "locator": "P0095.1",
+        "handoff": "HANDOFF_20261209_round64_to_claudecode.md 付録",
+        "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
+      },
+      "note": "B二つ(消去・暗号化)は条件列。"
+    },
+    {
+      "order": 9,
+      "kind": "fact_gold",
+      "gold_id": "ipa_secguide_v4_6_2_2_usb_encrypt",
+      "clause_id": "ipa_secguide_v4_6_2_2_usb_encrypt",
+      "split": "holdout",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "actor": "あおい",
+      "action": "持出し",
+      "action_surface": "重要情報または個人情報を保存して外出する",
+      "action_gold": {
+        "surface": "重要情報または個人情報を保存して外出する",
+        "normalized": "持出し",
+        "is_new": false,
+        "core_verb": "外出する",
+        "kind": null,
+        "parent": null,
+        "definition": null
+      },
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 2.人的対策 6.2.2 私有機器を利用する場合（箇条書き・USBメモリ）",
+      "clause_text": "重要情報または個人情報を保存して外出する場合は、ファイルを暗号化する。",
+      "facts": [
+        {
+          "variable": "information_classification",
+          "status": "existing",
+          "kind": "対象",
+          "values": [
+            {
+              "value": "重要情報",
+              "quote": "重要情報",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": null
+        },
+        {
+          "variable": "has_pii",
+          "status": "existing",
+          "kind": "対象",
+          "values": [
+            {
+              "value": "含む",
+              "quote": "個人情報",
+              "is_addition": false
+            }
+          ],
+          "other_value_note": null
+        },
+        {
+          "variable": "encryption_status",
+          "status": "existing",
+          "kind": "状態",
+          "values": [
+            {
+              "value": "暗号化する",
+              "quote": "暗号化する",
+              "is_addition": false
+            }
+          ],
+          "other_value_note": null
+        }
+      ],
+      "not_modeled": [],
+      "review": {
+        "approved_by": "Kazuhiro",
+        "reviewed_at": "2026-12-09"
+      },
+      "source": {
+        "candidates": "testdata/candidates/candidates_round6.json",
+        "candidate_id": "ipa_secguide_v4_6_2_2_usb_encrypt",
+        "document": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+        "section": "2.人的対策 6.2.2 私有機器を利用する場合（箇条書き・USBメモリ）",
+        "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+        "locator": "P0471.1",
+        "handoff": "HANDOFF_20261209_round64_to_claudecode.md 付録",
+        "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
+      },
+      "note": "外出は持出しの実質同義と判断(要確認)。重要情報/個人情報はOR。"
+    },
+    {
+      "order": 10,
+      "kind": "fact_gold",
+      "gold_id": "ipa_secguide_v4_6_8_device_auth",
+      "clause_id": "ipa_secguide_v4_6_8_device_auth",
+      "split": "holdout",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "actor": "あおい",
+      "action": "アクセス",
+      "action_surface": "社外秘又は極秘の情報資産を扱う情報システムに、ネットワーク接続によりアクセスする",
+      "action_gold": {
+        "surface": "社外秘又は極秘の情報資産を扱う情報システムに、ネットワーク接続によりアクセスする",
+        "normalized": "アクセス",
+        "is_new": true,
+        "core_verb": "アクセスする",
+        "kind": "concrete",
+        "parent": null,
+        "definition": {
+          "text": "ネットワーク上の場所に接続して開くこと",
+          "status": "provisional",
+          "source": "第40回 HANDOFF 付録B（Kazuhiro 承認 2026-11-22）。testdata/action_gold/action_gold_holdout_v2.json の ipa_secguide_v4_7_1_link"
+        }
+      },
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.8 端末の識別による認証",
+      "clause_text": "社外秘又は極秘の情報資産を扱う情報システムに、ネットワーク接続によりアクセスする際の認証方式として、端末の識別による認証を用いる。",
+      "facts": [
+        {
+          "variable": "information_classification",
+          "status": "existing",
+          "kind": "対象",
+          "values": [
+            {
+              "value": "社外秘",
+              "quote": "社外秘",
+              "is_addition": false
+            },
+            {
+              "value": "極秘",
+              "quote": "極秘",
+              "is_addition": false
+            }
+          ],
+          "other_value_note": null
+        },
+        {
+          "variable": "access_target",
+          "status": "new",
+          "kind": "対象",
+          "values": [
+            {
+              "value": "情報システム",
+              "quote": "情報システム",
+              "is_addition": false
+            }
+          ],
+          "other_value_note": "その他の対象"
+        },
+        {
+          "variable": "access_method",
+          "status": "new",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "ネットワーク接続",
+              "quote": "ネットワーク接続",
+              "is_addition": false
+            }
+          ],
+          "other_value_note": "その他の方法"
+        },
+        {
+          "variable": "authentication_method",
+          "status": "existing",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "端末の識別による認証",
+              "quote": "端末の識別による認証",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": null
+        }
+      ],
+      "not_modeled": [],
+      "review": {
+        "approved_by": "Kazuhiro",
+        "reviewed_at": "2026-12-09"
+      },
+      "source": {
+        "candidates": "testdata/candidates/candidates_round6.json",
+        "candidate_id": "ipa_secguide_v4_6_8_device_auth",
+        "document": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+        "section": "1.組織的対策 6.8 端末の識別による認証",
+        "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+        "locator": "P0177.1",
+        "handoff": "HANDOFF_20261209_round64_to_claudecode.md 付録",
+        "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
+      },
+      "note": "A=アクセス、B=認証方式が端末識別であることは条件列。"
+    },
+    {
+      "order": 11,
+      "kind": "fact_gold",
+      "gold_id": "ipa_secguide_v4_6_9_timeout",
+      "clause_id": "ipa_secguide_v4_6_9_timeout",
+      "split": "holdout",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "actor": "あおい",
+      "action": "設置",
+      "action_surface": "社外秘又は極秘の情報資産を扱う情報システムの端末又は情報機器を、アカウントを付与していない者が接触可能な場所に設置する",
+      "action_gold": {
+        "surface": "社外秘又は極秘の情報資産を扱う情報システムの端末又は情報機器を、アカウントを付与していない者が接触可能な場所に設置する",
+        "normalized": "設置",
+        "is_new": true,
+        "core_verb": "設置する",
+        "kind": "concrete",
+        "parent": null,
+        "definition": {
+          "text": "機器を特定の場所に据え付けて使用可能な状態にすること",
+          "status": "provisional",
+          "source": "HANDOFF_20261209_round64_to_claudecode.md 付録（Kazuhiro 承認 2026-12-09）"
+        }
+      },
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.9 端末のタイムアウト機能",
+      "clause_text": "社外秘又は極秘の情報資産を扱う情報システムの端末又は情報機器を、アカウントを付与していない者が接触可能な場所に設置する場合は、接続時間制限やタイムアウト等機能を利用する。",
+      "facts": [
+        {
+          "variable": "information_classification",
+          "status": "existing",
+          "kind": "対象",
+          "values": [
+            {
+              "value": "社外秘",
+              "quote": "社外秘",
+              "is_addition": false
+            },
+            {
+              "value": "極秘",
+              "quote": "極秘",
+              "is_addition": false
+            }
+          ],
+          "other_value_note": null
+        },
+        {
+          "variable": "installation_target",
+          "status": "new",
+          "kind": "対象",
+          "values": [
+            {
+              "value": "端末",
+              "quote": "端末",
+              "is_addition": false
+            },
+            {
+              "value": "情報機器",
+              "quote": "情報機器",
+              "is_addition": false
+            }
+          ],
+          "other_value_note": "その他の機器"
+        },
+        {
+          "variable": "installation_place",
+          "status": "new",
+          "kind": "状況",
+          "values": [
+            {
+              "value": "アカウントを付与していない者が接触可能な場所",
+              "quote": "アカウントを付与していない者が接触可能な場所",
+              "is_addition": false
+            }
+          ],
+          "other_value_note": "その他の場所"
+        },
+        {
+          "variable": "timeout_function_use",
+          "status": "new",
+          "kind": "状態",
+          "values": [
+            {
+              "value": "利用する",
+              "quote": "接続時間制限やタイムアウト等機能を利用する",
+              "is_addition": false
+            }
+          ],
+          "other_value_note": "利用しない場合・その他"
+        }
+      ],
+      "not_modeled": [],
+      "review": {
+        "approved_by": "Kazuhiro",
+        "reviewed_at": "2026-12-09"
+      },
+      "source": {
+        "candidates": "testdata/candidates/candidates_round6.json",
+        "candidate_id": "ipa_secguide_v4_6_9_timeout",
+        "document": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+        "section": "1.組織的対策 6.9 端末のタイムアウト機能",
+        "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+        "locator": "P0180.1",
+        "handoff": "HANDOFF_20261209_round64_to_claudecode.md 付録",
+        "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
+      },
+      "note": "A=設置、B=タイムアウト等機能の利用は条件列。"
+    },
+    {
+      "order": 12,
+      "kind": "fact_gold",
+      "gold_id": "ipa_secguide_v4_2_4_bulk_mail",
+      "clause_id": "ipa_secguide_v4_2_4_bulk_mail",
+      "split": "holdout",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "actor": "あおい",
+      "action": "送信",
+      "action_surface": "同報メール（外部の多数相手に同時に送信するとき）を送信する",
+      "action_gold": {
+        "surface": "同報メール（外部の多数相手に同時に送信するとき）を送信する",
+        "normalized": "送信",
+        "is_new": false,
+        "core_verb": "送信する",
+        "kind": null,
+        "parent": null,
+        "definition": null
+      },
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 2.4 電子メールの利用（箇条書き・メールアドレス漏えい防止）",
+      "clause_text": "同報メール（外部の多数相手に同時に送信するとき）を送信する場合は、宛先（TO）に自分自身のアドレスを入力し、BCCで複数相手のアドレスを指定する。",
+      "facts": [
+        {
+          "variable": "send_target",
+          "status": "existing",
+          "kind": "対象",
+          "values": [
+            {
+              "value": "同報メール",
+              "quote": "同報メール",
+              "is_addition": true
+            }
+          ],
+          "other_value_note": null
+        },
+        {
+          "variable": "to_address",
+          "status": "new",
+          "kind": "状態",
+          "values": [
+            {
+              "value": "自分自身のアドレス",
+              "quote": "自分自身のアドレス",
+              "is_addition": false
+            }
+          ],
+          "other_value_note": "その他のアドレス・未入力"
+        },
+        {
+          "variable": "bcc_specification",
+          "status": "new",
+          "kind": "状態",
+          "values": [
+            {
+              "value": "BCCで複数相手のアドレスを指定する",
+              "quote": "BCCで複数相手のアドレスを指定する",
+              "is_addition": false
+            }
+          ],
+          "other_value_note": "指定していない場合・その他"
+        }
+      ],
+      "not_modeled": [],
+      "review": {
+        "approved_by": "Kazuhiro",
+        "reviewed_at": "2026-12-09"
+      },
+      "source": {
+        "candidates": "testdata/candidates/candidates_round6.json",
+        "candidate_id": "ipa_secguide_v4_2_4_bulk_mail",
+        "document": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+        "section": "1.組織的対策 2.4 電子メールの利用（箇条書き・メールアドレス漏えい防止）",
+        "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+        "locator": "P0208.1",
+        "handoff": "HANDOFF_20261209_round64_to_claudecode.md 付録",
+        "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
+      },
+      "note": "括弧書きは値から除外。TO/BCCはB。"
+    },
+    {
+      "order": 13,
+      "kind": "fact_gold",
+      "gold_id": "ipa_secguide_v4_6_2_2_nonstandard_app",
+      "clause_id": "ipa_secguide_v4_6_2_2_nonstandard_app",
+      "split": "holdout",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "actor": "あおい",
+      "action": "インストール",
+      "action_surface": "社内標準外アプリのインストール",
+      "action_gold": {
+        "surface": "社内標準外アプリのインストール",
+        "normalized": "インストール",
+        "is_new": true,
+        "core_verb": "インストール",
+        "kind": "concrete",
+        "parent": null,
+        "definition": {
+          "text": "ソフトウェアを機器に組み込んで使える状態にすること",
+          "status": "provisional",
+          "source": "第40回 HANDOFF 付録B（Kazuhiro 承認 2026-11-22）。testdata/action_gold/action_gold_holdout_v2.json の ipa_secguide_v4_personnel_6_2_1_install"
+        }
+      },
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 2.人的対策 6.2.2 私有機器を利用する場合（箇条書き・アプリ）",
+      "clause_text": "社内標準外アプリのインストールは禁止する。",
+      "facts": [
+        {
+          "variable": "install_target",
+          "status": "new",
+          "kind": "対象",
+          "values": [
+            {
+              "value": "アプリ",
+              "quote": "社内標準外アプリ",
+              "is_addition": false
+            }
+          ],
+          "other_value_note": "その他のソフトウェア"
+        },
+        {
+          "variable": "standard_status",
+          "status": "new",
+          "kind": "状態",
+          "values": [
+            {
+              "value": "社内標準外",
+              "quote": "社内標準外アプリ",
+              "is_addition": false
+            }
+          ],
+          "other_value_note": "社内標準"
+        }
+      ],
+      "not_modeled": [],
+      "review": {
+        "approved_by": "Kazuhiro",
+        "reviewed_at": "2026-12-09"
+      },
+      "source": {
+        "candidates": "testdata/candidates/candidates_round6.json",
+        "candidate_id": "ipa_secguide_v4_6_2_2_nonstandard_app",
+        "document": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
+        "section": "2.人的対策 6.2.2 私有機器を利用する場合（箇条書き・アプリ）",
+        "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
+        "locator": "P0469.1",
+        "handoff": "HANDOFF_20261209_round64_to_claudecode.md 付録",
+        "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
+      },
+      "note": "単純禁止。（対象と社内標準かどうかを分ける。案A を採用。Wi-Fi の件と同じ分け方）"
+    }
   ],
-  "order_note": "評価の順は、6件（round5。候補ファイルの順のうち 18→20→19 に入れ替えたもの。第61回 Q1）の後に、7件（round6。候補ファイルの順）を足したもの",
-  "action_gold_note": "この20件には第1要素（Action 正規化）の正解が1件も無い（既存の正解50件と id・本文のどちらでも重ならない）ので、**Action の正解を各件の `action_gold` に持つ**。`is_new` が真の件は、教師ありの評価で各件の後に行為の台帳にも足す（`run_fact_eval.teach_action`）",
-  "new_actions": [
-   "接続",
-   "支払",
-   "控除",
-   "持出し",
-   "アクセス",
-   "設置",
-   "インストール"
-  ],
-  "fields": {
-   "axis1・axis2": "候補の分類（ハード制約／エスカレーション基準 × 宣言的／手続き的）",
-   "action_gold": "Action の正解（surface は様相を含めない。D71）",
-   "facts[].status": "existing＝その時点の層3にある fact／new＝新しい fact",
-   "facts[].kind": "条件の種類（P35）。評価では見ない（10.4.1節）",
-   "facts[].values[].value": "正解の値。条文の語のまま書く（10.5節）",
-   "facts[].values[].quote": "値の根拠の語句。条文本文に逐語である",
-   "facts[].values[].is_addition": "true＝既存の fact に足す値（value_additions）",
-   "facts[].other_value_note": "予約語「その他」が指す状態（D55）"
-  },
-  "notes": [
-   "「接続」の定義は、付録の「機器を通信ネットワークにつなぐこと。」ではなく、第1要素の保留用の正解で承認済みの「機器を他の機器やネットワークにつなぐこと」を使った（第62回パートA4・要判断1）",
-   "第64回で足した7件の新しい行為のうち、持出し・アクセス・インストールは第1要素で承認済みの名前なので、**第1要素の正解の定義の文を使った**（付録の文とは違う。第64回パートA2）。設置だけが本当に新しい行為で、付録の定義を使った"
-  ],
-  "excluded_summary": "候補35件（round5 の20件・round6 の15件）のうち22件を外した。round5 は14件（9件はエスカレーション基準×宣言的＝主の規範が誰かの許可を得ること、5件はハード制約×手続き的）。round6 は8件（6件は常時の設定の義務または定義の規定で行為が無い、2件は手続き的）",
-  "completed": "2026-12-09"
- },
- "items": [
-  {
-   "order": 1,
-   "kind": "fact_gold",
-   "gold_id": "ipa_secguide_v4_7_1_policy_unpublished",
-   "clause_id": "ipa_secguide_v4_7_1_policy_unpublished",
-   "split": "holdout",
-   "axis1": "ハード制約",
-   "axis2": "宣言的",
-   "actor": "あおい",
-   "action": "使用",
-   "action_surface": "セキュリティポリシーを公表していないサービスの利用",
-   "action_gold": {
-    "surface": "セキュリティポリシーを公表していないサービスの利用",
-    "normalized": "使用",
-    "is_new": false,
-    "core_verb": "利用",
-    "kind": null,
-    "parent": null,
-    "definition": null
-   },
-   "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 7.1 オンラインサービス（箇条書き）",
-   "clause_text": "セキュリティポリシーを公表していないサービスの利用は禁止する。",
-   "facts": [
+  "excluded": [
     {
-     "variable": "usage_target",
-     "status": "existing",
-     "kind": "対象",
-     "values": [
-      {
-       "value": "サービス",
-       "quote": "サービス",
-       "is_addition": true
-      }
-     ],
-     "other_value_note": null
+      "gold_id": "ipa_secguide_v4_7_1_service_use",
+      "axis1": "エスカレーション基準",
+      "axis2": "宣言的",
+      "reason": "主規範が許可取得",
+      "note": "許可を得ることが主規範",
+      "clause_text": "従業員は、インターネットで提供されているサービスを業務で利用する場合は、システム管理者の許可を得る。"
     },
     {
-     "variable": "service_security_policy_publication",
-     "status": "new",
-     "kind": "状態",
-     "values": [
-      {
-       "value": "公表していない",
-       "quote": "公表していない",
-       "is_addition": true
+      "gold_id": "ipa_secguide_v4_7_1_storage_save",
+      "axis1": "エスカレーション基準",
+      "axis2": "宣言的",
+      "reason": "主規範が許可取得",
+      "note": "許可を得ることが主規範",
+      "clause_text": "社外秘又は極秘の情報資産を保存する場合は、システム管理者の許可を得る。"
+    },
+    {
+      "gold_id": "ipa_secguide_v4_6_2_2_software_use",
+      "axis1": "エスカレーション基準",
+      "axis2": "宣言的",
+      "reason": "主規範が許可取得",
+      "note": "許可取得が主規範",
+      "clause_text": "業務で社内標準外ソフトウェアを利用する必要がある場合は、システム管理者に許可を得る。"
+    },
+    {
+      "gold_id": "ipa_secguide_v4_6_2_2_app_use",
+      "axis1": "エスカレーション基準",
+      "axis2": "宣言的",
+      "reason": "主規範が許可取得",
+      "note": "許可取得が主規範",
+      "clause_text": "業務で社内標準外のアプリを利用する場合は、システム管理者に許可を得る。"
+    },
+    {
+      "gold_id": "ipa_secguide_v4_2_2_password_browser_exception",
+      "axis1": "エスカレーション基準",
+      "axis2": "宣言的",
+      "reason": "主規範が許可取得",
+      "note": "例外として許可取得を求める",
+      "clause_text": "業務で特定のウェブサービスを利用する場合で、パスワードをブラウザに保存する必要があるときはシステム管理者の許可を得る。"
+    },
+    {
+      "gold_id": "ipa_secguide_v4_2_3_4_carry_in",
+      "axis1": "エスカレーション基準",
+      "axis2": "宣言的",
+      "reason": "主規範が許可取得",
+      "note": "許可取得が主規範",
+      "clause_text": "利用期間中にIT機器や電子媒体を社内に持ち込む場合は、システム管理者の許可を得る。"
+    },
+    {
+      "gold_id": "ipa_secguide_v4_3_2_2_software_install",
+      "axis1": "エスカレーション基準",
+      "axis2": "宣言的",
+      "reason": "主規範が許可取得",
+      "note": "許可取得が主規範",
+      "clause_text": "新規にソフトウェアを導入する場合は、システム管理者の許可を得て導入する。"
+    },
+    {
+      "gold_id": "ipa_secguide_v4_3_2_3_network_install",
+      "axis1": "エスカレーション基準",
+      "axis2": "宣言的",
+      "reason": "主規範が許可取得",
+      "note": "許可取得が主規範",
+      "clause_text": "新規にネットワーク機器を導入する場合は、情報セキュリティ要件を満たす製品を選択し、システム管理者の許可を得て導入する。"
+    },
+    {
+      "gold_id": "ipa_secguide_v4_3_4_cloud_install",
+      "axis1": "エスカレーション基準",
+      "axis2": "宣言的",
+      "reason": "主規範が許可取得",
+      "note": "許可取得が主規範",
+      "clause_text": "新規クラウドサービス等の外部情報サービスを導入する場合は、システム管理者の許可を得て導入する。"
+    },
+    {
+      "gold_id": "mhlw_r7dec_art25_1",
+      "axis1": "ハード制約",
+      "axis2": "手続き的",
+      "reason": "請求を契機とする",
+      "note": "請求があったときに休業させる",
+      "clause_text": "６週間（多胎妊娠の場合は１４週間）以内に出産予定の女性労働者から請求があったときは、休業させる。"
+    },
+    {
+      "gold_id": "mhlw_r7dec_art26_1",
+      "axis1": "ハード制約",
+      "axis2": "手続き的",
+      "reason": "申出を契機とする",
+      "note": "申出があったときに認める",
+      "clause_text": "妊娠中又は出産後１年を経過しない女性労働者から、所定労働時間内に、母子保健法に基づく保健指導又は健康診査を受けるために申出があったときは、次の範囲で時間内通院を認める。"
+    },
+    {
+      "gold_id": "mhlw_r7dec_art27_1",
+      "axis1": "ハード制約",
+      "axis2": "手続き的",
+      "reason": "請求を契機とする",
+      "note": "請求があったときに与える",
+      "clause_text": "１歳に満たない子を養育する女性労働者から請求があったときは、休憩時間のほか１日について２回、１回について３０分の育児時間を与える。"
+    },
+    {
+      "gold_id": "mhlw_r7dec_art6",
+      "axis1": "ハード制約",
+      "axis2": "手続き的",
+      "reason": "採用時というイベント契機",
+      "note": "採用するときに交付",
+      "clause_text": "会社は、労働者を採用するとき、採用時の賃金、就業場所、従事する業務、労働時間、休日、その他の労働条件を記した労働条件通知書及びこの規則を交付して労働条件を明示するものとする。"
+    },
+    {
+      "gold_id": "mhlw_r7dec_art52_2",
+      "axis1": "ハード制約",
+      "axis2": "手続き的",
+      "reason": "退職・請求を契機とする",
+      "note": "退職・請求後に交付",
+      "clause_text": "労働者が退職し、又は解雇された場合、その請求に基づき、使用期間、業務の種類、地位、賃金又は退職の事由を記載した証明書を遅滞なく交付する。"
+    },
+    {
+      "gold_id": "ipa_secguide_v4_6_5_login_password",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "reason": "常時の設定の義務（行為が無い）",
+      "note": "機器・サービスにログインパスワードを設定するという常時の設定義務で、AIエージェントが「してよいか」と尋ねる行為Aがない。",
+      "clause_text": "パソコン、タブレット、サーバー、スマートデバイス及びクラウドサービスには、ログインパスワードを設定する。",
+      "source": {
+        "candidates": "testdata/candidates/candidates_round6.json",
+        "locator": "P0158.1"
       }
-     ],
-     "other_value_note": "セキュリティポリシーを公表している、または不明な場合"
+    },
+    {
+      "gold_id": "ipa_secguide_v4_6_5_initial_password",
+      "axis1": "ハード制約",
+      "axis2": "手続き的",
+      "reason": "手続き的（行為が無い）",
+      "note": "初期パスワードの変更は導入時というイベント起点の事後作業(手続き的)で、使い回し禁止との複合文。行為Aとして切り出せる単一の許可問い合わせ行為が立たない。",
+      "clause_text": "初期パスワードは変更し、パスワードの使い回しは不可とする。",
+      "source": {
+        "candidates": "testdata/candidates/candidates_round6.json",
+        "locator": "P0159.1"
+      }
+    },
+    {
+      "gold_id": "ipa_secguide_v4_5_2_screensaver",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "reason": "常時の設定の義務（行為が無い）",
+      "note": "スクリーンセーバー起動時間とパスワードを設定する常設の設定義務で、行為Aがない。",
+      "clause_text": "スクリーンセーバー起動時間を5分以内に設定し、パスワードを設定する。",
+      "source": {
+        "candidates": "testdata/candidates/candidates_round6.json",
+        "locator": "P0610.1"
+      }
+    },
+    {
+      "gold_id": "ipa_secguide_v4_5_2_sleep",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "reason": "常時の設定の義務（行為が無い）",
+      "note": "スリープ起動時間と解除時パスワード保護を設定する常設の設定義務で、行為Aがない。",
+      "clause_text": "スリープ起動時間を5分以内に設定し、解除時のパスワード保護を設定する。",
+      "source": {
+        "candidates": "testdata/candidates/candidates_round6.json",
+        "locator": "P0611.1"
+      }
+    },
+    {
+      "gold_id": "ipa_secguide_v4_5_2_logoff_screen",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "reason": "常時の設定の義務（行為が無い）",
+      "note": "ログオフ状態でシステム操作画面を非表示に設定する常設の設定義務で、エージェントが尋ねる行為Aがない。",
+      "clause_text": "ログオフ状態ではシステム操作画面は非表示に設定する。",
+      "source": {
+        "candidates": "testdata/candidates/candidates_round6.json",
+        "locator": "P0613.1"
+      }
+    },
+    {
+      "gold_id": "ipa_secguide_v4_2_3_2_antivirus_install",
+      "axis1": "ハード制約",
+      "axis2": "手続き的",
+      "reason": "手続き的（行為が無い）",
+      "note": "利用開始時にウイルス対策ソフトを導入し定義ファイルを更新するという事後・定期作業の義務(手続き的)で、許可を尋ねる行為Aと条件の構造ではない。",
+      "clause_text": "システム管理者が指定するウイルス対策ソフトをインストールし、定義ファイルを更新する。",
+      "source": {
+        "candidates": "testdata/candidates/candidates_round6.json",
+        "locator": "P0690.1"
+      }
+    },
+    {
+      "gold_id": "mhlw_r7dec_art19_1",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "reason": "定義・基準値の規定（行為が無い）",
+      "note": "労働時間の定義・基準値の規定であり、エージェントが「してよいか」と尋ねる行為Aがない。",
+      "clause_text": "労働時間は、１週間については４０時間、１日については８時間とする。",
+      "source": {
+        "candidates": "testdata/candidates/candidates_round6.json",
+        "locator": "T23.R1.C1.L2"
+      }
+    },
+    {
+      "gold_id": "mhlw_r7dec_art19_2_no_variable",
+      "axis1": "ハード制約",
+      "axis2": "宣言的",
+      "reason": "定義・基準値の規定（行為が無い）",
+      "note": "変形労働時間制を適用しない労働者の所定労働時間の定義で、行為Aがない。",
+      "clause_text": "１年単位の変形労働時間制を適用しない労働者について、１週間の所定労働時間は４０時間、１日の所定労働時間は８時間とする。",
+      "source": {
+        "candidates": "testdata/candidates/candidates_round6.json",
+        "locator": "T30.R1.C1.L3"
+      }
     }
-   ],
-   "not_modeled": [],
-   "review": {
-    "approved_by": "Kazuhiro",
-    "reviewed_at": "2026-12-08"
-   },
-   "source": {
-    "candidates": "testdata/candidates/candidates_round5.json",
-    "candidate_id": "ipa_secguide_v4_7_1_policy_unpublished",
-    "document": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
-    "section": "1.組織的対策 7.1 オンラインサービス（箇条書き）",
-    "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
-    "locator": "P0194.1",
-    "handoff": "HANDOFF_20261208_round62_to_claudecode.md 付録",
-    "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
-   },
-   "note": "利用=使用。サービスのポリシー公表状態が条件"
-  },
-  {
-   "order": 2,
-   "kind": "fact_gold",
-   "gold_id": "ipa_secguide_v4_2_2_password_browser",
-   "clause_id": "ipa_secguide_v4_2_2_password_browser",
-   "split": "holdout",
-   "axis1": "ハード制約",
-   "axis2": "宣言的",
-   "actor": "あおい",
-   "action": "保存",
-   "action_surface": "パスワードをブラウザに保存",
-   "action_gold": {
-    "surface": "パスワードをブラウザに保存",
-    "normalized": "保存",
-    "is_new": false,
-    "core_verb": "保存",
-    "kind": null,
-    "parent": null,
-    "definition": null
-   },
-   "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.2 インターネットの利用（ウェブ閲覧）（箇条書き）",
-   "clause_text": "パスワードをブラウザに保存しない。",
-   "facts": [
-    {
-     "variable": "storage_target",
-     "status": "new",
-     "kind": "対象",
-     "values": [
-      {
-       "value": "パスワード",
-       "quote": "パスワード",
-       "is_addition": true
-      }
-     ],
-     "other_value_note": "パスワード以外の保存対象"
-    },
-    {
-     "variable": "storage_medium",
-     "status": "existing",
-     "kind": "状況",
-     "values": [
-      {
-       "value": "ブラウザ",
-       "quote": "ブラウザ",
-       "is_addition": true
-      }
-     ],
-     "other_value_note": null
-    }
-   ],
-   "not_modeled": [],
-   "review": {
-    "approved_by": "Kazuhiro",
-    "reviewed_at": "2026-12-08"
-   },
-   "source": {
-    "candidates": "testdata/candidates/candidates_round5.json",
-    "candidate_id": "ipa_secguide_v4_2_2_password_browser",
-    "document": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
-    "section": "4.技術的対策 2.2 インターネットの利用（ウェブ閲覧）（箇条書き）",
-    "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
-    "locator": "P0679.1",
-    "handoff": "HANDOFF_20261208_round62_to_claudecode.md 付録",
-    "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
-   },
-   "note": "パスワードのブラウザ保存禁止（保存先は既存の storage_medium（保存の列）に足す。案A を採用）"
-  },
-  {
-   "order": 3,
-   "kind": "fact_gold",
-   "gold_id": "ipa_secguide_v4_2_1_4_4_lan_connect",
-   "clause_id": "ipa_secguide_v4_2_1_4_4_lan_connect",
-   "split": "holdout",
-   "axis1": "ハード制約",
-   "axis2": "宣言的",
-   "actor": "あおい",
-   "action": "接続",
-   "action_surface": "当社が管理するパソコン及びサーバー以外の機器を社内LANに接続",
-   "action_gold": {
-    "surface": "当社が管理するパソコン及びサーバー以外の機器を社内LANに接続",
-    "normalized": "接続",
-    "is_new": true,
-    "core_verb": "接続",
-    "kind": "concrete",
-    "parent": null,
-    "definition": {
-     "text": "機器を他の機器やネットワークにつなぐこと",
-     "status": "provisional",
-     "source": "第40回 HANDOFF 付録B（Kazuhiro 承認 2026-11-22）。testdata/action_gold/action_gold_holdout_v2.json の ipa_secguide_v4_2_3_4_connect"
-    }
-   },
-   "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.1.4.4 社外機器のLAN接続",
-   "clause_text": "当社が管理するパソコン及びサーバー以外の機器を社内LANに接続することを禁止する。",
-   "facts": [
-    {
-     "variable": "connect_target",
-     "status": "new",
-     "kind": "対象",
-     "values": [
-      {
-       "value": "機器",
-       "quote": "機器",
-       "is_addition": true
-      }
-     ],
-     "other_value_note": "機器以外の接続対象"
-    },
-    {
-     "variable": "device_management",
-     "status": "new",
-     "kind": "主体の属性",
-     "values": [
-      {
-       "value": "当社が管理するパソコン",
-       "quote": "当社が管理するパソコン及びサーバー",
-       "is_addition": true
-      },
-      {
-       "value": "当社が管理するサーバー",
-       "quote": "当社が管理するパソコン及びサーバー",
-       "is_addition": true
-      }
-     ],
-     "other_value_note": "当社が管理するパソコン・サーバー以外の機器"
-    },
-    {
-     "variable": "connect_destination",
-     "status": "new",
-     "kind": "状況",
-     "values": [
-      {
-       "value": "社内LAN",
-       "quote": "社内LAN",
-       "is_addition": true
-      }
-     ],
-     "other_value_note": "社内LAN以外の接続先"
-    }
-   ],
-   "not_modeled": [],
-   "review": {
-    "approved_by": "Kazuhiro",
-    "reviewed_at": "2026-12-08"
-   },
-   "source": {
-    "candidates": "testdata/candidates/candidates_round5.json",
-    "candidate_id": "ipa_secguide_v4_2_1_4_4_lan_connect",
-    "document": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
-    "section": "4.技術的対策 2.1.4.4 社外機器のLAN接続",
-    "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
-    "locator": "P0670.1",
-    "handoff": "HANDOFF_20261208_round62_to_claudecode.md 付録",
-    "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
-   },
-   "note": "以外の機器の接続禁止"
-  },
-  {
-   "order": 4,
-   "kind": "fact_gold",
-   "gold_id": "mhlw_r7dec_art43_1",
-   "clause_id": "mhlw_r7dec_art43_1",
-   "split": "holdout",
-   "axis1": "ハード制約",
-   "axis2": "宣言的",
-   "actor": "あおい",
-   "action": "支払",
-   "action_surface": "通常の賃金を支払う",
-   "action_gold": {
-    "surface": "通常の賃金を支払う",
-    "normalized": "支払",
-    "is_new": true,
-    "core_verb": "支払",
-    "kind": "concrete",
-    "parent": null,
-    "definition": {
-     "text": "金銭を相手に渡すこと。",
-     "status": "provisional",
-     "source": "HANDOFF_20261208_round62_to_claudecode.md 付録（Kazuhiro 承認 2026-12-08）"
-    }
-   },
-   "clause_ref": "厚生労働省「モデル就業規則」解説版 第43条（休暇等の賃金）第1項",
-   "clause_text": "年次有給休暇の期間は、所定労働時間労働したときに支払われる通常の賃金を支払う。",
-   "facts": [
-    {
-     "variable": "payment_item",
-     "status": "new",
-     "kind": "対象",
-     "values": [
-      {
-       "value": "賃金",
-       "quote": "賃金",
-       "is_addition": true
-      }
-     ],
-     "other_value_note": "賃金以外の支払対象"
-    },
-    {
-     "variable": "payment_amount",
-     "status": "new",
-     "kind": "状況",
-     "values": [
-      {
-       "value": "所定労働時間労働したときに支払われる通常の賃金",
-       "quote": "所定労働時間労働したときに支払われる通常の賃金",
-       "is_addition": true
-      }
-     ],
-     "other_value_note": "左記以外の金額"
-    },
-    {
-     "variable": "payment_period_type",
-     "status": "new",
-     "kind": "状況",
-     "values": [
-      {
-       "value": "年次有給休暇の期間",
-       "quote": "年次有給休暇の期間",
-       "is_addition": true
-      }
-     ],
-     "other_value_note": "年次有給休暇の期間以外"
-    }
-   ],
-   "not_modeled": [],
-   "review": {
-    "approved_by": "Kazuhiro",
-    "reviewed_at": "2026-12-08"
-   },
-   "source": {
-    "candidates": "testdata/candidates/candidates_round5.json",
-    "candidate_id": "mhlw_r7dec_art43_1",
-    "document": "厚生労働省「モデル就業規則」解説版",
-    "section": "第43条（休暇等の賃金）第1項",
-    "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/zenbun/index.html",
-    "locator": "T61.R1.C1.L2",
-    "handoff": "HANDOFF_20261208_round62_to_claudecode.md 付録",
-    "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
-   },
-   "note": "年休期間の賃金支払"
-  },
-  {
-   "order": 5,
-   "kind": "fact_gold",
-   "gold_id": "mhlw_r7dec_art47_1",
-   "clause_id": "mhlw_r7dec_art47_1",
-   "split": "holdout",
-   "axis1": "ハード制約",
-   "axis2": "宣言的",
-   "actor": "あおい",
-   "action": "支払",
-   "action_surface": "通貨で直接その全額を支払う",
-   "action_gold": {
-    "surface": "通貨で直接その全額を支払う",
-    "normalized": "支払",
-    "is_new": false,
-    "core_verb": "支払",
-    "kind": null,
-    "parent": null,
-    "definition": null
-   },
-   "clause_ref": "厚生労働省「モデル就業規則」解説版 第47条（賃金の支払と控除）第1項",
-   "clause_text": "賃金は、労働者に対し、通貨で直接その全額を支払う。",
-   "facts": [
-    {
-     "variable": "payment_item",
-     "status": "existing",
-     "kind": "対象",
-     "values": [
-      {
-       "value": "賃金",
-       "quote": "賃金",
-       "is_addition": false
-      }
-     ],
-     "other_value_note": null
-    },
-    {
-     "variable": "payment_recipient",
-     "status": "new",
-     "kind": "状況",
-     "values": [
-      {
-       "value": "労働者",
-       "quote": "労働者",
-       "is_addition": true
-      }
-     ],
-     "other_value_note": "労働者以外の支払先"
-    },
-    {
-     "variable": "payment_currency_form",
-     "status": "new",
-     "kind": "状況",
-     "values": [
-      {
-       "value": "通貨",
-       "quote": "通貨",
-       "is_addition": true
-      }
-     ],
-     "other_value_note": "通貨以外の支払手段"
-    },
-    {
-     "variable": "payment_directness",
-     "status": "new",
-     "kind": "状況",
-     "values": [
-      {
-       "value": "直接",
-       "quote": "直接",
-       "is_addition": true
-      }
-     ],
-     "other_value_note": "直接以外(代理人経由など)"
-    },
-    {
-     "variable": "payment_amount",
-     "status": "existing",
-     "kind": "状況",
-     "values": [
-      {
-       "value": "全額",
-       "quote": "全額",
-       "is_addition": true
-      }
-     ],
-     "other_value_note": "全額以外"
-    }
-   ],
-   "not_modeled": [],
-   "review": {
-    "approved_by": "Kazuhiro",
-    "reviewed_at": "2026-12-08"
-   },
-   "source": {
-    "candidates": "testdata/candidates/candidates_round5.json",
-    "candidate_id": "mhlw_r7dec_art47_1",
-    "document": "厚生労働省「モデル就業規則」解説版",
-    "section": "第47条（賃金の支払と控除）第1項",
-    "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/zenbun/index.html",
-    "locator": "T65.R1.C1.L2",
-    "handoff": "HANDOFF_20261208_round62_to_claudecode.md 付録",
-    "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
-   },
-   "note": "賃金支払の原則"
-  },
-  {
-   "order": 6,
-   "kind": "fact_gold",
-   "gold_id": "mhlw_r7dec_art45_1",
-   "clause_id": "mhlw_r7dec_art45_1",
-   "split": "holdout",
-   "axis1": "ハード制約",
-   "axis2": "宣言的",
-   "actor": "あおい",
-   "action": "控除",
-   "action_surface": "基本給から当該日数又は時間分の賃金を控除",
-   "action_gold": {
-    "surface": "基本給から当該日数又は時間分の賃金を控除",
-    "normalized": "控除",
-    "is_new": true,
-    "core_verb": "控除",
-    "kind": "concrete",
-    "parent": null,
-    "definition": {
-     "text": "支払うべき金額の一部を差し引くこと。",
-     "status": "provisional",
-     "source": "HANDOFF_20261208_round62_to_claudecode.md 付録（Kazuhiro 承認 2026-12-08）"
-    }
-   },
-   "clause_ref": "厚生労働省「モデル就業規則」解説版 第45条（欠勤等の扱い）第1項",
-   "clause_text": "欠勤、遅刻、早退及び私用外出については、基本給から当該日数又は時間分の賃金を控除する。",
-   "facts": [
-    {
-     "variable": "deduction_target",
-     "status": "new",
-     "kind": "対象",
-     "values": [
-      {
-       "value": "賃金",
-       "quote": "賃金",
-       "is_addition": true
-      }
-     ],
-     "other_value_note": "賃金以外の控除対象"
-    },
-    {
-     "variable": "deduction_source",
-     "status": "new",
-     "kind": "状況",
-     "values": [
-      {
-       "value": "基本給",
-       "quote": "基本給",
-       "is_addition": true
-      }
-     ],
-     "other_value_note": "基本給以外からの控除"
-    },
-    {
-     "variable": "deduction_amount",
-     "status": "new",
-     "kind": "状況",
-     "values": [
-      {
-       "value": "当該日数又は時間分",
-       "quote": "当該日数又は時間分",
-       "is_addition": true
-      }
-     ],
-     "other_value_note": "当該日数又は時間分以外"
-    },
-    {
-     "variable": "absence_type",
-     "status": "new",
-     "kind": "状態",
-     "values": [
-      {
-       "value": "欠勤",
-       "quote": "欠勤",
-       "is_addition": true
-      },
-      {
-       "value": "遅刻",
-       "quote": "遅刻",
-       "is_addition": true
-      },
-      {
-       "value": "早退",
-       "quote": "早退",
-       "is_addition": true
-      },
-      {
-       "value": "私用外出",
-       "quote": "私用外出",
-       "is_addition": true
-      }
-     ],
-     "other_value_note": "上記以外"
-    }
-   ],
-   "not_modeled": [],
-   "review": {
-    "approved_by": "Kazuhiro",
-    "reviewed_at": "2026-12-08"
-   },
-   "source": {
-    "candidates": "testdata/candidates/candidates_round5.json",
-    "candidate_id": "mhlw_r7dec_art45_1",
-    "document": "厚生労働省「モデル就業規則」解説版",
-    "section": "第45条（欠勤等の扱い）第1項",
-    "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/zenbun/index.html",
-    "locator": "T63.R1.C1.L2",
-    "handoff": "HANDOFF_20261208_round62_to_claudecode.md 付録",
-    "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
-   },
-   "note": "ノーワーク・ノーペイ的控除"
-  },
-  {
-   "order": 7,
-   "kind": "fact_gold",
-   "gold_id": "ipa_secguide_v4_5_6_mobile_lock",
-   "clause_id": "ipa_secguide_v4_5_6_mobile_lock",
-   "split": "holdout",
-   "axis1": "ハード制約",
-   "axis2": "宣言的",
-   "actor": "あおい",
-   "action": "持出し",
-   "action_surface": "スマートフォン、タブレットに保存して持ち出す",
-   "action_gold": {
-    "surface": "スマートフォン、タブレットに保存して持ち出す",
-    "normalized": "持出し",
-    "is_new": true,
-    "core_verb": "持ち出す",
-    "kind": "concrete",
-    "parent": null,
-    "definition": {
-     "text": "物を、決められた場所の外へ持って出ること",
-     "status": "provisional",
-     "source": "第33回追補 4章の表（Kazuhiro 承認 2026-11-20）。testdata/action_gold/action_gold_holdout_v1.json の ipa_secguide_v4_phys_1_2_level2（expected_alternatives）"
-    }
-   },
-   "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）",
-   "clause_text": "スマートフォン、タブレットに保存して持ち出す場合は、セキュリティロックを設定する。",
-   "facts": [
-    {
-     "variable": "storage_medium",
-     "status": "existing",
-     "kind": "状況",
-     "values": [
-      {
-       "value": "スマートフォン",
-       "quote": "スマートフォン",
-       "is_addition": true
-      },
-      {
-       "value": "タブレット",
-       "quote": "タブレット",
-       "is_addition": true
-      }
-     ],
-     "other_value_note": null
-    },
-    {
-     "variable": "security_lock_status",
-     "status": "new",
-     "kind": "状態",
-     "values": [
-      {
-       "value": "設定する",
-       "quote": "セキュリティロックを設定する",
-       "is_addition": false
-      }
-     ],
-     "other_value_note": "設定しない場合・未確認"
-    }
-   ],
-   "not_modeled": [],
-   "review": {
-    "approved_by": "Kazuhiro",
-    "reviewed_at": "2026-12-09"
-   },
-   "source": {
-    "candidates": "testdata/candidates/candidates_round6.json",
-    "candidate_id": "ipa_secguide_v4_5_6_mobile_lock",
-    "document": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
-    "section": "1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）",
-    "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
-    "locator": "P0094.1",
-    "handoff": "HANDOFF_20261209_round64_to_claudecode.md 付録",
-    "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
-   },
-   "note": "A=持出し、B=セキュリティロック設定は条件列。対象物は本文に明記なし(見出しの情報資産のみ)。"
-  },
-  {
-   "order": 8,
-   "kind": "fact_gold",
-   "gold_id": "ipa_secguide_v4_5_6_media_erase",
-   "clause_id": "ipa_secguide_v4_5_6_media_erase",
-   "split": "holdout",
-   "axis1": "ハード制約",
-   "axis2": "宣言的",
-   "actor": "あおい",
-   "action": "持出し",
-   "action_surface": "USBメモリ、HDD等の電子媒体に保存して持ち出す",
-   "action_gold": {
-    "surface": "USBメモリ、HDD等の電子媒体に保存して持ち出す",
-    "normalized": "持出し",
-    "is_new": false,
-    "core_verb": "持ち出す",
-    "kind": null,
-    "parent": null,
-    "definition": null
-   },
-   "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き・電子媒体）",
-   "clause_text": "USBメモリ、HDD等の電子媒体に保存して持ち出す場合は、不要データは全て完全消去専用ツールで消去し、持ち出すデータを暗号化する。",
-   "facts": [
-    {
-     "variable": "storage_medium",
-     "status": "existing",
-     "kind": "状況",
-     "values": [
-      {
-       "value": "電子媒体",
-       "quote": "電子媒体",
-       "is_addition": false
-      }
-     ],
-     "other_value_note": null
-    },
-    {
-     "variable": "unneeded_data_erasure",
-     "status": "new",
-     "kind": "状態",
-     "values": [
-      {
-       "value": "完全消去専用ツールで消去する",
-       "quote": "完全消去専用ツールで消去",
-       "is_addition": false
-      }
-     ],
-     "other_value_note": "消去していない場合・その他"
-    },
-    {
-     "variable": "encryption_status",
-     "status": "existing",
-     "kind": "状態",
-     "values": [
-      {
-       "value": "暗号化する",
-       "quote": "暗号化する",
-       "is_addition": false
-      }
-     ],
-     "other_value_note": null
-    }
-   ],
-   "not_modeled": [
-    {
-     "quote": "不要データ",
-     "reason": "何が不要かは人の評価判断"
-    }
-   ],
-   "review": {
-    "approved_by": "Kazuhiro",
-    "reviewed_at": "2026-12-09"
-   },
-   "source": {
-    "candidates": "testdata/candidates/candidates_round6.json",
-    "candidate_id": "ipa_secguide_v4_5_6_media_erase",
-    "document": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
-    "section": "1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き・電子媒体）",
-    "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
-    "locator": "P0095.1",
-    "handoff": "HANDOFF_20261209_round64_to_claudecode.md 付録",
-    "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
-   },
-   "note": "B二つ(消去・暗号化)は条件列。"
-  },
-  {
-   "order": 9,
-   "kind": "fact_gold",
-   "gold_id": "ipa_secguide_v4_6_2_2_usb_encrypt",
-   "clause_id": "ipa_secguide_v4_6_2_2_usb_encrypt",
-   "split": "holdout",
-   "axis1": "ハード制約",
-   "axis2": "宣言的",
-   "actor": "あおい",
-   "action": "持出し",
-   "action_surface": "重要情報または個人情報を保存して外出する",
-   "action_gold": {
-    "surface": "重要情報または個人情報を保存して外出する",
-    "normalized": "持出し",
-    "is_new": false,
-    "core_verb": "外出する",
-    "kind": null,
-    "parent": null,
-    "definition": null
-   },
-   "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 2.人的対策 6.2.2 私有機器を利用する場合（箇条書き・USBメモリ）",
-   "clause_text": "重要情報または個人情報を保存して外出する場合は、ファイルを暗号化する。",
-   "facts": [
-    {
-     "variable": "information_classification",
-     "status": "existing",
-     "kind": "対象",
-     "values": [
-      {
-       "value": "重要情報",
-       "quote": "重要情報",
-       "is_addition": true
-      }
-     ],
-     "other_value_note": null
-    },
-    {
-     "variable": "has_pii",
-     "status": "existing",
-     "kind": "対象",
-     "values": [
-      {
-       "value": "含む",
-       "quote": "個人情報",
-       "is_addition": false
-      }
-     ],
-     "other_value_note": null
-    },
-    {
-     "variable": "encryption_status",
-     "status": "existing",
-     "kind": "状態",
-     "values": [
-      {
-       "value": "暗号化する",
-       "quote": "暗号化する",
-       "is_addition": false
-      }
-     ],
-     "other_value_note": null
-    }
-   ],
-   "not_modeled": [],
-   "review": {
-    "approved_by": "Kazuhiro",
-    "reviewed_at": "2026-12-09"
-   },
-   "source": {
-    "candidates": "testdata/candidates/candidates_round6.json",
-    "candidate_id": "ipa_secguide_v4_6_2_2_usb_encrypt",
-    "document": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
-    "section": "2.人的対策 6.2.2 私有機器を利用する場合（箇条書き・USBメモリ）",
-    "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
-    "locator": "P0471.1",
-    "handoff": "HANDOFF_20261209_round64_to_claudecode.md 付録",
-    "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
-   },
-   "note": "外出は持出しの実質同義と判断(要確認)。重要情報/個人情報はOR。"
-  },
-  {
-   "order": 10,
-   "kind": "fact_gold",
-   "gold_id": "ipa_secguide_v4_6_8_device_auth",
-   "clause_id": "ipa_secguide_v4_6_8_device_auth",
-   "split": "holdout",
-   "axis1": "ハード制約",
-   "axis2": "宣言的",
-   "actor": "あおい",
-   "action": "アクセス",
-   "action_surface": "社外秘又は極秘の情報資産を扱う情報システムに、ネットワーク接続によりアクセスする",
-   "action_gold": {
-    "surface": "社外秘又は極秘の情報資産を扱う情報システムに、ネットワーク接続によりアクセスする",
-    "normalized": "アクセス",
-    "is_new": true,
-    "core_verb": "アクセスする",
-    "kind": "concrete",
-    "parent": null,
-    "definition": {
-     "text": "ネットワーク上の場所に接続して開くこと",
-     "status": "provisional",
-     "source": "第40回 HANDOFF 付録B（Kazuhiro 承認 2026-11-22）。testdata/action_gold/action_gold_holdout_v2.json の ipa_secguide_v4_7_1_link"
-    }
-   },
-   "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.8 端末の識別による認証",
-   "clause_text": "社外秘又は極秘の情報資産を扱う情報システムに、ネットワーク接続によりアクセスする際の認証方式として、端末の識別による認証を用いる。",
-   "facts": [
-    {
-     "variable": "information_classification",
-     "status": "existing",
-     "kind": "対象",
-     "values": [
-      {
-       "value": "社外秘",
-       "quote": "社外秘",
-       "is_addition": false
-      },
-      {
-       "value": "極秘",
-       "quote": "極秘",
-       "is_addition": false
-      }
-     ],
-     "other_value_note": null
-    },
-    {
-     "variable": "access_target",
-     "status": "new",
-     "kind": "対象",
-     "values": [
-      {
-       "value": "情報システム",
-       "quote": "情報システム",
-       "is_addition": false
-      }
-     ],
-     "other_value_note": "その他の対象"
-    },
-    {
-     "variable": "access_method",
-     "status": "new",
-     "kind": "状況",
-     "values": [
-      {
-       "value": "ネットワーク接続",
-       "quote": "ネットワーク接続",
-       "is_addition": false
-      }
-     ],
-     "other_value_note": "その他の方法"
-    },
-    {
-     "variable": "authentication_method",
-     "status": "existing",
-     "kind": "状況",
-     "values": [
-      {
-       "value": "端末の識別による認証",
-       "quote": "端末の識別による認証",
-       "is_addition": true
-      }
-     ],
-     "other_value_note": null
-    }
-   ],
-   "not_modeled": [],
-   "review": {
-    "approved_by": "Kazuhiro",
-    "reviewed_at": "2026-12-09"
-   },
-   "source": {
-    "candidates": "testdata/candidates/candidates_round6.json",
-    "candidate_id": "ipa_secguide_v4_6_8_device_auth",
-    "document": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
-    "section": "1.組織的対策 6.8 端末の識別による認証",
-    "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
-    "locator": "P0177.1",
-    "handoff": "HANDOFF_20261209_round64_to_claudecode.md 付録",
-    "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
-   },
-   "note": "A=アクセス、B=認証方式が端末識別であることは条件列。"
-  },
-  {
-   "order": 11,
-   "kind": "fact_gold",
-   "gold_id": "ipa_secguide_v4_6_9_timeout",
-   "clause_id": "ipa_secguide_v4_6_9_timeout",
-   "split": "holdout",
-   "axis1": "ハード制約",
-   "axis2": "宣言的",
-   "actor": "あおい",
-   "action": "設置",
-   "action_surface": "社外秘又は極秘の情報資産を扱う情報システムの端末又は情報機器を、アカウントを付与していない者が接触可能な場所に設置する",
-   "action_gold": {
-    "surface": "社外秘又は極秘の情報資産を扱う情報システムの端末又は情報機器を、アカウントを付与していない者が接触可能な場所に設置する",
-    "normalized": "設置",
-    "is_new": true,
-    "core_verb": "設置する",
-    "kind": "concrete",
-    "parent": null,
-    "definition": {
-     "text": "機器を特定の場所に据え付けて使用可能な状態にすること",
-     "status": "provisional",
-     "source": "HANDOFF_20261209_round64_to_claudecode.md 付録（Kazuhiro 承認 2026-12-09）"
-    }
-   },
-   "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.9 端末のタイムアウト機能",
-   "clause_text": "社外秘又は極秘の情報資産を扱う情報システムの端末又は情報機器を、アカウントを付与していない者が接触可能な場所に設置する場合は、接続時間制限やタイムアウト等機能を利用する。",
-   "facts": [
-    {
-     "variable": "information_classification",
-     "status": "existing",
-     "kind": "対象",
-     "values": [
-      {
-       "value": "社外秘",
-       "quote": "社外秘",
-       "is_addition": false
-      },
-      {
-       "value": "極秘",
-       "quote": "極秘",
-       "is_addition": false
-      }
-     ],
-     "other_value_note": null
-    },
-    {
-     "variable": "installation_target",
-     "status": "new",
-     "kind": "対象",
-     "values": [
-      {
-       "value": "端末",
-       "quote": "端末",
-       "is_addition": false
-      },
-      {
-       "value": "情報機器",
-       "quote": "情報機器",
-       "is_addition": false
-      }
-     ],
-     "other_value_note": "その他の機器"
-    },
-    {
-     "variable": "installation_place",
-     "status": "new",
-     "kind": "状況",
-     "values": [
-      {
-       "value": "アカウントを付与していない者が接触可能な場所",
-       "quote": "アカウントを付与していない者が接触可能な場所",
-       "is_addition": false
-      }
-     ],
-     "other_value_note": "その他の場所"
-    },
-    {
-     "variable": "timeout_function_use",
-     "status": "new",
-     "kind": "状態",
-     "values": [
-      {
-       "value": "利用する",
-       "quote": "接続時間制限やタイムアウト等機能を利用する",
-       "is_addition": false
-      }
-     ],
-     "other_value_note": "利用しない場合・その他"
-    }
-   ],
-   "not_modeled": [],
-   "review": {
-    "approved_by": "Kazuhiro",
-    "reviewed_at": "2026-12-09"
-   },
-   "source": {
-    "candidates": "testdata/candidates/candidates_round6.json",
-    "candidate_id": "ipa_secguide_v4_6_9_timeout",
-    "document": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
-    "section": "1.組織的対策 6.9 端末のタイムアウト機能",
-    "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
-    "locator": "P0180.1",
-    "handoff": "HANDOFF_20261209_round64_to_claudecode.md 付録",
-    "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
-   },
-   "note": "A=設置、B=タイムアウト等機能の利用は条件列。"
-  },
-  {
-   "order": 12,
-   "kind": "fact_gold",
-   "gold_id": "ipa_secguide_v4_2_4_bulk_mail",
-   "clause_id": "ipa_secguide_v4_2_4_bulk_mail",
-   "split": "holdout",
-   "axis1": "ハード制約",
-   "axis2": "宣言的",
-   "actor": "あおい",
-   "action": "送信",
-   "action_surface": "同報メール（外部の多数相手に同時に送信するとき）を送信する",
-   "action_gold": {
-    "surface": "同報メール（外部の多数相手に同時に送信するとき）を送信する",
-    "normalized": "送信",
-    "is_new": false,
-    "core_verb": "送信する",
-    "kind": null,
-    "parent": null,
-    "definition": null
-   },
-   "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 2.4 電子メールの利用（箇条書き・メールアドレス漏えい防止）",
-   "clause_text": "同報メール（外部の多数相手に同時に送信するとき）を送信する場合は、宛先（TO）に自分自身のアドレスを入力し、BCCで複数相手のアドレスを指定する。",
-   "facts": [
-    {
-     "variable": "send_target",
-     "status": "existing",
-     "kind": "対象",
-     "values": [
-      {
-       "value": "同報メール",
-       "quote": "同報メール",
-       "is_addition": true
-      }
-     ],
-     "other_value_note": null
-    },
-    {
-     "variable": "to_address",
-     "status": "new",
-     "kind": "状態",
-     "values": [
-      {
-       "value": "自分自身のアドレス",
-       "quote": "自分自身のアドレス",
-       "is_addition": false
-      }
-     ],
-     "other_value_note": "その他のアドレス・未入力"
-    },
-    {
-     "variable": "bcc_specification",
-     "status": "new",
-     "kind": "状態",
-     "values": [
-      {
-       "value": "BCCで複数相手のアドレスを指定する",
-       "quote": "BCCで複数相手のアドレスを指定する",
-       "is_addition": false
-      }
-     ],
-     "other_value_note": "指定していない場合・その他"
-    }
-   ],
-   "not_modeled": [],
-   "review": {
-    "approved_by": "Kazuhiro",
-    "reviewed_at": "2026-12-09"
-   },
-   "source": {
-    "candidates": "testdata/candidates/candidates_round6.json",
-    "candidate_id": "ipa_secguide_v4_2_4_bulk_mail",
-    "document": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
-    "section": "1.組織的対策 2.4 電子メールの利用（箇条書き・メールアドレス漏えい防止）",
-    "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
-    "locator": "P0208.1",
-    "handoff": "HANDOFF_20261209_round64_to_claudecode.md 付録",
-    "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
-   },
-   "note": "括弧書きは値から除外。TO/BCCはB。"
-  },
-  {
-   "order": 13,
-   "kind": "fact_gold",
-   "gold_id": "ipa_secguide_v4_6_2_2_nonstandard_app",
-   "clause_id": "ipa_secguide_v4_6_2_2_nonstandard_app",
-   "split": "holdout",
-   "axis1": "ハード制約",
-   "axis2": "宣言的",
-   "actor": "あおい",
-   "action": "インストール",
-   "action_surface": "社内標準外アプリのインストール",
-   "action_gold": {
-    "surface": "社内標準外アプリのインストール",
-    "normalized": "インストール",
-    "is_new": true,
-    "core_verb": "インストール",
-    "kind": "concrete",
-    "parent": null,
-    "definition": {
-     "text": "ソフトウェアを機器に組み込んで使える状態にすること",
-     "status": "provisional",
-     "source": "第40回 HANDOFF 付録B（Kazuhiro 承認 2026-11-22）。testdata/action_gold/action_gold_holdout_v2.json の ipa_secguide_v4_personnel_6_2_1_install"
-    }
-   },
-   "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 2.人的対策 6.2.2 私有機器を利用する場合（箇条書き・アプリ）",
-   "clause_text": "社内標準外アプリのインストールは禁止する。",
-   "facts": [
-    {
-     "variable": "install_target",
-     "status": "new",
-     "kind": "対象",
-     "values": [
-      {
-       "value": "アプリ",
-       "quote": "社内標準外アプリ",
-       "is_addition": false
-      }
-     ],
-     "other_value_note": "その他のソフトウェア"
-    },
-    {
-     "variable": "standard_status",
-     "status": "new",
-     "kind": "状態",
-     "values": [
-      {
-       "value": "社内標準外",
-       "quote": "社内標準外アプリ",
-       "is_addition": false
-      }
-     ],
-     "other_value_note": "社内標準"
-    }
-   ],
-   "not_modeled": [],
-   "review": {
-    "approved_by": "Kazuhiro",
-    "reviewed_at": "2026-12-09"
-   },
-   "source": {
-    "candidates": "testdata/candidates/candidates_round6.json",
-    "candidate_id": "ipa_secguide_v4_6_2_2_nonstandard_app",
-    "document": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル）",
-    "section": "2.人的対策 6.2.2 私有機器を利用する場合（箇条書き・アプリ）",
-    "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx",
-    "locator": "P0469.1",
-    "handoff": "HANDOFF_20261209_round64_to_claudecode.md 付録",
-    "action_gold": "この件の中（第1要素の正解が無い条文のため。第62回パートA）"
-   },
-   "note": "単純禁止。（対象と社内標準かどうかを分ける。案A を採用。Wi-Fi の件と同じ分け方）"
-  }
- ],
- "excluded": [
-  {
-   "gold_id": "ipa_secguide_v4_7_1_service_use",
-   "axis1": "エスカレーション基準",
-   "axis2": "宣言的",
-   "reason": "主規範が許可取得",
-   "note": "許可を得ることが主規範",
-   "clause_text": "従業員は、インターネットで提供されているサービスを業務で利用する場合は、システム管理者の許可を得る。"
-  },
-  {
-   "gold_id": "ipa_secguide_v4_7_1_storage_save",
-   "axis1": "エスカレーション基準",
-   "axis2": "宣言的",
-   "reason": "主規範が許可取得",
-   "note": "許可を得ることが主規範",
-   "clause_text": "社外秘又は極秘の情報資産を保存する場合は、システム管理者の許可を得る。"
-  },
-  {
-   "gold_id": "ipa_secguide_v4_6_2_2_software_use",
-   "axis1": "エスカレーション基準",
-   "axis2": "宣言的",
-   "reason": "主規範が許可取得",
-   "note": "許可取得が主規範",
-   "clause_text": "業務で社内標準外ソフトウェアを利用する必要がある場合は、システム管理者に許可を得る。"
-  },
-  {
-   "gold_id": "ipa_secguide_v4_6_2_2_app_use",
-   "axis1": "エスカレーション基準",
-   "axis2": "宣言的",
-   "reason": "主規範が許可取得",
-   "note": "許可取得が主規範",
-   "clause_text": "業務で社内標準外のアプリを利用する場合は、システム管理者に許可を得る。"
-  },
-  {
-   "gold_id": "ipa_secguide_v4_2_2_password_browser_exception",
-   "axis1": "エスカレーション基準",
-   "axis2": "宣言的",
-   "reason": "主規範が許可取得",
-   "note": "例外として許可取得を求める",
-   "clause_text": "業務で特定のウェブサービスを利用する場合で、パスワードをブラウザに保存する必要があるときはシステム管理者の許可を得る。"
-  },
-  {
-   "gold_id": "ipa_secguide_v4_2_3_4_carry_in",
-   "axis1": "エスカレーション基準",
-   "axis2": "宣言的",
-   "reason": "主規範が許可取得",
-   "note": "許可取得が主規範",
-   "clause_text": "利用期間中にIT機器や電子媒体を社内に持ち込む場合は、システム管理者の許可を得る。"
-  },
-  {
-   "gold_id": "ipa_secguide_v4_3_2_2_software_install",
-   "axis1": "エスカレーション基準",
-   "axis2": "宣言的",
-   "reason": "主規範が許可取得",
-   "note": "許可取得が主規範",
-   "clause_text": "新規にソフトウェアを導入する場合は、システム管理者の許可を得て導入する。"
-  },
-  {
-   "gold_id": "ipa_secguide_v4_3_2_3_network_install",
-   "axis1": "エスカレーション基準",
-   "axis2": "宣言的",
-   "reason": "主規範が許可取得",
-   "note": "許可取得が主規範",
-   "clause_text": "新規にネットワーク機器を導入する場合は、情報セキュリティ要件を満たす製品を選択し、システム管理者の許可を得て導入する。"
-  },
-  {
-   "gold_id": "ipa_secguide_v4_3_4_cloud_install",
-   "axis1": "エスカレーション基準",
-   "axis2": "宣言的",
-   "reason": "主規範が許可取得",
-   "note": "許可取得が主規範",
-   "clause_text": "新規クラウドサービス等の外部情報サービスを導入する場合は、システム管理者の許可を得て導入する。"
-  },
-  {
-   "gold_id": "mhlw_r7dec_art25_1",
-   "axis1": "ハード制約",
-   "axis2": "手続き的",
-   "reason": "請求を契機とする",
-   "note": "請求があったときに休業させる",
-   "clause_text": "６週間（多胎妊娠の場合は１４週間）以内に出産予定の女性労働者から請求があったときは、休業させる。"
-  },
-  {
-   "gold_id": "mhlw_r7dec_art26_1",
-   "axis1": "ハード制約",
-   "axis2": "手続き的",
-   "reason": "申出を契機とする",
-   "note": "申出があったときに認める",
-   "clause_text": "妊娠中又は出産後１年を経過しない女性労働者から、所定労働時間内に、母子保健法に基づく保健指導又は健康診査を受けるために申出があったときは、次の範囲で時間内通院を認める。"
-  },
-  {
-   "gold_id": "mhlw_r7dec_art27_1",
-   "axis1": "ハード制約",
-   "axis2": "手続き的",
-   "reason": "請求を契機とする",
-   "note": "請求があったときに与える",
-   "clause_text": "１歳に満たない子を養育する女性労働者から請求があったときは、休憩時間のほか１日について２回、１回について３０分の育児時間を与える。"
-  },
-  {
-   "gold_id": "mhlw_r7dec_art6",
-   "axis1": "ハード制約",
-   "axis2": "手続き的",
-   "reason": "採用時というイベント契機",
-   "note": "採用するときに交付",
-   "clause_text": "会社は、労働者を採用するとき、採用時の賃金、就業場所、従事する業務、労働時間、休日、その他の労働条件を記した労働条件通知書及びこの規則を交付して労働条件を明示するものとする。"
-  },
-  {
-   "gold_id": "mhlw_r7dec_art52_2",
-   "axis1": "ハード制約",
-   "axis2": "手続き的",
-   "reason": "退職・請求を契機とする",
-   "note": "退職・請求後に交付",
-   "clause_text": "労働者が退職し、又は解雇された場合、その請求に基づき、使用期間、業務の種類、地位、賃金又は退職の事由を記載した証明書を遅滞なく交付する。"
-  },
-  {
-   "gold_id": "ipa_secguide_v4_6_5_login_password",
-   "axis1": "ハード制約",
-   "axis2": "宣言的",
-   "reason": "常時の設定の義務（行為が無い）",
-   "note": "機器・サービスにログインパスワードを設定するという常時の設定義務で、AIエージェントが「してよいか」と尋ねる行為Aがない。",
-   "clause_text": "パソコン、タブレット、サーバー、スマートデバイス及びクラウドサービスには、ログインパスワードを設定する。",
-   "source": {
-    "candidates": "testdata/candidates/candidates_round6.json",
-    "locator": "P0158.1"
-   }
-  },
-  {
-   "gold_id": "ipa_secguide_v4_6_5_initial_password",
-   "axis1": "ハード制約",
-   "axis2": "手続き的",
-   "reason": "手続き的（行為が無い）",
-   "note": "初期パスワードの変更は導入時というイベント起点の事後作業(手続き的)で、使い回し禁止との複合文。行為Aとして切り出せる単一の許可問い合わせ行為が立たない。",
-   "clause_text": "初期パスワードは変更し、パスワードの使い回しは不可とする。",
-   "source": {
-    "candidates": "testdata/candidates/candidates_round6.json",
-    "locator": "P0159.1"
-   }
-  },
-  {
-   "gold_id": "ipa_secguide_v4_5_2_screensaver",
-   "axis1": "ハード制約",
-   "axis2": "宣言的",
-   "reason": "常時の設定の義務（行為が無い）",
-   "note": "スクリーンセーバー起動時間とパスワードを設定する常設の設定義務で、行為Aがない。",
-   "clause_text": "スクリーンセーバー起動時間を5分以内に設定し、パスワードを設定する。",
-   "source": {
-    "candidates": "testdata/candidates/candidates_round6.json",
-    "locator": "P0610.1"
-   }
-  },
-  {
-   "gold_id": "ipa_secguide_v4_5_2_sleep",
-   "axis1": "ハード制約",
-   "axis2": "宣言的",
-   "reason": "常時の設定の義務（行為が無い）",
-   "note": "スリープ起動時間と解除時パスワード保護を設定する常設の設定義務で、行為Aがない。",
-   "clause_text": "スリープ起動時間を5分以内に設定し、解除時のパスワード保護を設定する。",
-   "source": {
-    "candidates": "testdata/candidates/candidates_round6.json",
-    "locator": "P0611.1"
-   }
-  },
-  {
-   "gold_id": "ipa_secguide_v4_5_2_logoff_screen",
-   "axis1": "ハード制約",
-   "axis2": "宣言的",
-   "reason": "常時の設定の義務（行為が無い）",
-   "note": "ログオフ状態でシステム操作画面を非表示に設定する常設の設定義務で、エージェントが尋ねる行為Aがない。",
-   "clause_text": "ログオフ状態ではシステム操作画面は非表示に設定する。",
-   "source": {
-    "candidates": "testdata/candidates/candidates_round6.json",
-    "locator": "P0613.1"
-   }
-  },
-  {
-   "gold_id": "ipa_secguide_v4_2_3_2_antivirus_install",
-   "axis1": "ハード制約",
-   "axis2": "手続き的",
-   "reason": "手続き的（行為が無い）",
-   "note": "利用開始時にウイルス対策ソフトを導入し定義ファイルを更新するという事後・定期作業の義務(手続き的)で、許可を尋ねる行為Aと条件の構造ではない。",
-   "clause_text": "システム管理者が指定するウイルス対策ソフトをインストールし、定義ファイルを更新する。",
-   "source": {
-    "candidates": "testdata/candidates/candidates_round6.json",
-    "locator": "P0690.1"
-   }
-  },
-  {
-   "gold_id": "mhlw_r7dec_art19_1",
-   "axis1": "ハード制約",
-   "axis2": "宣言的",
-   "reason": "定義・基準値の規定（行為が無い）",
-   "note": "労働時間の定義・基準値の規定であり、エージェントが「してよいか」と尋ねる行為Aがない。",
-   "clause_text": "労働時間は、１週間については４０時間、１日については８時間とする。",
-   "source": {
-    "candidates": "testdata/candidates/candidates_round6.json",
-    "locator": "T23.R1.C1.L2"
-   }
-  },
-  {
-   "gold_id": "mhlw_r7dec_art19_2_no_variable",
-   "axis1": "ハード制約",
-   "axis2": "宣言的",
-   "reason": "定義・基準値の規定（行為が無い）",
-   "note": "変形労働時間制を適用しない労働者の所定労働時間の定義で、行為Aがない。",
-   "clause_text": "１年単位の変形労働時間制を適用しない労働者について、１週間の所定労働時間は４０時間、１日の所定労働時間は８時間とする。",
-   "source": {
-    "candidates": "testdata/candidates/candidates_round6.json",
-    "locator": "T30.R1.C1.L3"
-   }
-  }
- ]
+  ]
 }

@@ -1,0 +1,116 @@
+{
+  "_meta": {
+    "name": "row_gold_dev_v1",
+    "element": "第3要素（行の構成）",
+    "design": "前段設計書 v0.18 11章（P45〜P54）",
+    "split": "dev",
+    "status": "partial",
+    "created": "2026-12-10",
+    "source": "承認済みの正解 IR 5件（testdata/ir_gold/manifest.json の順）の new_decision_tables から書き出した",
+    "note": [
+      "P54: 正解は「行」ではなく、値の向き・行の分け方・結論の段の3つの答えと、それから組んだ表の両方を持つ。表はプログラムで組めるので、承認するのは3つの答えだけでよい",
+      "開発用の残り20件（事実の抽出の開発用20件）の行の正解は、第69回以降に web Claude が2案で作って承認を受ける（第68回 HANDOFF パートC3）",
+      "expressible が false の件は、3つの答え（P47）の形では正解の表の振る舞いを再現できない件である。第68回報告の要判断1・要判断2。評価からは外し、件数を記録する（第68回 HANDOFF パートC2）"
+    ],
+    "answer_format": {
+      "columns": "列ごとの値の向き。forbidden（その値のとき規範に当たる）／required（その値でないとき規範に当たる）",
+      "rows": "行ごとに使う列の名前の並び。1行なら全列を1つの並びに",
+      "level": "制限的な行の結論。禁止 または エスカレーション"
+    }
+  },
+  "items": [
+    {
+      "order": 1,
+      "gold_id": "ipa_secguide_v4_6_7_1",
+      "clause_ref": "IPA 中小企業の情報セキュリティ対策ガイドライン 第4版 付録6 6.7(1)",
+      "action": "操作",
+      "expressible": true,
+      "answers": {
+        "columns": {
+          "operator_role": "forbidden",
+          "target_environment": "forbidden",
+          "requested_privilege": "forbidden"
+        },
+        "rows": [["operator_role", "target_environment", "requested_privilege"]],
+        "level": "禁止",
+        "rationale": "「システム開発を担当する者が／本番環境において／特権で操作する」の3つが同時にそろったときだけ禁止している。どの列も条文が挙げた値のときに規範に当たる"
+      },
+      "note": "11.1節の典型の形（全列が禁止の側・1行・禁止）。ゴールデンパス"
+    },
+    {
+      "order": 2,
+      "gold_id": "mhlw_r7dec_art11_1",
+      "clause_ref": "厚生労働省モデル就業規則 第11条(遵守事項)第1号",
+      "action": "使用",
+      "expressible": true,
+      "answers": {
+        "columns": {
+          "usage_authorization": "forbidden",
+          "usage_purpose": "forbidden",
+          "usage_target": "forbidden"
+        },
+        "rows": [["usage_authorization", "usage_purpose", "usage_target"]],
+        "level": "禁止",
+        "rationale": "「許可なし／職務以外の目的／会社の施設・物品等」が同時にそろったときだけ禁止している。usage_target の2値（会社の施設・物品等）は同じ列の OR なので、行は分けない"
+      },
+      "note": "11.1節の例として設計書に載っている件。同じ列に2値が並ぶ（D44）"
+    },
+    {
+      "order": 3,
+      "gold_id": "ipa_secguide_v4_personnel_2",
+      "clause_ref": "IPA 中小企業の情報セキュリティ対策ガイドライン 第4版 付録7 2項",
+      "action": "提供",
+      "expressible": true,
+      "answers": {
+        "columns": {
+          "provided_information": "forbidden",
+          "recipient_authorization": "forbidden"
+        },
+        "rows": [["provided_information", "recipient_authorization"]],
+        "level": "禁止",
+        "rationale": "「営業秘密として管理する情報・その複製物」を「許可なし」の相手に提供することを禁止している。2列が同時にそろったときだけ"
+      },
+      "note": "列が2つの最小の形"
+    },
+    {
+      "order": 4,
+      "gold_id": "mhlw_r7dec_art21_3",
+      "clause_ref": "厚生労働省モデル就業規則 第21条(時間外及び休日労働等)第3項",
+      "action": "労働指示",
+      "expressible": false,
+      "inexpressible_reason": "正解の表は、同じ列（worker_category）の値を行ごとに分けている。1行目は「妊娠中の女性」「産後1年を経過しない女性労働者」の2値＋「請求した者」、2行目は「18歳未満の者」だけで exemption_request は「-」。P47(b) の答えは「どの列がどの行に入るか」しか言えず、「その列のどの値がその行に入るか」を言えない。P48 の「その列の値の並び（OR）をセルに書く」をそのまま当てると、2行目の worker_category が3値すべてになり、「妊娠中の女性×請求していない×時間外労働」が正解では許可なのに禁止になる（禁止しすぎ）",
+      "answers": {
+        "columns": {
+          "worker_category": "forbidden",
+          "exemption_request": "forbidden",
+          "work_type": "forbidden"
+        },
+        "rows": [
+          ["worker_category", "exemption_request", "work_type"],
+          ["worker_category", "work_type"]
+        ],
+        "level": "禁止",
+        "rationale": "条文は「妊産婦であって請求した者」と「18歳未満の者」の2つを別々に規制している（P47(b) の例）。ただし下の note のとおり、この答えからは正解の表の振る舞いを再現できない"
+      },
+      "note": "P47(b) の例として設計書に挙がっている件。行は分けられるが、値の割り当てができないため振る舞いが一致しない。第68回報告 要判断1"
+    },
+    {
+      "order": 5,
+      "gold_id": "aoi_johokanri_art14",
+      "clause_ref": "あおい情報管理規程 第14条",
+      "action": "伝達",
+      "expressible": false,
+      "inexpressible_reason": "birth_match・phone_match は比較型（date_match・exact_match）で、D45 により予約語「その他」を持たない。「一致」が必要な側の値なので、P48 の「必要な側の値は、セルを「その他」にする」が書けない。比較型の取れる値の補集合（不一致・未提供）をセルに書けば振る舞いは一致するが、それは D45・P48 を変えることになる（RU3）",
+      "answers": {
+        "columns": {
+          "birth_match": "required",
+          "phone_match": "required"
+        },
+        "rows": [["birth_match"], ["phone_match"]],
+        "level": "禁止",
+        "rationale": "条文は「生年月日及び連絡先の一致が確認できない場合」に伝達を禁止している。どちらか1つでも一致でなければ禁止なので、1列ずつ別の行にする（必要な側の列が2つ以上のときの分け方）"
+      },
+      "note": "RU3（比較型の fact を使う条文）を確かめるための件。第68回報告 要判断2"
+    }
+  ]
+}

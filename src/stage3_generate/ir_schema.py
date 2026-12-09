@@ -203,6 +203,10 @@ SUSPICION_GATES: tuple[str, ...] = (
     "fact_value_unverified",
     "fact_possible_duplicate",
     "comparison_fact_proposed",
+    # 第3要素「行の構成」の疑い(P53。v1.15)
+    "row_fact_unused",
+    "row_direction_mixed",
+    "row_exception_detected",
 )
 DESIGN_CHECK_GATES: tuple[str, ...] = (
     "new_action_unapproved",
@@ -211,6 +215,9 @@ DESIGN_CHECK_GATES: tuple[str, ...] = (
     # 第2要素「事実の抽出」の設計上の確認(P41。v1.14)
     "new_fact_unapproved",
     "fact_reuse_suggested",
+    # 第3要素「行の構成」の設計上の確認(P53。v1.15)
+    "row_multi_norm",
+    "row_escalation",
 )
 
 # 廃止したゲート(P30・P7)。立つことはないが、過去の評価の記録(第32回・第37回の
@@ -905,6 +912,20 @@ class ReviewGates:
     # 手順3b が「既存の〇〇と同じ列かもしれない」と提案した(P37)。寄せてはいない
     # ので出力の誤りではない。人が受け入れれば値を value_additions として足す。
     fact_reuse_suggested: bool = False
+    # ここから下の5つは前段の第3要素「行の構成」が立てる(前段設計書11.2節 P53)。
+    # facts の列のどれかが、制限的な行(禁止・エスカレーション)のどれにも使われて
+    # いない(P53)。穴の多くは「列を使い忘れる」で生じる見込みなので直接見る。
+    row_fact_unused: bool = False
+    # 1つの列の中で、禁止の側と必要な側の答えが混ざった(P53)。向きが読めない答えも
+    # ここに入れる(第68回 K1)。
+    row_direction_mixed: bool = False
+    # 条文に例外の語(除き・ただし・この限りでない)がある(P50・P53)。例外で許可の行を
+    # 制限的な行より上に置く条文は、この要素では作らないので人に回す。
+    row_exception_detected: bool = False
+    # 行の分け方(P47(b))で複数の行に分けた(P53。設計上の確認)。
+    row_multi_norm: bool = False
+    # 結論の段(P47(c))でエスカレーションを選んだ(P53。設計上の確認)。
+    row_escalation: bool = False
 
     @property
     def should_review(self) -> bool:
@@ -930,6 +951,11 @@ class ReviewGates:
             "fact_possible_duplicate",
             "comparison_fact_proposed",
             "fact_reuse_suggested",
+            "row_fact_unused",
+            "row_direction_mixed",
+            "row_exception_detected",
+            "row_multi_norm",
+            "row_escalation",
         ]
         return [n for n in names if getattr(self, n)]
 
@@ -978,6 +1004,16 @@ class ReviewGates:
             out.append(
                 "既存の fact と同じ列かもしれないという提案がある(寄せてはいない)"
             )
+        if self.row_fact_unused:
+            out.append("facts の列が、制限的な行のどれにも使われていない")
+        if self.row_direction_mixed:
+            out.append("1つの列の中で値の向き(禁止の側／必要な側)が混ざった")
+        if self.row_exception_detected:
+            out.append("条文に例外の語(除き・ただし・この限りでない)がある")
+        if self.row_multi_norm:
+            out.append("別々の条件の組み合わせを規制していると判定し、行を分けた")
+        if self.row_escalation:
+            out.append("結論の段をエスカレーションにした(禁止ではない)")
         return out
 
 
