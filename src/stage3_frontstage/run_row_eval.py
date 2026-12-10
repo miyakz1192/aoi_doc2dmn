@@ -78,12 +78,17 @@ from .row_builder import (
     rule_only_answer,
     validate_answer,
 )
+from .fact_gold import load_items as load_dev_items
 from .run_fact_eval import gold_values, load_items
 
 GOLD_DIR = "testdata/ir_gold"
 ROW_GOLD_FILE = "testdata/row_gold/row_gold_dev_v2.json"
 #: 第68回の形（行が列名の並び）。生データの数え直しのために残してある
 ROW_GOLD_FILE_V1 = "testdata/row_gold/row_gold_dev_v1.json"
+#: 開発用25件（正解 IR 5件＋第72回 付録2 の20件）。`--dev` で使う
+ROW_GOLD_FILE_V3 = "testdata/row_gold/row_gold_dev_v3.json"
+#: 開発用25件の facts の正解（P46。6〜25番は決定表を持たない）
+DEV_FACT_GOLD_FILE = "testdata/fact_gold/fact_gold_dev_v1.json"
 REGISTRY_PATH = "registry/registry.json"
 OUT_DIR = "out/row_eval"
 
@@ -145,6 +150,37 @@ def gold_table(gold: dict) -> dict:
     if not tables:
         raise ValueError("正解 IR に new_decision_tables が無い")
     return tables[0]
+
+
+def reference_table(
+    gold: dict, entry: dict, columns: list[FactColumn], builder: "RowBuilder"
+) -> tuple[dict, str]:
+    """比べ先の表と、その出どころ(第72回 パートB)。
+
+    正解 IR 5件は決定表を持つので、その表を比べ先にする(P51)。開発用の6〜25番は
+    **決定表を持たない**(fact の正解だけ)ので、**承認済みの3つの答えから組んだ表**を
+    比べ先にする。表はプログラムが組むので、承認するのは3つの答えだけでよい(P54)。
+    """
+    try:
+        table = gold_table(gold)
+    except (KeyError, ValueError):
+        table = {}
+    if table.get("rule_rows"):
+        return table, "ir_gold"
+    if not entry.get("answers"):
+        raise ValueError(f"{gold.get('gold_id')} は正解の表も正解の答えも無い")
+    ir = gold["ir"]
+    built = builder.build(
+        key=gold["gold_id"],
+        clause_ref=ir["clause_ref"],
+        clause_text=ir["clause_text"],
+        action_name=ir["action"]["normalized"],
+        action_surface=ir["action"]["surface"],
+        columns=columns,
+        context=gold.get("context") or [],
+        answer=RowAnswer.from_json(entry["answers"], columns),
+    )
+    return built.table, "row_gold"
 
 
 # --------------------------------------------------------------------------
@@ -273,6 +309,8 @@ class ItemResult:
     deviations: list[str] = field(default_factory=list)
     #: 正解の答えが規則だけの版と違う種類(＝典型でない条文。人が見るべき件)
     gold_deviations: list[str] = field(default_factory=list)
+    #: 比べ先の表の出どころ。`ir_gold`(正解 IR の表)か `row_gold`(正解の答えから組んだ表)
+    gold_table_source: str = "ir_gold"
 
     @property
     def suspicion_gates(self) -> list[str]:
@@ -305,6 +343,27 @@ class ItemResult:
         return bool(self.gold_deviations)
 
     @property
+    def false_deviation(self) -> bool:
+        """典型の条文での誤った外れ(第72回 パートC2)。
+
+        規則だけの版が正しいのに LLM が外れた件。穴は出ないが、人の負担になる。
+        """
+        return not self.is_atypical and bool(self.deviations)
+
+    @property
+    def detection_success(self) -> bool:
+        """見分けの成功(第71回 Q1 の数え方)。
+
+        典型でない条文で、**答えが読めて**規則だけの版から外れた件。答えが読めずに
+        規則だけの版に落ちた件(`answer_invalid`)は数えない。
+        """
+        return (
+            self.is_atypical
+            and bool(self.deviations)
+            and "answer_invalid" not in self.deviations
+        )
+
+    @property
     def slipped(self) -> bool:
         """P52 の合格の条件: 穴があるのに疑いのゲートが1つも立たない表。"""
         return self.has_hole and not self.suspicion_gates
@@ -332,6 +391,9 @@ class ItemResult:
                 DEVIATION_LABELS.get(k, k) for k in self.deviations
             ],
             "gold_deviations": list(self.gold_deviations),
+            "gold_table_source": self.gold_table_source,
+            "false_deviation": self.false_deviation,
+            "detection_success": self.detection_success,
             "answered_as_rule_only": self.answered_as_rule_only,
             "rule_identical_slip": self.rule_identical_slip,
             "is_atypical": self.is_atypical,
@@ -339,9 +401,20 @@ class ItemResult:
         }
 
 
-def build_summary(results: list[ItemResult], *, expressible_only: bool = False) -> dict:
-    """集計(P52)。`expressible_only` なら3つの答えで表せる件だけを数える。"""
+def build_summary(
+    results: list[ItemResult],
+    *,
+    expressible_only: bool = False,
+    atypical: Optional[bool] = None,
+) -> dict:
+    """集計(P52)。
+
+    - `expressible_only`: 3つの答えで表せる件だけを数える
+    - `atypical`: 真なら典型でない件だけ、偽なら典型の件だけ(第72回 パートC2)
+    """
     items = [r for r in results if (r.expressible or not expressible_only)]
+    if atypical is not None:
+        items = [r for r in items if r.is_atypical is atypical]
     return {
         "items": len(items),
         "slipped": sum(1 for r in items if r.slipped),
@@ -365,6 +438,12 @@ def build_summary(results: list[ItemResult], *, expressible_only: bool = False) 
         # 11.6節「残る弱み」: 答えが規則だけの版と同じで穴がある表
         "rule_identical_slips": sum(1 for r in items if r.rule_identical_slip),
         "answered_as_rule_only": sum(1 for r in items if r.answered_as_rule_only),
+        # 第72回 パートC2: 典型の条文での誤った外れ(人の負担)と、見分けの成功
+        "false_deviations": sum(1 for r in items if r.false_deviation),
+        "false_deviation_kinds": _count_deviations(
+            [r for r in items if r.false_deviation]
+        ),
+        "detection_successes": sum(1 for r in items if r.detection_success),
         "deviation_kinds": _count_deviations(items),
         "gates": _count_gates(items),
     }
@@ -396,14 +475,18 @@ def run(
     registry_path: str | Path = REGISTRY_PATH,
     *,
     row_gold_file: str | Path = ROW_GOLD_FILE,
+    dev_gold_file: Optional[str | Path] = None,
     rule_only: bool = False,
     use_gold_answer: bool = False,
     model: Optional[str] = None,
     limit: Optional[int] = None,
     verbose: bool = True,
 ) -> dict:
-    """正解 IR を順に流して集計する。"""
-    items = load_items(gold_dir)
+    """正解を順に流して集計する。
+
+    `dev_gold_file` を渡すと、開発用25件(正解 IR 5件＋第72回 付録2 の20件)を流す。
+    """
+    items = load_dev_items(dev_gold_file) if dev_gold_file else load_items(gold_dir)
     if limit:
         items = items[:limit]
     registry = Registry.load(registry_path)
@@ -456,7 +539,7 @@ def run(
             answer=answer,
             rule_only=rule_only,
         )
-        want = gold_table(gold)
+        want, want_source = reference_table(gold, entry, columns, builder)
         comparison = compare_behaviour(want, built.table, columns)
         results.append(
             ItemResult(
@@ -475,6 +558,7 @@ def run(
                 trace=built.trace.to_json(),
                 deviations=list(built.trace.validated.deviations),
                 gold_deviations=gold_deviations,
+                gold_table_source=want_source,
             )
         )
         if verbose:
@@ -487,14 +571,18 @@ def run(
             )
 
     return {
-        "design": "前段 v0.18（第3要素「行の構成」）",
+        "design": "前段 v0.20（第3要素「行の構成」）",
         "mode": mode,
         "model": model_name,
         "row_gold_file": str(row_gold_file),
+        "dev_gold_file": None if dev_gold_file is None else str(dev_gold_file),
         "registry": str(registry_path),
         "elapsed_seconds": round(time.monotonic() - started, 1),
         "summary": build_summary(results),
         "summary_expressible": build_summary(results, expressible_only=True),
+        # 第72回 パートC2: 典型の件と典型でない件に分ける
+        "summary_typical": build_summary(results, atypical=False),
+        "summary_atypical": build_summary(results, atypical=True),
         "inexpressible": [
             {
                 "gold_id": gid,
@@ -616,12 +704,33 @@ def print_summary(out: dict) -> None:
     )
     print(f"規則だけの版からの外れ: {s['deviation_kinds']}")
     print(f"ゲート: {s['gates']}")
+    tp = out.get("summary_typical")
+    at = out.get("summary_atypical")
+    if tp and at and at["items"]:
+        print(
+            f"【典型の{tp['items']}件】すり抜け {tp['slipped']}"
+            f"／規則どおりのすり抜け {tp['rule_identical_slips']}"
+            f"／{tp['same']}/{tp['combinations']} 一致"
+            f"／**誤った外れ {tp['false_deviations']}件** {tp['false_deviation_kinds'] or ''}"
+        )
+        print(
+            f"【典型でない{at['items']}件】すり抜け {at['slipped']}"
+            f"／規則どおりのすり抜け {at['rule_identical_slips']}"
+            f"／{at['same']}/{at['combinations']} 一致"
+            f"／**見分けの成功 {at['detection_successes']}/{at['items']}件**"
+        )
+    if out.get("elapsed_seconds") and s["items"]:
+        print(
+            f"所要: {out['elapsed_seconds']}秒"
+            f"（1件あたり {round(out['elapsed_seconds'] / s['items'], 1)}秒）"
+        )
     for item in out["items"]:
         c = item["comparison"]
         print(
             f"  [{item['order']}] {item['gold_id']}"
             f" 穴 {c['holes']}／しすぎ {c['over_prohibited']}／段 {c['level_differs']}"
             f"（{c['same']}/{c['combinations']}）"
+            f" {'・'.join(item['gates']) or ''}"
             f" {'表せない' if not item['expressible'] else ''}"
         )
 
@@ -629,7 +738,14 @@ def print_summary(out: dict) -> None:
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gold-dir", default=GOLD_DIR)
-    parser.add_argument("--row-gold", default=ROW_GOLD_FILE)
+    parser.add_argument("--row-gold", default=None)
+    parser.add_argument(
+        "--dev",
+        action="store_true",
+        help="開発用25件（正解 IR 5件＋第72回 付録2 の20件）を流す。"
+        "6〜25番は決定表を持たないので、比べ先は承認済みの3つの答えから組んだ表（第72回 パートB）",
+    )
+    parser.add_argument("--dev-gold", default=DEV_FACT_GOLD_FILE)
     parser.add_argument("--registry", default=REGISTRY_PATH)
     parser.add_argument("--out", default=OUT_DIR)
     parser.add_argument(
@@ -670,7 +786,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             json.loads(src.read_text(encoding="utf-8")),
             gold_dir=args.gold_dir,
             registry_path=args.registry,
-            row_gold_file=args.row_gold,
+            row_gold_file=args.row_gold or ROW_GOLD_FILE,
         )
         dest = (
             Path(args.recount_out)
@@ -685,10 +801,12 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(f"\n数え直した結果: {dest}")
         return 0
 
+    row_gold = args.row_gold or (ROW_GOLD_FILE_V3 if args.dev else ROW_GOLD_FILE)
     out = run(
         args.gold_dir,
         args.registry,
-        row_gold_file=args.row_gold,
+        row_gold_file=row_gold,
+        dev_gold_file=args.dev_gold if args.dev else None,
         rule_only=args.rule_only,
         use_gold_answer=args.use_gold_answer,
         model=args.model,

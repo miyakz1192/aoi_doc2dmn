@@ -1,4 +1,4 @@
-"""第3要素「行の構成」のテスト(前段設計書 v0.19 11章・第68回 パートA〜C／第70回 パートA〜C)。
+"""第3要素「行の構成」のテスト(前段設計書 v0.20 11章・第68回／第70回／第72回)。
 
 手順ごとに1つずつ確かめる。HANDOFF が名指しした点を押さえる。
 
@@ -14,6 +14,9 @@
 - パートA（第70回）：正解の3つの答え(v2)から組んだ表が、**5件すべてで67/67 通り**一致
 - パートB（第70回）：規則だけの版では `row_rule_deviation` が0件、正解の答えの版では
   典型でない2件だけで立つ
+- 第72回：比較型でない列も必要な側が**補集合**になること（P48 再改訂【v0.20】。開発用6番）／
+  絞って落とした値が Trace に並ぶこと（第71回 Q2）／正解の答え(v3)で**開発用25件すべてが
+  自分自身と完全一致**し、`possible_values` に無い値が0件であること（パートB の完了の条件）
 """
 from __future__ import annotations
 
@@ -58,8 +61,10 @@ from src.stage3_frontstage.row_builder import (  # noqa: E402
     validate_answer,
 )
 from src.stage3_frontstage.run_row_eval import (  # noqa: E402
+    DEV_FACT_GOLD_FILE,
     ROW_GOLD_FILE,
     ROW_GOLD_FILE_V1,
+    ROW_GOLD_FILE_V3,
     columns_from_gold,
     combinations,
     compare_behaviour,
@@ -300,11 +305,58 @@ def test_the_values_of_one_column_can_be_split_across_rows():
 
 
 def test_a_required_side_column_becomes_the_reserved_other_cell():
-    """P48: 比較型でない列が必要な側のときは、従来どおり「その他」。"""
+    """P48 再改訂【v0.20】: 列の値が必要な値だけなら、残りは「その他」だけになる。"""
     built = build(answer(columns={"role": "forbidden", "place": "required"}))
     conditions = built.table["rule_rows"][0]["conditions"]
     assert conditions["place"] == OTHER_VALUE
     assert conditions["role"] == "経理担当"
+
+
+def test_a_required_passthrough_column_keeps_the_other_values_of_the_column():
+    """P48 再改訂【v0.20】: 比較型でない列も必要な側は補集合(開発用6番の型)。
+
+    「社有機器…からのみ実施し、私有機器を使用しない」で社有機器を必要な側と読むと、
+    v0.19 ではセルが「その他」だけになり、条文が名指しで禁じた**私有機器が穴**だった。
+    """
+    columns = [
+        FactColumn(variable="requested_privilege", values=["特権"], kind="操作の属性"),
+        FactColumn(
+            variable="device_ownership", values=["社有機器", "私有機器"], kind="機器の属性"
+        ),
+    ]
+    built = build(
+        {
+            "columns": {"requested_privilege": "forbidden", "device_ownership": "required"},
+            "rows": [{"requested_privilege": ["特権"], "device_ownership": ["社有機器"]}],
+            "level": "禁止",
+        },
+        columns=columns,
+        clause_text="特権操作は社有機器から実施し、私有機器を使用しないこと。",
+    )
+    conditions = built.table["rule_rows"][0]["conditions"]
+    assert parse_cell(conditions["device_ownership"]) == ["私有機器", OTHER_VALUE]
+    assert built.trace.build_notes["complement_cells"] == [
+        {
+            "variable": "device_ownership",
+            "required": ["社有機器"],
+            "cell": ["私有機器", OTHER_VALUE],
+        }
+    ]
+    # 私有機器 × 特権 は禁止になる(v0.19 では許可に落ちていた)
+    hit = evaluate_first(
+        built.table, {"requested_privilege": "特権", "device_ownership": "私有機器"}
+    )
+    assert hit["decision"] == DECISION_FORBIDDEN
+
+
+def test_the_values_dropped_by_a_subset_answer_are_listed_in_the_trace():
+    """第71回 Q2: `value_subset` にゲートは足さず、落とした値をレビューで見せる。"""
+    built = build(answer(rows=[{"role": ["経理担当"], "place": ["社外"]}]))
+    assert built.trace.build_notes["dropped_values"] == [
+        {"row": 1, "variable": "place", "written": ["社外"], "dropped": ["出張先"]}
+    ]
+    assert "value_subset" in built.trace.validated.deviations
+    assert built.gates.row_rule_deviation is True
 
 
 def test_a_required_comparison_column_becomes_the_complement():
@@ -593,6 +645,55 @@ def test_the_answers_reproduce_every_gold_table():
         assert by_id[gold_id]["gates"] == [], gold_id
     assert s["atypical_items"] == 2
     assert s["rule_identical_slips"] == 0
+
+
+def test_the_dev25_answers_reproduce_their_own_tables():
+    """パートB の完了の条件(第72回): 開発用25件が自分自身と完全一致し、違反0件。
+
+    6〜25番は正解 IR（決定表）を持たないので、比べ先は承認済みの3つの答えから
+    組んだ表である(K125)。典型でない件は 4・5・6・10・25番の5件になる(K126)。
+    """
+    out = run(
+        ROOT / "testdata" / "ir_gold",
+        ROOT / "registry" / "registry.json",
+        row_gold_file=ROOT / ROW_GOLD_FILE_V3,
+        dev_gold_file=ROOT / DEV_FACT_GOLD_FILE,
+        use_gold_answer=True,
+        verbose=False,
+    )
+    s = out["summary"]
+    assert s["items"] == 25
+    assert s["behaviour_matches"] == 25
+    assert (s["holes"], s["over_prohibited"], s["level_differs"]) == (0, 0, 0)
+    assert s["same"] == s["combinations"] == 240
+    assert s["slipped"] == 0
+    # C5: セルの値が possible_values(「その他」を含む)にある
+    assert sum(len(i["trace"]["cell_violations"]) for i in out["items"]) == 0
+    # 比べ先の出どころ: 1〜5番は正解 IR の表、6〜25番は正解の答えから組んだ表
+    sources = {i["order"]: i["gold_table_source"] for i in out["items"]}
+    assert [o for o, v in sources.items() if v == "ir_gold"] == [1, 2, 3, 4, 5]
+    assert len([o for o, v in sources.items() if v == "row_gold"]) == 20
+    # K126: 典型でない件は 4・5・6・10・25番
+    assert [i["order"] for i in out["items"] if i["is_atypical"]] == [4, 5, 6, 10, 25]
+    assert out["summary_typical"]["items"] == 20
+    assert out["summary_atypical"]["detection_successes"] == 5
+    assert out["summary_typical"]["false_deviations"] == 0
+
+
+def test_the_rule_only_version_on_dev25_only_misses_the_atypical_items():
+    """規則だけの版の下限(11.4節): 典型の20件は当て、典型でない5件は全部すり抜ける。"""
+    out = run(
+        ROOT / "testdata" / "ir_gold",
+        ROOT / "registry" / "registry.json",
+        row_gold_file=ROOT / ROW_GOLD_FILE_V3,
+        dev_gold_file=ROOT / DEV_FACT_GOLD_FILE,
+        rule_only=True,
+        verbose=False,
+    )
+    assert out["summary_typical"]["behaviour_matches"] == 20
+    assert out["summary_typical"]["holes"] == 0
+    assert out["summary_atypical"]["slipped"] == 5
+    assert out["summary"]["rule_identical_slips"] == 5
 
 
 def test_the_rule_only_version_raises_no_rule_deviation_gate():

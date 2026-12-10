@@ -23,6 +23,10 @@ LLM の呼び出しは1件あたり1回(11.3節)。
 - **P48 改訂**: 比較型の fact(D45 で「その他」を持たない)が必要な側のときは、
   `possible_values` から必要な値を除いた残り(**補集合**)をセルに書く。比較型でない
   列が必要な側のときは、従来どおり「その他」
+- **P48 再改訂【v0.20】(第72回・Kazuhiro さんの判断)**: 比較型でない列も、必要な側の
+  セルは、その列の値(条文が挙げた値と「その他」)から必要な値を除いた残り(補集合)に
+  する。列の値が必要な値だけなら、これまでどおり「その他」になる。きっかけは開発用
+  6番(社有機器を必要な側と読むと、v0.19 では私有機器が穴になった。11.7節)
 - **P53 改訂**: **規則だけの版を既定**にする(11.4節)。LLM の答えが規則だけの版と
   違えば `row_rule_deviation`(疑い)を立てて人に回す。`row_direction_mixed` は廃止。
   典型の条文では規則だけの版のほうが正しかった(第68回)ので、LLM の答えは
@@ -497,11 +501,12 @@ class BuiltRow:
 def build_rows(
     validated: ValidatedAnswer, columns: list[FactColumn]
 ) -> tuple[list[BuiltRow], dict]:
-    """手順4: 答えから行を組む(P48 改訂【v0.19】)。順序は P49。既定の行は最後(D47)。
+    """手順4: 答えから行を組む(P48 再改訂【v0.20】)。順序は P49。既定の行は最後(D47)。
 
     - 禁止の側の列: その行に書かれた値の並び(OR)をセルに書く
-    - 必要な側の列(比較型でない): セルを「その他」にする(D45)
-    - 必要な側の列(比較型): `possible_values` から必要な値を除いた残り(補集合)
+    - 必要な側の列: **その列の値(`domain()`。passthrough は条文の値＋「その他」、
+      比較型は取れる値すべて)から、行に書かれた必要な値を除いた残り(補集合)**。
+      列の値が必要な値だけなら、残りは「その他」になる(v0.19 までの D45 と同じ)
     - その行に無い列: 「-」
 
     返り値の2つ目は Trace 用の記録。
@@ -510,10 +515,11 @@ def build_rows(
     by_name = {c.variable: c for c in columns}
     notes: dict = {
         "complement_cells": [],
+        "dropped_values": [],
         "all_wildcard_rows_dropped": 0,
     }
     built: list[BuiltRow] = []
-    for spec in validated.rows:
+    for index_row, spec in enumerate(validated.rows, start=1):
         conditions: dict[str, str] = {}
         used: list[str] = []
         for name in names:
@@ -526,16 +532,24 @@ def build_rows(
             if not values:
                 conditions[name] = WILDCARD
                 continue
+            # 第71回 Q2: 絞って落とした値をレビューで見せる
+            dropped = [v for v in column.values if v not in values]
+            if dropped:
+                notes["dropped_values"].append(
+                    {
+                        "row": index_row,
+                        "variable": name,
+                        "written": list(values),
+                        "dropped": dropped,
+                    }
+                )
             if direction == DIRECTION_FORBIDDEN:
                 conditions[name] = format_cell(values)
                 used.append(name)
-            elif column.has_other:
-                # P48: 必要な側の値は、セルを「その他」にする(D45)
-                conditions[name] = OTHER_VALUE
-                used.append(name)
             else:
-                # P48 改訂【v0.19】: 比較型は取れる値から必要な値を除いた残り
-                complement = [v for v in column.all_values if v not in values]
+                # P48 再改訂【v0.20】: 必要な側は、どの列でも
+                # その列の値から必要な値を除いた残り(補集合)
+                complement = [v for v in column.domain() if v not in values]
                 if not complement:
                     conditions[name] = WILDCARD
                     continue
