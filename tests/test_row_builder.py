@@ -1,4 +1,4 @@
-"""第3要素「行の構成」のテスト(前段設計書 v0.20 11章・第68回／第70回／第72回)。
+"""第3要素「行の構成」のテスト(前段設計書 v0.21 11章・第68回〜第74回)。
 
 手順ごとに1つずつ確かめる。HANDOFF が名指しした点を押さえる。
 
@@ -17,6 +17,10 @@
 - 第72回：比較型でない列も必要な側が**補集合**になること（P48 再改訂【v0.20】。開発用6番）／
   絞って落とした値が Trace に並ぶこと（第71回 Q2）／正解の答え(v3)で**開発用25件すべてが
   自分自身と完全一致**し、`possible_values` に無い値が0件であること（パートB の完了の条件）
+- 第74回：禁止の側の**値の落とし**が読めない答えになること（P47 再改訂【v0.21】）／行ごとに
+  値を分けて和集合で全値を覆う答えは通ること／必要な側は対象外／承認済みの正解25件が
+  この確かめに**1件も当たらない**こと（パートA の完了の条件。S1 の歯止め）／語の手がかりの
+  見分け（11.8節。語ごとに1件）／保留用の候補13件の列と値が事実の抽出の正解と一致すること
 """
 from __future__ import annotations
 
@@ -38,6 +42,7 @@ from src.stage3_generate.ir_schema import (  # noqa: E402
 )
 from src.stage3_generate.registry import Registry  # noqa: E402
 from src.stage3_frontstage.row_builder import (  # noqa: E402
+    CUE_WORDS,
     DECISION_ALLOW,
     DECISION_ESCALATE,
     DECISION_FORBIDDEN,
@@ -59,6 +64,7 @@ from src.stage3_frontstage.row_builder import (  # noqa: E402
     rule_only_answer,
     table_identity,
     validate_answer,
+    word_cue_atypical,
 )
 from src.stage3_frontstage.run_row_eval import (  # noqa: E402
     DEV_FACT_GOLD_FILE,
@@ -227,7 +233,17 @@ def test_the_rule_only_answer_raises_no_gate():
     [
         ("required_column", answer(columns={"role": "forbidden", "place": "required"})),
         ("multi_row", answer(rows=[{"role": ["経理担当"]}, {"place": ["社外", "出張先"]}])),
-        ("value_subset", answer(rows=[{"role": ["経理担当"], "place": ["社外"]}])),
+        # v0.21: 禁止の側で値を落とすと読めない答えになるので、行ごとに分けて
+        # 和集合で全値を覆う形(第21条第3項の形)にする
+        (
+            "value_subset",
+            answer(
+                rows=[
+                    {"role": ["経理担当"], "place": ["社外"]},
+                    {"role": ["経理担当"], "place": ["出張先"]},
+                ]
+            ),
+        ),
         ("column_dropped", answer(rows=[{"role": ["経理担当"]}])),
         ("escalation", answer(level="エスカレーション")),
         ("answer_invalid", answer(rows=[{"role": ["営業担当"], "place": ["社外", "出張先"]}])),
@@ -351,12 +367,123 @@ def test_a_required_passthrough_column_keeps_the_other_values_of_the_column():
 
 def test_the_values_dropped_by_a_subset_answer_are_listed_in_the_trace():
     """第71回 Q2: `value_subset` にゲートは足さず、落とした値をレビューで見せる。"""
-    built = build(answer(rows=[{"role": ["経理担当"], "place": ["社外"]}]))
+    built = build(
+        answer(
+            rows=[
+                {"role": ["経理担当"], "place": ["社外"]},
+                {"role": ["経理担当"], "place": ["出張先"]},
+            ]
+        )
+    )
     assert built.trace.build_notes["dropped_values"] == [
-        {"row": 1, "variable": "place", "written": ["社外"], "dropped": ["出張先"]}
+        {"row": 1, "variable": "place", "written": ["社外"], "dropped": ["出張先"]},
+        {"row": 2, "variable": "place", "written": ["出張先"], "dropped": ["社外"]},
     ]
     assert "value_subset" in built.trace.validated.deviations
     assert built.gates.row_rule_deviation is True
+
+
+# --------------------------------------------------------------------------
+# P47 再改訂【v0.21】: 禁止の側の値の落とし(第74回 パートA)
+# --------------------------------------------------------------------------
+
+
+def test_a_dropped_value_on_the_forbidden_side_makes_the_answer_unreadable():
+    """パートA: 条文が挙げた値を落とした答えは `answer_invalid` にする。"""
+    built = build(answer(rows=[{"role": ["経理担当"], "place": ["社外"]}]))
+    validated = built.trace.validated
+    assert validated.deviations == ["answer_invalid"]
+    assert validated.fell_back_to_rule_only is True
+    # K128 の延長: 落ちた値の診断は、答えを捨てても残す
+    assert validated.value_drops == [
+        {"variable": "place", "written": ["社外"], "dropped": ["出張先"]}
+    ]
+    assert any("値の落とし" in r for r in validated.invalid_reasons)
+    assert built.gates.row_rule_deviation is True
+    # 出力は規則だけの版の表(全値が1行)になる
+    conditions = built.table["rule_rows"][0]["conditions"]
+    assert parse_cell(conditions["place"]) == ["社外", "出張先"]
+
+
+def test_rows_that_split_the_values_and_cover_them_all_are_still_read():
+    """パートA: 行ごとに値を分け、和集合で全値を覆う答え(第21条第3項の形)は通る。"""
+    built = build(
+        answer(
+            rows=[
+                {"role": ["経理担当"], "place": ["社外"]},
+                {"role": ["経理担当"], "place": ["出張先"]},
+            ]
+        )
+    )
+    validated = built.trace.validated
+    assert validated.value_drops == []
+    assert "answer_invalid" not in validated.deviations
+    assert set(validated.deviations) == {"multi_row", "value_subset"}
+
+
+def test_the_value_drop_check_does_not_apply_to_the_required_side():
+    """パートA: 必要な側の列は対象外(セルは補集合になる)。"""
+    built = build(
+        answer(
+            columns={"role": "forbidden", "place": "required"},
+            rows=[{"role": ["経理担当"], "place": ["社外"]}],
+        )
+    )
+    validated = built.trace.validated
+    assert validated.value_drops == []
+    assert "answer_invalid" not in validated.deviations
+    assert "required_column" in validated.deviations
+    # 必要な側のセルは「社外」以外(＝出張先・その他)になる
+    conditions = built.table["rule_rows"][0]["conditions"]
+    assert parse_cell(conditions["place"]) == ["出張先", OTHER_VALUE]
+
+
+def test_a_column_left_out_of_every_row_is_still_only_a_deviation():
+    """パートA: 列をどの行にも入れない答えは、禁止が広がる向きなので外れのまま。"""
+    built = build(answer(rows=[{"role": ["経理担当"]}]))
+    validated = built.trace.validated
+    assert validated.value_drops == []
+    assert validated.deviations == ["column_dropped"]
+    assert validated.fell_back_to_rule_only is False
+
+
+# --------------------------------------------------------------------------
+# 11.8節【v0.21】: 語の手がかりによる見分け(第74回 パートB。参考指標)
+# --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("word", CUE_WORDS)
+def test_each_cue_word_marks_the_clause_as_atypical(word):
+    """11.8節: 手がかりの語が1つでもあれば「典型でない」と判定する。"""
+    text = f"持ち出しは禁止する（{word}）。"
+    hit = word_cue_atypical(text)
+    assert hit["atypical"] is True, word
+    assert word in hit["cues"]
+
+
+def test_a_clause_without_any_negation_word_is_atypical():
+    """11.8節: 否定・禁止の語が1つも無い条文も「典型でない」と判定する。"""
+    hit = word_cue_atypical("情報を送信するときは、暗号化する。")
+    assert hit["atypical"] is True
+    assert hit["cues"] == []
+    assert hit["negations"] == []
+
+
+def test_a_plain_prohibition_is_not_marked_as_atypical():
+    """11.8節: 否定の語があって手がかりの語が無い条文は判定しない。"""
+    hit = word_cue_atypical("経理担当は、社外で閲覧してはならない。")
+    assert hit["atypical"] is False
+    assert hit["cues"] == []
+    assert hit["negations"] == ["ない", "ならない"]
+
+
+def test_the_word_cue_rule_does_not_look_at_the_context():
+    """11.8節: 見るのは条文本文だけ(context は見ない)。"""
+    assert word_cue_atypical("経理担当は、社外で閲覧してはならない。")["atypical"] is False
+    assert find_exception_words(
+        "経理担当は、社外で閲覧してはならない。",
+        [{"text": "ただし、承認を得た場合は認める", "where": "節の親文"}],
+    ) == ["ただし"]
 
 
 def test_a_required_comparison_column_becomes_the_complement():
@@ -772,3 +899,117 @@ def test_row_direction_mixed_is_retired_but_still_readable():
     assert "row_direction_mixed" not in SUSPICION_GATES
     assert RETIRED_GATES["row_direction_mixed"] == "suspicion"
     assert gate_kind("row_direction_mixed") == "suspicion"
+
+
+def test_none_of_the_approved_dev25_answers_drops_a_value():
+    """パートA の完了の条件(第74回): 承認済みの正解25件は値を落とさない。
+
+    1件でも当たったら正解を直さずに止まる(S1)ので、ここで固定する。
+    """
+    from src.stage3_frontstage.fact_gold import load_items as load_dev_items
+    from src.stage3_frontstage.row_builder import read_answer
+
+    registry = Registry.load(ROOT / "registry" / "registry.json")
+    answers = row_gold_answers(load_row_gold(ROOT / ROW_GOLD_FILE_V3))
+    checked = 0
+    for item in load_dev_items(ROOT / DEV_FACT_GOLD_FILE):
+        gold = item["gold"]
+        columns = columns_from_gold(gold, registry)
+        entry = answers[gold["gold_id"]]
+        validated = read_answer(RowAnswer.from_json(entry["answers"], columns), columns)
+        assert validated.value_drops == [], (item["order"], gold["gold_id"])
+        assert validated.invalid_reasons == [], (item["order"], gold["gold_id"])
+        checked += 1
+    assert checked == 25
+
+
+def test_the_summary_counts_the_word_cue_detection_beside_the_llm_one():
+    """パートB の完了の条件(第74回): 集計に語の手がかりの指標が出る。
+
+    開発用25件は規則を作るのに使った件なので、**この成績は参考**である(11.8節)。
+    """
+    out = run(
+        ROOT / "testdata" / "ir_gold",
+        ROOT / "registry" / "registry.json",
+        row_gold_file=ROOT / ROW_GOLD_FILE_V3,
+        dev_gold_file=ROOT / DEV_FACT_GOLD_FILE,
+        rule_only=True,
+        verbose=False,
+    )
+    s = out["summary"]
+    for key in ("word_cue_flagged", "word_cue_detections", "word_cue_false"):
+        assert key in s
+    assert s["word_cue_flagged"] == s["word_cue_detections"] + s["word_cue_false"]
+    # ゲートにはしないので、人に回る件数には入らない(規則だけの版は1件だけ回る)
+    assert s["routed"] == 1
+    assert out["summary_atypical"]["word_cue_detections"] == s["word_cue_detections"]
+    assert out["summary_typical"]["word_cue_false"] == s["word_cue_false"]
+    # 語の手がかりは条文本文だけを見る(context は見ない)
+    for item in out["items"]:
+        assert set(item["word_cue"]) == {"atypical", "cues", "negations"}
+
+
+def test_the_dev25_llm_run_can_be_recounted_with_the_v021_check():
+    """パートC(第74回): 第72回の 14b の答えを v0.21 で数え直せる(LLM は回さない)。"""
+    payload = json.loads(
+        (ROOT / "docs" / "eval" / "row_eval_dev25_20261210_v020_14b.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    out = recount(
+        payload,
+        gold_dir=ROOT / "testdata" / "ir_gold",
+        registry_path=ROOT / "registry" / "registry.json",
+        row_gold_file=ROOT / ROW_GOLD_FILE_V3,
+        dev_gold_file=ROOT / DEV_FACT_GOLD_FILE,
+    )
+    assert out["summary"]["items"] == 25
+    # S6 の当てはめ: すり抜けが第72回(0件)より増えていない
+    assert out["summary"]["slipped"] <= payload["summary"]["slipped"]
+    # 典型の件で出た穴2件(3番・11番)は値の落としなので、読めない答えになって消える
+    by_order = {i["order"]: i for i in out["items"]}
+    for order in (3, 11):
+        assert "answer_invalid" in by_order[order]["deviations"], order
+        assert by_order[order]["comparison"]["holes"] == 0, order
+    assert out["summary_typical"]["holes"] == 0
+
+
+# --------------------------------------------------------------------------
+# 第74回 パートD: 第3要素の保留用の候補13件
+# --------------------------------------------------------------------------
+
+ROW_HOLDOUT_CANDIDATES = "testdata/row_gold/row_holdout_candidates_v1.json"
+FACT_GOLD_HOLDOUT = "testdata/fact_gold/fact_gold_holdout_v1.json"
+
+
+def test_the_holdout_candidates_match_the_fact_gold_columns_and_values():
+    """パートD の完了の条件: 13件の列と値が fact_gold_holdout_v1 と一致する。"""
+    cand = json.loads((ROOT / ROW_HOLDOUT_CANDIDATES).read_text(encoding="utf-8"))
+    gold = json.loads((ROOT / FACT_GOLD_HOLDOUT).read_text(encoding="utf-8"))
+    assert len(cand["items"]) == len(gold["items"]) == 13
+    for want, got in zip(gold["items"], cand["items"]):
+        assert got["order"] == want["order"]
+        assert got["gold_id"] == want["gold_id"]
+        assert got["action"] == want["action"]
+        assert got["clause_text"] == want["clause_text"]
+        assert got["context"] == want.get("context")
+        assert [c["variable"] for c in got["columns"]] == [
+            f["variable"] for f in want["facts"]
+        ]
+        for column, fact in zip(got["columns"], want["facts"]):
+            assert column["values"] == [v["value"] for v in fact["values"]]
+            assert column["other_value_note"] == fact.get("other_value_note")
+            assert column["status"] == fact["status"]
+            assert column["primitive"]
+
+
+def test_the_holdout_candidates_carry_no_answers_yet():
+    """パートD: 3つの答えは書かない（第3要素も流していない。P20）。"""
+    cand = json.loads((ROOT / ROW_HOLDOUT_CANDIDATES).read_text(encoding="utf-8"))
+    assert cand["_meta"]["status"] == "answers_pending"
+    assert cand["_meta"]["exclusion_rules"]
+    text = json.dumps(cand["items"], ensure_ascii=False)
+    for word in ("answers", "forbidden", "required", "rule_rows", "decision"):
+        assert word not in text, word
+    for item in cand["items"]:
+        assert not set(item) & {"answers", "rows", "level", "table"}

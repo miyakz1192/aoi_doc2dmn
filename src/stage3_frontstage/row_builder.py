@@ -1,4 +1,4 @@
-"""行の構成(前段設計書11章 v0.18)。③a 前段の第3要素。
+"""行の構成(前段設計書11章 v0.21)。③a 前段の第3要素。
 
 条文・確定した Action・確定した facts(列と値)から、決定表の**行**(条件の
 組み合わせ → 結論)を作り、IR の `new_decision_tables` の表1枚(最終判定)を埋める
@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | 1 | プログラム | facts の列と値を並べ、例外の語の有無を見る | `collect_columns` / `find_exception_words` |
 | 2 | LLM | 3つの問い(値の向き・行の分け方・結論の段)に決まった形で答える | `_ask_answers` |
-| 3 | プログラム | 答えを確かめる(全列に向きがある、行の列が facts にある、結論が2値) | `validate_answer` |
+| 3 | プログラム | 答えを確かめる(全列に向きがある、行の列と値が facts にある、禁止の側の値を落としていない、結論が2値) | `validate_answer` |
 | 4 | プログラム | 行を組み(P48)、順序を決め(P49)、既定の行を最後に置く | `build_rows` |
 | 5 | プログラム | IR の整合条件(C5 など)を確かめる | `check_cells` |
 
@@ -27,6 +27,12 @@ LLM の呼び出しは1件あたり1回(11.3節)。
   セルは、その列の値(条文が挙げた値と「その他」)から必要な値を除いた残り(補集合)に
   する。列の値が必要な値だけなら、これまでどおり「その他」になる。きっかけは開発用
   6番(社有機器を必要な側と読むと、v0.19 では私有機器が穴になった。11.7節)
+- **P47 再改訂【v0.21】(第74回・Kazuhiro さんの判断)**: **禁止の側の列で、その列を
+  使う行の値を合わせても条文が挙げた値に足りない答え(値の落とし)は、読めない答え
+  (`answer_invalid`)とする**。答えの形を広げたのは行ごとに値を分けるため(第21条第3項)で、
+  値を全体から落とすことを許すためではない。列をどの行にも入れない答え
+  (`column_dropped`)は禁止が広がる向きなので、これまでどおり外れとして扱う。
+  きっかけは開発用3番・11番(条文が挙げた値を落として穴になった。11.8節)
 - **P53 改訂**: **規則だけの版を既定**にする(11.4節)。LLM の答えが規則だけの版と
   違えば `row_rule_deviation`(疑い)を立てて人に回す。`row_direction_mixed` は廃止。
   典型の条文では規則だけの版のほうが正しかった(第68回)ので、LLM の答えは
@@ -74,6 +80,12 @@ RESTRICTIVE: tuple[str, ...] = (DECISION_FORBIDDEN, DECISION_ESCALATE)
 
 #: P53: 例外の語。これがあれば row_exception_detected(疑い)を立てる。
 EXCEPTION_WORDS: tuple[str, ...] = ("除き", "ただし", "この限りでない")
+
+#: 11.8節【v0.21】: 必要な側を示す言い方の手がかり。**この並びは保留評価の前に固定した。
+#: 結果を見て足したり減らしたりしない**(第74回 HANDOFF の文のとおり)。
+CUE_WORDS: tuple[str, ...] = ("のみ", "だけ", "場合は", "場合には", "できない", "以外")
+#: 11.8節【v0.21】: 否定・禁止の語。1つも無ければ「典型でない」と判定する
+NEGATION_WORDS: tuple[str, ...] = ("ない", "禁止", "ならない", "不可")
 
 DIRECTION_FORBIDDEN = "forbidden"
 DIRECTION_REQUIRED = "required"
@@ -151,6 +163,27 @@ class FactColumn:
             "all_values": list(self.all_values),
             "domain": self.domain(),
         }
+
+
+def word_cue_atypical(clause_text: str) -> dict:
+    """語の手がかりで「典型でない」を見分ける(11.8節【v0.21】。**参考指標**)。
+
+    条文本文(`clause_text`。**context は見ない**)に手がかりの語(`CUE_WORDS`)の
+    どれかがある、**または**、否定・禁止の語(`NEGATION_WORDS`)が1つも無いとき、
+    「典型でない」と判定する。
+
+    **ゲートにはしない**(人に回る件数には入れない)。LLM を使わない見分けが LLM の
+    見分けに負けないかを並べて測るための記録である(第74回 パートB)。語の並びは
+    開発用の件を見て作ったので、**開発用での成績は参考**にとどめる。
+    """
+    text = clause_text or ""
+    cues = [w for w in CUE_WORDS if w in text]
+    negations = [w for w in NEGATION_WORDS if w in text]
+    return {
+        "atypical": bool(cues) or not negations,
+        "cues": cues,
+        "negations": negations,
+    }
 
 
 def find_exception_words(clause_text: str, context: Optional[list[dict]] = None) -> list[str]:
@@ -298,6 +331,8 @@ class ValidatedAnswer:
     missing_directions: list[str] = field(default_factory=list)
     unknown_row_columns: list[str] = field(default_factory=list)
     unknown_row_values: list[dict] = field(default_factory=list)
+    #: 値の落とし(P47 再改訂【v0.21】)。禁止の側の列で、条文が挙げた値に足りない
+    value_drops: list[dict] = field(default_factory=list)
     invalid_level: str = ""
 
     def to_json(self) -> dict:
@@ -312,6 +347,7 @@ class ValidatedAnswer:
             "missing_directions": list(self.missing_directions),
             "unknown_row_columns": list(self.unknown_row_columns),
             "unknown_row_values": [dict(v) for v in self.unknown_row_values],
+            "value_drops": [dict(v) for v in self.value_drops],
             "invalid_level": self.invalid_level,
         }
 
@@ -321,6 +357,8 @@ def read_answer(answer: RowAnswer, columns: list[FactColumn]) -> ValidatedAnswer
 
     - 全列に向きがあるか(P47(a))
     - 行に割り当てた列と**値**が facts の `possible_values` にあるか(P47 改訂)
+    - **禁止の側の列で、その列を使う行の値を合わせて、条文が挙げた値をすべて覆うか**
+      (P47 再改訂【v0.21】。覆わない=値の落とし)
     - 結論が2値のどちらか(P47(c))
     """
     names = [c.variable for c in columns]
@@ -374,6 +412,30 @@ def read_answer(answer: RowAnswer, columns: list[FactColumn]) -> ValidatedAnswer
         out.invalid_reasons.append(f"possible_values に無い値: {shown}")
     if not out.rows:
         out.invalid_reasons.append("行が1つも読めなかった")
+
+    # P47 再改訂【v0.21】: 禁止の側の列の値の落としを探す。
+    # どの行にも入れなかった列(column_dropped)は、禁止が広がる向きなので当てない。
+    # 必要な側の列にも当てない(セルは補集合になるので、値を絞るのが普通の形)。
+    for name in names:
+        if out.directions.get(name) != DIRECTION_FORBIDDEN:
+            continue
+        written: list[str] = []
+        for row in out.rows:
+            for value in row.get(name, []):
+                if value not in written:
+                    written.append(value)
+        if not written:
+            continue
+        dropped = [v for v in by_name[name].values if v not in written]
+        if dropped:
+            out.value_drops.append(
+                {"variable": name, "written": written, "dropped": dropped}
+            )
+    if out.value_drops:
+        shown = "／".join(
+            f"{d['variable']}＝{'・'.join(d['dropped'])}" for d in out.value_drops
+        )
+        out.invalid_reasons.append(f"値の落とし: {shown}")
 
     if answer.level in LEVELS:
         out.level = answer.level
@@ -430,6 +492,8 @@ def validate_answer(
         validated.missing_directions = list(first.missing_directions)
         validated.unknown_row_columns = list(first.unknown_row_columns)
         validated.unknown_row_values = [dict(v) for v in first.unknown_row_values]
+        # K128 の延長: 値の落としで捨てた答えでも、落ちた値の診断は残す
+        validated.value_drops = [dict(v) for v in first.value_drops]
         validated.invalid_level = first.invalid_level
         validated.fell_back_to_rule_only = True
         validated.deviations = ["answer_invalid"]

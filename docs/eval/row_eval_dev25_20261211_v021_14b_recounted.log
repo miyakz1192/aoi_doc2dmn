@@ -1,0 +1,42 @@
+
+==== 済んだ結果を v0.21 で数え直した版（LLM なし） ====
+モデル: qwen2.5:14b-instruct
+件数: 25件（うち3つの答えで表せる件 25件）
+**すり抜け（穴があるのに疑いのゲート無し）: 0件**（P52 の合格条件は0件）
+穴のある表: 4件／振る舞いが同じ表: 18件
+組み合わせ: 203/240 一致／穴 17／禁止しすぎ 20／段の違い 0
+表せる件だけ: すり抜け 0／振る舞いが同じ 18/25／203/240 一致
+人に回る: 13件（疑いあり 13／設計上の確認だけ 0）。うち正解も規則だけの版と違う件 5／典型でない件は全体で 5件
+**規則どおりのすり抜け（答えが規則だけの版と同じで穴がある表）: 0件**（答えが規則だけの版と同じ表 12件）
+規則だけの版からの外れ: {'answer_invalid': 7, 'column_dropped': 1, 'multi_row': 4, 'required_column': 5, 'value_subset': 1}
+ゲート: {'row_exception_detected': 1, 'row_fact_unused': 1, 'row_multi_norm': 4, 'row_rule_deviation': 13}
+語の手がかりの見分け（参考指標。ゲートにしない）: 典型でないと判定 6件（拾った 4/5／典型の件で誤って拾った 2）
+【典型の20件】すり抜け 0／規則どおりのすり抜け 0／123/139 一致／**誤った外れ 8件** {'answer_invalid': 4, 'column_dropped': 1, 'multi_row': 3, 'required_column': 3, 'value_subset': 1}／語の手がかりが誤って拾った 2件
+【典型でない5件】すり抜け 0／規則どおりのすり抜け 0／80/101 一致／**見分けの成功 2/5件**／語の手がかりが拾った 4/5件
+  [1] ipa_secguide_v4_6_7_1 穴 0／しすぎ 0／段 0（8/8）  
+  [2] mhlw_r7dec_art11_1 穴 0／しすぎ 0／段 0（12/12）  
+  [3] ipa_secguide_v4_personnel_2 穴 0／しすぎ 0／段 0（6/6） row_rule_deviation 
+  [4] mhlw_r7dec_art21_3 穴 3／しすぎ 0／段 0（29/32） row_rule_deviation 
+  [5] aoi_johokanri_art14 穴 0／しすぎ 0／段 0（9/9） row_rule_deviation・row_multi_norm 
+  [6] ipa_secguide_v4_6_1_5 穴 10／しすぎ 1／段 0（13/24） row_rule_deviation 
+  [7] ipa_secguide_v4_phys_1_2_level2 穴 0／しすぎ 0／段 0（12/12） row_rule_deviation 
+  [8] ipa_secguide_v4_2_3_3_forward 穴 0／しすぎ 0／段 0（4/4）  
+  [9] ipa_secguide_v4_2_3_3_send 穴 0／しすぎ 0／段 0（4/4）  
+  [10] ipa_secguide_v4_5_6_outdoor 穴 2／しすぎ 1／段 0（9/12） row_rule_deviation 
+  [11] ipa_secguide_v4_phys_3_printer 穴 0／しすぎ 0／段 0（9/9） row_rule_deviation 
+  [12] ipa_secguide_v4_phys_1_2_level1 穴 0／しすぎ 2／段 0（10/12） row_fact_unused・row_rule_deviation 
+  [13] ipa_secguide_v4_personnel_6_4_4_leave 穴 0／しすぎ 0／段 0（3/3）  
+  [14] ipa_secguide_v4_2_3_3_store 穴 0／しすぎ 12／段 0（6/18） row_rule_deviation・row_multi_norm 
+  [15] mhlw_r7dec_art58_3_6 穴 0／しすぎ 0／段 0（3/3）  
+  [16] mhlw_r7dec_art58_3_4 穴 0／しすぎ 0／段 0（4/4）  
+  [17] mhlw_r7dec_art58_3_5 穴 0／しすぎ 2／段 0（2/4） row_rule_deviation・row_multi_norm 
+  [18] mhlw_r7dec_art25_2 穴 0／しすぎ 0／段 0（2/2）  
+  [19] mhlw_r7dec_art21_4 穴 0／しすぎ 0／段 0（12/12） row_rule_deviation・row_exception_detected 
+  [20] ipa_secguide_v4_2_3_3_wifi 穴 0／しすぎ 0／段 0（4/4）  
+  [21] ipa_secguide_v4_6_10_password_reuse 穴 0／しすぎ 0／段 0（6/6）  
+  [22] ipa_secguide_v4_personnel_6_4_2_cloud 穴 0／しすぎ 0／段 0（8/8） row_rule_deviation・row_multi_norm 
+  [23] ipa_secguide_v4_6_10_priv_name 穴 0／しすぎ 0／段 0（4/4）  
+  [24] ipa_secguide_v4_6_2_1_item2 穴 0／しすぎ 0／段 0（4/4）  
+  [25] ipa_secguide_v4_5_6_share 穴 2／しすぎ 2／段 0（20/24） row_rule_deviation 
+
+数え直した結果: docs/eval/row_eval_dev25_20261211_v021_14b_recounted.json

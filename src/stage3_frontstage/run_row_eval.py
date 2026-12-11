@@ -26,6 +26,13 @@
 - `--recount <結果.json>`: 済んだ結果の答えを、新しいゲートの条件で**LLM を回さずに**
   数え直す(第68回の生データを v0.19 で読み直すため)
 
+## v0.21 で足した指標(第74回 パートB)
+
+- **語の手がかりの見分け**: 条文の語だけで「典型でない」を見分ける規則(11.8節)。
+  **ゲートにはしない**(人に回る件数には入れない)。LLM の見分け(K127)と同じ表に並べ、
+  LLM の呼び出しをやめられるかの材料にする。語の並びは開発用の件を見て作ったので、
+  **開発用での成績は参考**である
+
 ## 入力(P46)
 
 列と値は**正解の facts** を置く(第2要素の誤りを持ち込まない)。新しい fact は
@@ -77,6 +84,7 @@ from .row_builder import (
     parse_cell,
     rule_only_answer,
     validate_answer,
+    word_cue_atypical,
 )
 from .fact_gold import load_items as load_dev_items
 from .run_fact_eval import gold_values, load_items
@@ -311,6 +319,8 @@ class ItemResult:
     gold_deviations: list[str] = field(default_factory=list)
     #: 比べ先の表の出どころ。`ir_gold`(正解 IR の表)か `row_gold`(正解の答えから組んだ表)
     gold_table_source: str = "ir_gold"
+    #: 語の手がかりによる見分け(11.8節【v0.21】。参考指標。ゲートにはしない)
+    word_cue: dict = field(default_factory=dict)
 
     @property
     def suspicion_gates(self) -> list[str]:
@@ -364,6 +374,21 @@ class ItemResult:
         )
 
     @property
+    def word_cue_flagged(self) -> bool:
+        """語の手がかりが「典型でない」と判定したか(11.8節。参考指標)。"""
+        return bool(self.word_cue.get("atypical"))
+
+    @property
+    def word_cue_detection(self) -> bool:
+        """語の手がかりが典型でない件を拾ったか。"""
+        return self.is_atypical and self.word_cue_flagged
+
+    @property
+    def word_cue_false(self) -> bool:
+        """語の手がかりが典型の件を誤って拾ったか。"""
+        return (not self.is_atypical) and self.word_cue_flagged
+
+    @property
     def slipped(self) -> bool:
         """P52 の合格の条件: 穴があるのに疑いのゲートが1つも立たない表。"""
         return self.has_hole and not self.suspicion_gates
@@ -392,6 +417,8 @@ class ItemResult:
             ],
             "gold_deviations": list(self.gold_deviations),
             "gold_table_source": self.gold_table_source,
+            "word_cue": dict(self.word_cue),
+            "word_cue_flagged": self.word_cue_flagged,
             "false_deviation": self.false_deviation,
             "detection_success": self.detection_success,
             "answered_as_rule_only": self.answered_as_rule_only,
@@ -444,6 +471,10 @@ def build_summary(
             [r for r in items if r.false_deviation]
         ),
         "detection_successes": sum(1 for r in items if r.detection_success),
+        # 第74回 パートB: 語の手がかりによる見分け(参考指標。ゲートにはしない)
+        "word_cue_flagged": sum(1 for r in items if r.word_cue_flagged),
+        "word_cue_detections": sum(1 for r in items if r.word_cue_detection),
+        "word_cue_false": sum(1 for r in items if r.word_cue_false),
         "deviation_kinds": _count_deviations(items),
         "gates": _count_gates(items),
     }
@@ -559,6 +590,7 @@ def run(
                 deviations=list(built.trace.validated.deviations),
                 gold_deviations=gold_deviations,
                 gold_table_source=want_source,
+                word_cue=word_cue_atypical(ir["clause_text"]),
             )
         )
         if verbose:
@@ -571,7 +603,7 @@ def run(
             )
 
     return {
-        "design": "前段 v0.20（第3要素「行の構成」）",
+        "design": "前段 v0.21（第3要素「行の構成」）",
         "mode": mode,
         "model": model_name,
         "row_gold_file": str(row_gold_file),
@@ -600,15 +632,23 @@ def recount(
     *,
     gold_dir: str | Path = GOLD_DIR,
     registry_path: str | Path = REGISTRY_PATH,
-    row_gold_file: str | Path = ROW_GOLD_FILE,
+    row_gold_file: Optional[str | Path] = None,
+    dev_gold_file: Optional[str | Path] = None,
 ) -> dict:
     """済んだ結果の答えを、いまの設計で LLM を回さずに数え直す(第70回 パートB3)。
 
     第68回の答えは行が**列名の並び**だけの形である。v0.18 の P48 は「禁止の側の列は
     その列の値の並び(OR)をセルに書く」と定めていたので、**その列が挙げた値すべて**を
     書いた答えとして読み替える(`RowAnswer.from_json`)。
+
+    開発用25件の結果(`dev_gold_file` を持つ)も数え直せる(第74回 パートC)。件と
+    正解の答えのファイルは、渡されなければ**結果の JSON に書かれたもの**を使う。
     """
-    items = {i["gold"]["gold_id"]: i for i in load_items(gold_dir)}
+    row_gold_file = row_gold_file or payload.get("row_gold_file") or ROW_GOLD_FILE
+    if dev_gold_file is None:
+        dev_gold_file = payload.get("dev_gold_file")
+    loaded = load_dev_items(dev_gold_file) if dev_gold_file else load_items(gold_dir)
+    items = {i["gold"]["gold_id"]: i for i in loaded}
     registry = Registry.load(registry_path)
     answers = row_gold_answers(load_row_gold(row_gold_file))
     builder = RowBuilder(None)
@@ -616,9 +656,14 @@ def recount(
     for old_item in payload["items"]:
         gold_id = old_item["gold_id"]
         gold = items[gold_id]["gold"]
+        entry = answers.get(gold_id, {})
         ir = gold["ir"]
         columns = columns_from_gold(gold, registry)
-        answer = RowAnswer.from_json(old_item["answer"], columns)
+        # 答えを捨てた件(`answer_invalid`)では、`answer` 欄は**規則だけの版**に
+        # 差し替わっている。数え直しでは LLM が実際に返した `trace.raw_answer` を
+        # 使う(第74回 パートC。無ければ `answer` 欄を使う)
+        raw = (old_item.get("trace") or {}).get("raw_answer") or {}
+        answer = RowAnswer.from_json(raw or old_item["answer"], columns)
         built = builder.build(
             key=gold_id,
             clause_ref=ir["clause_ref"],
@@ -629,7 +674,7 @@ def recount(
             context=gold.get("context") or [],
             answer=answer,
         )
-        want = gold_table(gold)
+        want, want_source = reference_table(gold, entry, columns, builder)
         results.append(
             ItemResult(
                 order=old_item["order"],
@@ -646,27 +691,32 @@ def recount(
                 gate_reasons=built.gates.reasons(),
                 trace=built.trace.to_json(),
                 deviations=list(built.trace.validated.deviations),
-                gold_deviations=_gold_deviations(answers.get(gold_id, {}), columns),
+                gold_deviations=_gold_deviations(entry, columns),
+                gold_table_source=want_source,
+                word_cue=word_cue_atypical(ir["clause_text"]),
             )
         )
     return {
-        "design": "前段 v0.19（第3要素「行の構成」）",
+        "design": "前段 v0.21（第3要素「行の構成」）",
         "mode": "recount",
         "model": payload.get("model", ""),
         "recounted_from": payload.get("mode", ""),
-        "recount_note": "第68回の答えを v0.19 の設計で数え直した（LLM は回していない）",
+        "recount_note": "済んだ答えを v0.21 の設計で数え直した（LLM は回していない）",
         "row_gold_file": str(row_gold_file),
+        "dev_gold_file": None if dev_gold_file is None else str(dev_gold_file),
         "registry": str(registry_path),
         "elapsed_seconds": 0.0,
         "summary": build_summary(results),
         "summary_expressible": build_summary(results, expressible_only=True),
+        "summary_typical": build_summary(results, atypical=False),
+        "summary_atypical": build_summary(results, atypical=True),
         "inexpressible": [],
         "items": [r.to_json() for r in results],
     }
 
 
 MODE_LABELS = {
-    "recount": "済んだ結果を v0.19 で数え直した版（LLM なし）",
+    "recount": "済んだ結果を v0.21 で数え直した版（LLM なし）",
     "rule_only": "規則だけの版（11.4節。LLM なし）",
     "gold_answer": "正解の3つの答えで組んだ版（パートC）",
     "llm": "LLM の版",
@@ -704,6 +754,12 @@ def print_summary(out: dict) -> None:
     )
     print(f"規則だけの版からの外れ: {s['deviation_kinds']}")
     print(f"ゲート: {s['gates']}")
+    print(
+        f"語の手がかりの見分け（参考指標。ゲートにしない）: "
+        f"典型でないと判定 {s['word_cue_flagged']}件"
+        f"（拾った {s['word_cue_detections']}/{s['atypical_items']}"
+        f"／典型の件で誤って拾った {s['word_cue_false']}）"
+    )
     tp = out.get("summary_typical")
     at = out.get("summary_atypical")
     if tp and at and at["items"]:
@@ -712,12 +768,14 @@ def print_summary(out: dict) -> None:
             f"／規則どおりのすり抜け {tp['rule_identical_slips']}"
             f"／{tp['same']}/{tp['combinations']} 一致"
             f"／**誤った外れ {tp['false_deviations']}件** {tp['false_deviation_kinds'] or ''}"
+            f"／語の手がかりが誤って拾った {tp['word_cue_false']}件"
         )
         print(
             f"【典型でない{at['items']}件】すり抜け {at['slipped']}"
             f"／規則どおりのすり抜け {at['rule_identical_slips']}"
             f"／{at['same']}/{at['combinations']} 一致"
             f"／**見分けの成功 {at['detection_successes']}/{at['items']}件**"
+            f"／語の手がかりが拾った {at['word_cue_detections']}/{at['items']}件"
         )
     if out.get("elapsed_seconds") and s["items"]:
         print(
@@ -786,7 +844,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             json.loads(src.read_text(encoding="utf-8")),
             gold_dir=args.gold_dir,
             registry_path=args.registry,
-            row_gold_file=args.row_gold or ROW_GOLD_FILE,
+            row_gold_file=args.row_gold,
         )
         dest = (
             Path(args.recount_out)
