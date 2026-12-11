@@ -49,6 +49,18 @@
       "columns": "列ごとの値の向き。forbidden（その値のとき規範に当たる）／required（その値でないとき規範に当たる）",
       "rows": "行ごとに {\"列名\": [\"値\", ...]} の形で、その行で使う列と値",
       "level": "制限的な行の結論。禁止 または エスカレーション"
+    },
+    "used": {
+      "round": 78,
+      "ran_at": "2026-12-11",
+      "frozen_commit": "9f1a4a0",
+      "results": [
+        "docs/eval/row_eval_holdout12_20261211_v022_rule_only.json",
+        "docs/eval/row_eval_holdout12_20261211_v022_gold_answer.json",
+        "docs/eval/row_eval_holdout12_20261211_v022_14b.json"
+      ],
+      "result": "14b はすり抜け0件（P52 合格）。規則どおりのすり抜け0件。109/154 一致",
+      "note": "**使用済み。以後は開発用として扱う**（K116 と同じ扱い）。`split` は holdout のまま書き換えない"
     }
   },
   "items": [

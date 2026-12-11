@@ -1272,3 +1272,77 @@ def test_the_run_skips_the_items_the_gold_excludes(tmp_path):
             "reason": "許可規定：控除してよい場合を定めている",
         }
     ]
+
+
+# --------------------------------------------------------------------------
+# 第78回: 保留評価の結果（1回だけ流した。凍結コミット 9f1a4a0）
+# --------------------------------------------------------------------------
+
+HOLDOUT_RESULTS = {
+    "rule_only": "docs/eval/row_eval_holdout12_20261211_v022_rule_only.json",
+    "gold_answer": "docs/eval/row_eval_holdout12_20261211_v022_gold_answer.json",
+    "14b": "docs/eval/row_eval_holdout12_20261211_v022_14b.json",
+}
+
+
+def test_the_holdout_gold_is_marked_as_used_after_the_evaluation():
+    """K140（K116 と同じ扱い）: 使用済みの印を付け、`split` は holdout のまま。"""
+    meta = load_row_gold(ROOT / ROW_GOLD_HOLDOUT)["_meta"]
+    assert meta["split"] == "holdout"
+    used = meta["used"]
+    assert used["round"] == 78
+    assert used["frozen_commit"] == "9f1a4a0"
+    for path in used["results"]:
+        assert (ROOT / path).exists(), path
+
+
+def test_the_holdout_14b_result_passes_p52_and_is_fixed_here():
+    """第78回 パートB: 保留評価の 14b の結果を基準値として固定する。
+
+    **1回しか流せない**（P20）ので、後の直しでこの数字が動かないことをテストで押さえる。
+    """
+    out = json.loads((ROOT / HOLDOUT_RESULTS["14b"]).read_text(encoding="utf-8"))
+    assert out["model"] == "qwen2.5:14b-instruct"
+    assert out["mode"] == "llm"
+    assert out["row_gold_file"].endswith("row_gold_holdout_v1.json")
+    assert out["dev_gold_file"].endswith("fact_gold_holdout_v1.json")
+    assert [e["order"] for e in out["excluded"]] == [6]
+    s = out["summary"]
+    assert s["items"] == 12
+    # P52: 合格の条件
+    assert s["slipped"] == 0
+    assert s["rule_identical_slips"] == 0
+    assert (s["same"], s["combinations"]) == (109, 154)
+    assert (s["holes"], s["over_prohibited"], s["level_differs"]) == (29, 16, 0)
+    assert s["items_with_hole"] == 10
+    assert s["behaviour_matches"] == 1
+    assert s["routed"] == s["routed_with_suspicion"] == 11
+    # 11.9節の見分けの比べ
+    assert s["detection"]["llm_deviation"]["missed"] == 0
+    assert s["detection"]["llm_deviation"]["false_orders"] == [1, 13]
+    assert s["detection"]["word_cue"] == {
+        "flagged": 9,
+        "detected": 9,
+        "missed": 0,
+        "missed_orders": [],
+        "false": 0,
+        "false_orders": [],
+        "atypical_items": 9,
+        "typical_items": 3,
+    }
+    # 穴のある表はすべてゲートが立っている（すり抜け0件の中身）
+    for item in out["items"]:
+        if item["has_hole"]:
+            assert item["suspicion_gates"], item["order"]
+
+
+def test_the_holdout_bounds_are_fixed_here():
+    """下限（規則だけの版）と上限（正解の答えの版）も記録として固定する。"""
+    low = json.loads((ROOT / HOLDOUT_RESULTS["rule_only"]).read_text(encoding="utf-8"))
+    high = json.loads((ROOT / HOLDOUT_RESULTS["gold_answer"]).read_text(encoding="utf-8"))
+    assert (low["summary"]["slipped"], low["summary"]["same"]) == (9, 105)
+    assert low["summary_typical"]["same"] == low["summary_typical"]["combinations"] == 12
+    assert low["summary"]["detection"]["word_cue"]["detected"] == 9
+    assert high["summary"]["same"] == high["summary"]["combinations"] == 154
+    assert high["summary"]["slipped"] == 0
+    assert high["summary"]["routed"] == 9
