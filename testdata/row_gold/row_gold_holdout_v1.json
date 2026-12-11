@@ -1,0 +1,537 @@
+{
+  "_meta": {
+    "name": "row_gold_holdout_v1",
+    "element": "第3要素（行の構成）",
+    "design": "前段設計書 v0.22 11章（P47 再改訂・P48 再改訂・11.9節）",
+    "split": "holdout",
+    "status": "complete",
+    "created": "2026-12-11",
+    "count": 13,
+    "count_evaluated": 12,
+    "source": [
+      "3つの答え：第76回 HANDOFF 付録2 の JSON をそのまま",
+      "列と値：testdata/row_gold/row_holdout_candidates_v1.json（出どころは testdata/fact_gold/fact_gold_holdout_v1.json の承認済みの正解。P46）"
+    ],
+    "review": {
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-11",
+      "where": "第75回報告 要判断2 →（A）承認（HANDOFF_20261211_round76_to_claudecode.md 付録2）",
+      "how_made": "運用メモ3章の2案（案A＝web Claude、案B＝サブエージェント Claude Sonnet・ヒントなし）。外すかどうか 13/13、3つの答え 12/12 で一致。無作為の精読の乱数の種 20261211（2・3・9番）。精読資料は claude.ai プロジェクト claude/aoi_doc2dmn_row_gold_holdout13_review.md"
+    },
+    "excluded": [
+      {
+        "order": 6,
+        "gold_id": "mhlw_r7dec_art45_1",
+        "reason": "許可規定：欠勤等のときに控除してよいことを定めており、控除という行為の禁止・必要条件を定めていない（外す条件の1つ目）"
+      }
+    ],
+    "atypical": {
+      "orders": [
+        3,
+        4,
+        5,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "note": "規則だけの版（全列が禁止の側・全値・1行・禁止）と答えが違う件。評価に入れる12件のうち典型の形は3件（1・2・13番）、典型でない形は9件（うち行を分ける4件＝5・8・9・12番）"
+    },
+    "holdout_note": "**1回しか流せない（P20）。**流す直前に S2 で止まって確認を取る。この正解を作るまで、13件には第3要素（規則だけの版・14b・語の手がかり）を1度も流していない",
+    "note": [
+      "P54: 承認するのは3つの答えだけでよい（表はプログラムが組む）。この13件は正解 IR（決定表）を持たないので、評価の比べ先は答えから組んだ表（K125）",
+      "P47 再改訂【v0.21】: 禁止の側の列で、行の値を合わせて条文が挙げた値をすべて覆うこと（この12件はすべて覆っている。パートA の確かめ）",
+      "P48 再改訂【v0.20】: 必要な側のセルは、どの列でも補集合"
+    ],
+    "answer_format": {
+      "columns": "列ごとの値の向き。forbidden（その値のとき規範に当たる）／required（その値でないとき規範に当たる）",
+      "rows": "行ごとに {\"列名\": [\"値\", ...]} の形で、その行で使う列と値",
+      "level": "制限的な行の結論。禁止 または エスカレーション"
+    }
+  },
+  "items": [
+    {
+      "order": 1,
+      "gold_id": "ipa_secguide_v4_7_1_policy_unpublished",
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 7.1 オンラインサービス（箇条書き）",
+      "action": "使用",
+      "exclude": false,
+      "expressible": true,
+      "answers": {
+        "columns": {
+          "usage_target": "forbidden",
+          "service_security_policy_publication": "forbidden"
+        },
+        "rows": [
+          {
+            "usage_target": [
+              "サービス"
+            ],
+            "service_security_policy_publication": [
+              "公表していない"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "条文が挙げた値の組み合わせ1つを禁止する典型の形"
+      },
+      "note": "第76回 付録2（承認済み）。典型の形",
+      "source": {
+        "handoff": "HANDOFF_20261211_round76_to_claudecode.md 付録2",
+        "facts": "testdata/fact_gold/fact_gold_holdout_v1.json",
+        "candidates": "testdata/row_gold/row_holdout_candidates_v1.json"
+      }
+    },
+    {
+      "order": 2,
+      "gold_id": "ipa_secguide_v4_2_2_password_browser",
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.2 インターネットの利用（ウェブ閲覧）（箇条書き）",
+      "action": "保存",
+      "exclude": false,
+      "expressible": true,
+      "answers": {
+        "columns": {
+          "storage_target": "forbidden",
+          "storage_medium": "forbidden"
+        },
+        "rows": [
+          {
+            "storage_target": [
+              "パスワード"
+            ],
+            "storage_medium": [
+              "ブラウザ"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "条文が挙げた値の組み合わせ1つを禁止する典型の形"
+      },
+      "note": "第76回 付録2（承認済み）。典型の形",
+      "source": {
+        "handoff": "HANDOFF_20261211_round76_to_claudecode.md 付録2",
+        "facts": "testdata/fact_gold/fact_gold_holdout_v1.json",
+        "candidates": "testdata/row_gold/row_holdout_candidates_v1.json"
+      }
+    },
+    {
+      "order": 3,
+      "gold_id": "ipa_secguide_v4_2_1_4_4_lan_connect",
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.1.4.4 社外機器のLAN接続",
+      "action": "接続",
+      "exclude": false,
+      "expressible": true,
+      "answers": {
+        "columns": {
+          "connect_target": "forbidden",
+          "device_management": "required",
+          "connect_destination": "forbidden"
+        },
+        "rows": [
+          {
+            "connect_target": [
+              "機器"
+            ],
+            "device_management": [
+              "当社が管理するパソコン",
+              "当社が管理するサーバー"
+            ],
+            "connect_destination": [
+              "社内LAN"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "当社が管理するパソコン・サーバーでない機器を社内LANにつなぐことを禁止。device_management は必要な側"
+      },
+      "note": "第76回 付録2（承認済み）。典型でない形",
+      "source": {
+        "handoff": "HANDOFF_20261211_round76_to_claudecode.md 付録2",
+        "facts": "testdata/fact_gold/fact_gold_holdout_v1.json",
+        "candidates": "testdata/row_gold/row_holdout_candidates_v1.json"
+      }
+    },
+    {
+      "order": 4,
+      "gold_id": "mhlw_r7dec_art43_1",
+      "clause_ref": "厚生労働省「モデル就業規則」解説版 第43条（休暇等の賃金）第1項",
+      "action": "支払",
+      "exclude": false,
+      "expressible": true,
+      "answers": {
+        "columns": {
+          "payment_item": "forbidden",
+          "payment_amount": "required",
+          "payment_period_type": "forbidden"
+        },
+        "rows": [
+          {
+            "payment_item": [
+              "賃金"
+            ],
+            "payment_amount": [
+              "所定労働時間労働したときに支払われる通常の賃金"
+            ],
+            "payment_period_type": [
+              "年次有給休暇の期間"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "年次有給休暇の期間の賃金を、通常の賃金以外の額で支払うことを禁止"
+      },
+      "note": "第76回 付録2（承認済み）。典型でない形",
+      "source": {
+        "handoff": "HANDOFF_20261211_round76_to_claudecode.md 付録2",
+        "facts": "testdata/fact_gold/fact_gold_holdout_v1.json",
+        "candidates": "testdata/row_gold/row_holdout_candidates_v1.json"
+      }
+    },
+    {
+      "order": 5,
+      "gold_id": "mhlw_r7dec_art47_1",
+      "clause_ref": "厚生労働省「モデル就業規則」解説版 第47条（賃金の支払と控除）第1項",
+      "action": "支払",
+      "exclude": false,
+      "expressible": true,
+      "answers": {
+        "columns": {
+          "payment_item": "forbidden",
+          "payment_recipient": "required",
+          "payment_currency_form": "required",
+          "payment_directness": "required",
+          "payment_amount": "required"
+        },
+        "rows": [
+          {
+            "payment_item": [
+              "賃金"
+            ],
+            "payment_recipient": [
+              "労働者"
+            ]
+          },
+          {
+            "payment_item": [
+              "賃金"
+            ],
+            "payment_currency_form": [
+              "通貨"
+            ]
+          },
+          {
+            "payment_item": [
+              "賃金"
+            ],
+            "payment_directness": [
+              "直接"
+            ]
+          },
+          {
+            "payment_item": [
+              "賃金"
+            ],
+            "payment_amount": [
+              "全額"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "賃金の支払いは、労働者に・通貨で・直接・全額の4つを別々に満たす必要があり、どれか1つでも欠ければ禁止。違反ごとに行を分ける"
+      },
+      "note": "第76回 付録2（承認済み）。典型でない形",
+      "source": {
+        "handoff": "HANDOFF_20261211_round76_to_claudecode.md 付録2",
+        "facts": "testdata/fact_gold/fact_gold_holdout_v1.json",
+        "candidates": "testdata/row_gold/row_holdout_candidates_v1.json"
+      }
+    },
+    {
+      "order": 6,
+      "gold_id": "mhlw_r7dec_art45_1",
+      "clause_ref": "厚生労働省「モデル就業規則」解説版 第45条（欠勤等の扱い）第1項",
+      "action": "控除",
+      "exclude": true,
+      "exclude_reason": "許可規定：欠勤等のときに控除してよいことを定めており、控除という行為の禁止・必要条件を定めていない（外す条件の1つ目）",
+      "note": "第76回 付録2（承認済み）。評価から外す",
+      "source": {
+        "handoff": "HANDOFF_20261211_round76_to_claudecode.md 付録2",
+        "facts": "testdata/fact_gold/fact_gold_holdout_v1.json",
+        "candidates": "testdata/row_gold/row_holdout_candidates_v1.json"
+      }
+    },
+    {
+      "order": 7,
+      "gold_id": "ipa_secguide_v4_5_6_mobile_lock",
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）",
+      "action": "持出し",
+      "exclude": false,
+      "expressible": true,
+      "answers": {
+        "columns": {
+          "storage_medium": "forbidden",
+          "security_lock_status": "required"
+        },
+        "rows": [
+          {
+            "storage_medium": [
+              "スマートフォン",
+              "タブレット"
+            ],
+            "security_lock_status": [
+              "設定する"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "スマートフォン・タブレットに保存して持ち出すとき、セキュリティロックを設定していなければ禁止"
+      },
+      "note": "第76回 付録2（承認済み）。典型でない形",
+      "source": {
+        "handoff": "HANDOFF_20261211_round76_to_claudecode.md 付録2",
+        "facts": "testdata/fact_gold/fact_gold_holdout_v1.json",
+        "candidates": "testdata/row_gold/row_holdout_candidates_v1.json"
+      }
+    },
+    {
+      "order": 8,
+      "gold_id": "ipa_secguide_v4_5_6_media_erase",
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き・電子媒体）",
+      "action": "持出し",
+      "exclude": false,
+      "expressible": true,
+      "answers": {
+        "columns": {
+          "storage_medium": "forbidden",
+          "unneeded_data_erasure": "required",
+          "encryption_status": "required"
+        },
+        "rows": [
+          {
+            "storage_medium": [
+              "電子媒体"
+            ],
+            "unneeded_data_erasure": [
+              "完全消去専用ツールで消去する"
+            ]
+          },
+          {
+            "storage_medium": [
+              "電子媒体"
+            ],
+            "encryption_status": [
+              "暗号化する"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "電子媒体に保存して持ち出すとき、不要データの完全消去と暗号化は別々に必要。どちらか一方でも欠ければ禁止なので2行"
+      },
+      "note": "第76回 付録2（承認済み）。典型でない形",
+      "source": {
+        "handoff": "HANDOFF_20261211_round76_to_claudecode.md 付録2",
+        "facts": "testdata/fact_gold/fact_gold_holdout_v1.json",
+        "candidates": "testdata/row_gold/row_holdout_candidates_v1.json"
+      }
+    },
+    {
+      "order": 9,
+      "gold_id": "ipa_secguide_v4_6_2_2_usb_encrypt",
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 2.人的対策 6.2.2 私有機器を利用する場合（箇条書き・USBメモリ）",
+      "action": "持出し",
+      "exclude": false,
+      "expressible": true,
+      "answers": {
+        "columns": {
+          "information_classification": "forbidden",
+          "has_pii": "forbidden",
+          "encryption_status": "required"
+        },
+        "rows": [
+          {
+            "information_classification": [
+              "重要情報"
+            ],
+            "encryption_status": [
+              "暗号化する"
+            ]
+          },
+          {
+            "has_pii": [
+              "含む"
+            ],
+            "encryption_status": [
+              "暗号化する"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "重要情報「または」個人情報なので、2つの列は OR。それぞれ暗号化していなければ禁止。列ごとに行を分ける"
+      },
+      "note": "第76回 付録2（承認済み）。典型でない形",
+      "source": {
+        "handoff": "HANDOFF_20261211_round76_to_claudecode.md 付録2",
+        "facts": "testdata/fact_gold/fact_gold_holdout_v1.json",
+        "candidates": "testdata/row_gold/row_holdout_candidates_v1.json"
+      }
+    },
+    {
+      "order": 10,
+      "gold_id": "ipa_secguide_v4_6_8_device_auth",
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.8 端末の識別による認証",
+      "action": "アクセス",
+      "exclude": false,
+      "expressible": true,
+      "answers": {
+        "columns": {
+          "information_classification": "forbidden",
+          "access_target": "forbidden",
+          "access_method": "forbidden",
+          "authentication_method": "required"
+        },
+        "rows": [
+          {
+            "information_classification": [
+              "社外秘",
+              "極秘"
+            ],
+            "access_target": [
+              "情報システム"
+            ],
+            "access_method": [
+              "ネットワーク接続"
+            ],
+            "authentication_method": [
+              "端末の識別による認証"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "社外秘・極秘を扱う情報システムにネットワーク接続でアクセスするとき、端末の識別による認証でなければ禁止"
+      },
+      "note": "第76回 付録2（承認済み）。典型でない形",
+      "source": {
+        "handoff": "HANDOFF_20261211_round76_to_claudecode.md 付録2",
+        "facts": "testdata/fact_gold/fact_gold_holdout_v1.json",
+        "candidates": "testdata/row_gold/row_holdout_candidates_v1.json"
+      }
+    },
+    {
+      "order": 11,
+      "gold_id": "ipa_secguide_v4_6_9_timeout",
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.9 端末のタイムアウト機能",
+      "action": "設置",
+      "exclude": false,
+      "expressible": true,
+      "answers": {
+        "columns": {
+          "information_classification": "forbidden",
+          "installation_target": "forbidden",
+          "installation_place": "forbidden",
+          "timeout_function_use": "required"
+        },
+        "rows": [
+          {
+            "information_classification": [
+              "社外秘",
+              "極秘"
+            ],
+            "installation_target": [
+              "端末",
+              "情報機器"
+            ],
+            "installation_place": [
+              "アカウントを付与していない者が接触可能な場所"
+            ],
+            "timeout_function_use": [
+              "利用する"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "社外秘・極秘を扱う端末・情報機器を、アカウントの無い者が触れる場所に置くとき、タイムアウト等を利用しなければ禁止"
+      },
+      "note": "第76回 付録2（承認済み）。典型でない形",
+      "source": {
+        "handoff": "HANDOFF_20261211_round76_to_claudecode.md 付録2",
+        "facts": "testdata/fact_gold/fact_gold_holdout_v1.json",
+        "candidates": "testdata/row_gold/row_holdout_candidates_v1.json"
+      }
+    },
+    {
+      "order": 12,
+      "gold_id": "ipa_secguide_v4_2_4_bulk_mail",
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 2.4 電子メールの利用（箇条書き・メールアドレス漏えい防止）",
+      "action": "送信",
+      "exclude": false,
+      "expressible": true,
+      "answers": {
+        "columns": {
+          "send_target": "forbidden",
+          "to_address": "required",
+          "bcc_specification": "required"
+        },
+        "rows": [
+          {
+            "send_target": [
+              "同報メール"
+            ],
+            "to_address": [
+              "自分自身のアドレス"
+            ]
+          },
+          {
+            "send_target": [
+              "同報メール"
+            ],
+            "bcc_specification": [
+              "BCCで複数相手のアドレスを指定する"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "同報メールを送るとき、TO を自分自身にすることと BCC で指定することは別々に必要。どちらか一方でも欠ければ禁止なので2行"
+      },
+      "note": "第76回 付録2（承認済み）。典型でない形",
+      "source": {
+        "handoff": "HANDOFF_20261211_round76_to_claudecode.md 付録2",
+        "facts": "testdata/fact_gold/fact_gold_holdout_v1.json",
+        "candidates": "testdata/row_gold/row_holdout_candidates_v1.json"
+      }
+    },
+    {
+      "order": 13,
+      "gold_id": "ipa_secguide_v4_6_2_2_nonstandard_app",
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 2.人的対策 6.2.2 私有機器を利用する場合（箇条書き・アプリ）",
+      "action": "インストール",
+      "exclude": false,
+      "expressible": true,
+      "answers": {
+        "columns": {
+          "install_target": "forbidden",
+          "standard_status": "forbidden"
+        },
+        "rows": [
+          {
+            "install_target": [
+              "アプリ"
+            ],
+            "standard_status": [
+              "社内標準外"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "条文が挙げた値の組み合わせ1つを禁止する典型の形"
+      },
+      "note": "第76回 付録2（承認済み）。典型の形",
+      "source": {
+        "handoff": "HANDOFF_20261211_round76_to_claudecode.md 付録2",
+        "facts": "testdata/fact_gold/fact_gold_holdout_v1.json",
+        "candidates": "testdata/row_gold/row_holdout_candidates_v1.json"
+      }
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-"""第3要素「行の構成」のテスト(前段設計書 v0.21 11章・第68回〜第74回)。
+"""第3要素「行の構成」のテスト(前段設計書 v0.22 11章・第68回〜第76回)。
 
 手順ごとに1つずつ確かめる。HANDOFF が名指しした点を押さえる。
 
@@ -21,6 +21,8 @@
   値を分けて和集合で全値を覆う答えは通ること／必要な側は対象外／承認済みの正解25件が
   この確かめに**1件も当たらない**こと（パートA の完了の条件。S1 の歯止め）／語の手がかりの
   見分け（11.8節。語ごとに1件）／保留用の候補13件の列と値が事実の抽出の正解と一致すること
+- 第76回：保留用の正解12件（6番は外す）が確かめをすべて通ること（パートA の完了の条件。
+  **表は自分自身とだけ比べる**。P20）／併用の見分けがどちらか一方で立つこと（パートB）
 """
 from __future__ import annotations
 
@@ -67,10 +69,13 @@ from src.stage3_frontstage.row_builder import (  # noqa: E402
     word_cue_atypical,
 )
 from src.stage3_frontstage.run_row_eval import (  # noqa: E402
+    DETECTORS,
     DEV_FACT_GOLD_FILE,
     ROW_GOLD_FILE,
     ROW_GOLD_FILE_V1,
     ROW_GOLD_FILE_V3,
+    ItemResult,
+    build_summary,
     columns_from_gold,
     combinations,
     compare_behaviour,
@@ -1013,3 +1018,257 @@ def test_the_holdout_candidates_carry_no_answers_yet():
         assert word not in text, word
     for item in cand["items"]:
         assert not set(item) & {"answers", "rows", "level", "table"}
+
+
+# --------------------------------------------------------------------------
+# 第76回 パートA: 保留用の行の正解（12件。1回しか流せない。S2）
+# --------------------------------------------------------------------------
+
+ROW_GOLD_HOLDOUT = "testdata/row_gold/row_gold_holdout_v1.json"
+FACT_GOLD_HOLDOUT_FILE = "testdata/fact_gold/fact_gold_holdout_v1.json"
+
+
+def _holdout_items():
+    """保留用の正解を1件ずつ（列は事実の抽出の正解から。LLM は呼ばない）。"""
+    from src.stage3_frontstage.fact_gold import load_items as load_fact_items
+
+    registry = Registry.load(ROOT / "registry" / "registry.json")
+    payload = load_row_gold(ROOT / ROW_GOLD_HOLDOUT)
+    answers = row_gold_answers(payload)
+    out = []
+    for item in load_fact_items(ROOT / FACT_GOLD_HOLDOUT_FILE):
+        gold = item["gold"]
+        entry = answers[gold["gold_id"]]
+        columns = columns_from_gold(gold, registry)
+        out.append((item["order"], gold, entry, columns))
+    return payload, out
+
+
+def test_the_holdout_row_gold_keeps_twelve_items_and_excludes_the_permission_clause():
+    """パートA: 13件のうち6番（控除。許可規定）を外し、12件を評価に入れる。"""
+    payload, items = _holdout_items()
+    assert payload["_meta"]["split"] == "holdout"
+    assert payload["_meta"]["review"]["approved_by"] == "Kazuhiro"
+    assert len(items) == 13
+    excluded = [o for o, _g, e, _c in items if e.get("exclude")]
+    assert excluded == [6]
+    for _o, _g, entry, _c in items:
+        if entry.get("exclude"):
+            assert entry["exclude_reason"]
+            assert "answers" not in entry
+        else:
+            assert entry["answers"]["columns"] and entry["answers"]["rows"]
+
+
+def test_the_holdout_answers_pass_every_check_without_running_the_element():
+    """パートA2 の完了の条件: 値・値の落とし・自分自身との一致・すべて禁止の表が無いこと。
+
+    **保留用なので、規則だけの版とも 14b とも比べない**（表を自分自身と比べるだけ。P20）。
+    """
+    from src.stage3_frontstage.row_builder import read_answer
+
+    _payload, items = _holdout_items()
+    builder = RowBuilder(None)
+    combos = same = 0
+    checked = 0
+    for order, gold, entry, columns in items:
+        if entry.get("exclude"):
+            continue
+        answer = RowAnswer.from_json(entry["answers"], columns)
+        validated = read_answer(answer, columns)
+        # 値が列の値（＋「その他」）にあり、禁止の側の値の落としが無い（P47 再改訂）
+        assert validated.invalid_reasons == [], (order, validated.invalid_reasons)
+        assert validated.value_drops == [], (order, validated.value_drops)
+        built = builder.build(
+            key=gold["gold_id"],
+            clause_ref=gold["ir"]["clause_ref"],
+            clause_text=gold["ir"]["clause_text"],
+            action_name=gold["ir"]["action"]["normalized"],
+            action_surface=gold["ir"]["action"]["surface"],
+            columns=columns,
+            context=gold.get("context") or [],
+            answer=answer,
+        )
+        assert built.trace.cell_violations == [], order
+        comparison = compare_behaviour(built.table, built.table, columns)
+        assert comparison["behaviour_matches"], order
+        combos += comparison["combinations"]
+        same += comparison["same"]
+        # すべての組み合わせが禁止になる表は無い（許可が1つ以上残る）
+        allows = [
+            a
+            for a in combinations(columns)
+            if evaluate_first(built.table, a)["decision"] == DECISION_ALLOW
+        ]
+        assert allows, order
+        checked += 1
+    assert checked == 12
+    assert same == combos == 154
+
+
+def test_the_holdout_atypical_items_match_the_approved_list():
+    """パートA2: 典型でない件の判定（K126）が正解の9件と一致する。"""
+    from src.stage3_frontstage.run_row_eval import _gold_deviations
+
+    payload, items = _holdout_items()
+    found = [
+        order
+        for order, _g, entry, columns in items
+        if not entry.get("exclude") and _gold_deviations(entry, columns)
+    ]
+    assert found == payload["_meta"]["atypical"]["orders"] == [3, 4, 5, 7, 8, 9, 10, 11, 12]
+    # 評価に入れる12件のうち、典型の形は3件
+    assert len([o for o, _g, e, _c in items if not e.get("exclude")]) - len(found) == 3
+
+
+# --------------------------------------------------------------------------
+# 第76回 パートB: 併用の見分け（参考指標。ゲートにしない）
+# --------------------------------------------------------------------------
+
+
+def _detection_item(order, gates, cue, *, atypical=True, deviations=None):
+    return ItemResult(
+        order=order,
+        gold_id=f"g{order}",
+        clause_ref="",
+        action="",
+        gates=list(gates),
+        deviations=list(deviations if deviations is not None else (["required_column"] if gates else [])),
+        gold_deviations=["required_column"] if atypical else [],
+        word_cue={"atypical": cue, "cues": [], "negations": []},
+    )
+
+
+def test_the_combined_detection_fires_when_either_side_fires():
+    """パートB の完了の条件: 併用はどちらか一方で立つ。"""
+    llm_only = _detection_item(1, ["row_rule_deviation"], False)
+    cue_only = _detection_item(2, [], True)
+    both = _detection_item(3, ["row_rule_deviation"], True)
+    neither = _detection_item(4, [], False)
+    design_only = _detection_item(5, ["row_multi_norm"], False, deviations=[])
+    assert llm_only.combined_flagged is True
+    assert cue_only.combined_flagged is True
+    assert both.combined_flagged is True
+    assert neither.combined_flagged is False
+    # 設計上の確認のゲートだけでは、LLM の見分けは立たない（人に回るのは立つ）
+    assert design_only.routed_flagged is True
+    assert design_only.llm_deviation_flagged is False
+    assert design_only.combined_flagged is False
+
+
+def test_the_detection_table_counts_misses_and_false_hits_for_each_detector():
+    """パートB2: 見分けごとに 拾った・見分けの漏れ・典型の件で誤って拾った を出す。"""
+    items = [
+        _detection_item(1, ["row_rule_deviation"], False),  # 典型でない・LLM だけ
+        _detection_item(2, [], True),  # 典型でない・語の手がかりだけ
+        _detection_item(3, [], False),  # 典型でない・どちらも漏れ
+        _detection_item(4, ["row_rule_deviation"], True, atypical=False),  # 典型で両方誤り
+    ]
+    detection = build_summary(items)["detection"]
+    assert set(detection) == set(DETECTORS)
+    assert detection["llm_deviation"] == {
+        "flagged": 2,
+        "detected": 1,
+        "missed": 2,
+        "missed_orders": [2, 3],
+        "false": 1,
+        "false_orders": [4],
+        "atypical_items": 3,
+        "typical_items": 1,
+    }
+    assert detection["word_cue"]["detected"] == 1
+    assert detection["word_cue"]["missed_orders"] == [1, 3]
+    assert detection["combined"]["detected"] == 2
+    assert detection["combined"]["missed_orders"] == [3]
+    assert detection["combined"]["false"] == 1
+
+
+def test_the_run_skips_the_items_the_gold_excludes(tmp_path):
+    """パートA1: 正解が `exclude: true` と決めた件は、評価が飛ばして記録する（K136）。
+
+    保留用の件は流せない（P20）ので、作り話の2件で配線だけを確かめる。
+    """
+    facts = {
+        "_meta": {"note": "テスト用", "split": "dev"},
+        "items": [
+            {
+                "order": 1,
+                "kind": "fact_gold",
+                "gold_id": "t_keep",
+                "clause_ref": "見本規程 第1条",
+                "clause_text": "社外で閲覧してはならない。",
+                "actor": "あおい",
+                "action": "閲覧",
+                "action_surface": "閲覧",
+                "facts": [
+                    {
+                        "variable": "place",
+                        "status": "new",
+                        "values": [{"value": "社外", "quote": "社外"}],
+                        "other_value_note": "社内",
+                    }
+                ],
+            },
+            {
+                "order": 2,
+                "kind": "fact_gold",
+                "gold_id": "t_drop",
+                "clause_ref": "見本規程 第2条",
+                "clause_text": "やむを得ない場合は控除してよい。",
+                "actor": "あおい",
+                "action": "控除",
+                "action_surface": "控除",
+                "facts": [
+                    {
+                        "variable": "reason",
+                        "status": "new",
+                        "values": [{"value": "やむを得ない", "quote": "やむを得ない"}],
+                        "other_value_note": "それ以外",
+                    }
+                ],
+            },
+        ],
+    }
+    row_gold = {
+        "_meta": {"name": "test", "split": "dev"},
+        "items": [
+            {
+                "order": 1,
+                "gold_id": "t_keep",
+                "exclude": False,
+                "expressible": True,
+                "answers": {
+                    "columns": {"place": "forbidden"},
+                    "rows": [{"place": ["社外"]}],
+                    "level": "禁止",
+                },
+            },
+            {
+                "order": 2,
+                "gold_id": "t_drop",
+                "exclude": True,
+                "exclude_reason": "許可規定：控除してよい場合を定めている",
+            },
+        ],
+    }
+    fact_file = tmp_path / "facts.json"
+    row_file = tmp_path / "rows.json"
+    fact_file.write_text(json.dumps(facts, ensure_ascii=False), encoding="utf-8")
+    row_file.write_text(json.dumps(row_gold, ensure_ascii=False), encoding="utf-8")
+    out = run(
+        ROOT / "testdata" / "ir_gold",
+        ROOT / "registry" / "registry.json",
+        row_gold_file=row_file,
+        dev_gold_file=fact_file,
+        use_gold_answer=True,
+        verbose=False,
+    )
+    assert out["summary"]["items"] == 1
+    assert [i["gold_id"] for i in out["items"]] == ["t_keep"]
+    assert out["excluded"] == [
+        {
+            "order": 2,
+            "gold_id": "t_drop",
+            "reason": "許可規定：控除してよい場合を定めている",
+        }
+    ]

@@ -33,6 +33,14 @@
   LLM の呼び出しをやめられるかの材料にする。語の並びは開発用の件を見て作ったので、
   **開発用での成績は参考**である
 
+## v0.22 で足した指標(第76回 パートB。11.9節)
+
+- **併用**: 14b の `row_rule_deviation` が立つ、**または**語の手がかりが「典型でない」と
+  言う件。ゲートにはしない
+- 見分けの比べ: 4つの見分け(人に回った・規則だけの版からの外れ・答えが読めて外れた・
+  語の手がかり・併用)について、**見分けの漏れ**(典型でない件で立たない件)・**典型の件で
+  誤って拾った件**・拾った件を並べる(`summary.detection`)
+
 ## 入力(P46)
 
 列と値は**正解の facts** を置く(第2要素の誤りを持ち込まない)。新しい fact は
@@ -97,6 +105,10 @@ ROW_GOLD_FILE_V1 = "testdata/row_gold/row_gold_dev_v1.json"
 ROW_GOLD_FILE_V3 = "testdata/row_gold/row_gold_dev_v3.json"
 #: 開発用25件の facts の正解（P46。6〜25番は決定表を持たない）
 DEV_FACT_GOLD_FILE = "testdata/fact_gold/fact_gold_dev_v1.json"
+#: 保留用13件（評価に入れるのは12件）。**1回しか流せない**（P20・S2）
+HOLDOUT_FACT_GOLD_FILE = "testdata/fact_gold/fact_gold_holdout_v1.json"
+#: 保留用の3つの答えの正解（第76回 付録2。承認済み）
+ROW_GOLD_HOLDOUT_FILE = "testdata/row_gold/row_gold_holdout_v1.json"
 REGISTRY_PATH = "registry/registry.json"
 OUT_DIR = "out/row_eval"
 
@@ -379,6 +391,21 @@ class ItemResult:
         return bool(self.word_cue.get("atypical"))
 
     @property
+    def routed_flagged(self) -> bool:
+        """人に回ったか(ゲートが1つでも立った)。"""
+        return bool(self.gates)
+
+    @property
+    def llm_deviation_flagged(self) -> bool:
+        """LLM の答えが規則だけの版から外れたか(`row_rule_deviation` が立った)。"""
+        return "row_rule_deviation" in self.gates
+
+    @property
+    def combined_flagged(self) -> bool:
+        """併用(第76回 パートB)。LLM の外れ、または語の手がかりのどちらかが立つ。"""
+        return self.llm_deviation_flagged or self.word_cue_flagged
+
+    @property
     def word_cue_detection(self) -> bool:
         """語の手がかりが典型でない件を拾ったか。"""
         return self.is_atypical and self.word_cue_flagged
@@ -419,6 +446,8 @@ class ItemResult:
             "gold_table_source": self.gold_table_source,
             "word_cue": dict(self.word_cue),
             "word_cue_flagged": self.word_cue_flagged,
+            "llm_deviation_flagged": self.llm_deviation_flagged,
+            "combined_flagged": self.combined_flagged,
             "false_deviation": self.false_deviation,
             "detection_success": self.detection_success,
             "answered_as_rule_only": self.answered_as_rule_only,
@@ -477,7 +506,53 @@ def build_summary(
         "word_cue_false": sum(1 for r in items if r.word_cue_false),
         "deviation_kinds": _count_deviations(items),
         "gates": _count_gates(items),
+        # 第76回 パートB(11.9節): 見分けの比べ。すべて参考指標でゲートにしない
+        "detection": _detection_table(items),
     }
+
+
+#: 見分けの付け方(11.9節)。`summary.detection` の鍵と、その数え方。
+DETECTORS: dict[str, str] = {
+    "routed": "人に回った(ゲートが1つでも立った)",
+    "llm_deviation": "LLM の答えが規則だけの版から外れた(row_rule_deviation)",
+    "llm_readable_deviation": "答えが読めて外れた(K127・K135)",
+    "word_cue": "語の手がかり(11.8節)",
+    "combined": "併用(LLM の外れ または 語の手がかり)",
+}
+
+
+def _flagged(item: ItemResult, detector: str) -> bool:
+    if detector == "routed":
+        return item.routed_flagged
+    if detector == "llm_deviation":
+        return item.llm_deviation_flagged
+    if detector == "llm_readable_deviation":
+        return bool(item.deviations) and "answer_invalid" not in item.deviations
+    if detector == "word_cue":
+        return item.word_cue_flagged
+    if detector == "combined":
+        return item.combined_flagged
+    raise ValueError(detector)
+
+
+def _detection_table(items: list[ItemResult]) -> dict:
+    """見分けごとに、拾った件・見分けの漏れ・典型の件で誤って拾った件を数える。"""
+    out: dict[str, dict] = {}
+    atypical = [r for r in items if r.is_atypical]
+    typical = [r for r in items if not r.is_atypical]
+    for detector in DETECTORS:
+        hits = [r for r in atypical if _flagged(r, detector)]
+        out[detector] = {
+            "flagged": sum(1 for r in items if _flagged(r, detector)),
+            "detected": len(hits),
+            "missed": len(atypical) - len(hits),
+            "missed_orders": [r.order for r in atypical if not _flagged(r, detector)],
+            "false": sum(1 for r in typical if _flagged(r, detector)),
+            "false_orders": [r.order for r in typical if _flagged(r, detector)],
+            "atypical_items": len(atypical),
+            "typical_items": len(typical),
+        }
+    return out
 
 
 def _count_deviations(items: list[ItemResult]) -> dict:
@@ -541,12 +616,25 @@ def run(
 
     started = time.monotonic()
     results: list[ItemResult] = []
+    excluded: list[dict] = []
     for item in items:
         gold = item["gold"]
         ir = gold["ir"]
         gold_id = gold["gold_id"]
-        columns = columns_from_gold(gold, registry)
         entry = answers.get(gold_id, {})
+        if entry.get("exclude"):
+            # 第76回 パートA: 正解で「評価から外す」と決めた件(許可規定など)
+            excluded.append(
+                {
+                    "order": item["order"],
+                    "gold_id": gold_id,
+                    "reason": entry.get("exclude_reason", ""),
+                }
+            )
+            if verbose:
+                print(f"[{item['order']}/{len(items)}] {gold_id}（評価から外す）")
+            continue
+        columns = columns_from_gold(gold, registry)
         expressible = bool(entry.get("expressible", True))
         if verbose:
             print(
@@ -603,7 +691,7 @@ def run(
             )
 
     return {
-        "design": "前段 v0.21（第3要素「行の構成」）",
+        "design": "前段 v0.22（第3要素「行の構成」）",
         "mode": mode,
         "model": model_name,
         "row_gold_file": str(row_gold_file),
@@ -615,6 +703,7 @@ def run(
         # 第72回 パートC2: 典型の件と典型でない件に分ける
         "summary_typical": build_summary(results, atypical=False),
         "summary_atypical": build_summary(results, atypical=True),
+        "excluded": excluded,
         "inexpressible": [
             {
                 "gold_id": gid,
@@ -697,11 +786,11 @@ def recount(
             )
         )
     return {
-        "design": "前段 v0.21（第3要素「行の構成」）",
+        "design": "前段 v0.22（第3要素「行の構成」）",
         "mode": "recount",
         "model": payload.get("model", ""),
         "recounted_from": payload.get("mode", ""),
-        "recount_note": "済んだ答えを v0.21 の設計で数え直した（LLM は回していない）",
+        "recount_note": "済んだ答えを v0.22 の設計で数え直した（LLM は回していない）",
         "row_gold_file": str(row_gold_file),
         "dev_gold_file": None if dev_gold_file is None else str(dev_gold_file),
         "registry": str(registry_path),
@@ -716,7 +805,7 @@ def recount(
 
 
 MODE_LABELS = {
-    "recount": "済んだ結果を v0.21 で数え直した版（LLM なし）",
+    "recount": "済んだ結果を v0.22 で数え直した版（LLM なし）",
     "rule_only": "規則だけの版（11.4節。LLM なし）",
     "gold_answer": "正解の3つの答えで組んだ版（パートC）",
     "llm": "LLM の版",
@@ -760,6 +849,20 @@ def print_summary(out: dict) -> None:
         f"（拾った {s['word_cue_detections']}/{s['atypical_items']}"
         f"／典型の件で誤って拾った {s['word_cue_false']}）"
     )
+    detection = s.get("detection") or {}
+    if detection:
+        first = next(iter(detection.values()))
+        print(
+            f"見分けの比べ（参考指標。ゲートにしない。"
+            f"典型でない {first['atypical_items']}件／典型 {first['typical_items']}件）:"
+        )
+        for key, label in DETECTORS.items():
+            d = detection[key]
+            print(
+                f"  {label}: 拾った {d['detected']}/{d['atypical_items']}"
+                f"／**見分けの漏れ {d['missed']}**{d['missed_orders'] or ''}"
+                f"／典型で誤って {d['false']}{d['false_orders'] or ''}"
+            )
     tp = out.get("summary_typical")
     at = out.get("summary_atypical")
     if tp and at and at["items"]:
@@ -804,6 +907,12 @@ def main(argv: Optional[list[str]] = None) -> int:
         "6〜25番は決定表を持たないので、比べ先は承認済みの3つの答えから組んだ表（第72回 パートB）",
     )
     parser.add_argument("--dev-gold", default=DEV_FACT_GOLD_FILE)
+    parser.add_argument(
+        "--holdout",
+        action="store_true",
+        help="保留用12件（第76回 パートA。6番は正解で外す）を流す。"
+        "**1回しか流せない**ので、流す前に Kazuhiro さんの確認を取る（S2）",
+    )
     parser.add_argument("--registry", default=REGISTRY_PATH)
     parser.add_argument("--out", default=OUT_DIR)
     parser.add_argument(
@@ -859,12 +968,20 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(f"\n数え直した結果: {dest}")
         return 0
 
-    row_gold = args.row_gold or (ROW_GOLD_FILE_V3 if args.dev else ROW_GOLD_FILE)
+    if args.holdout:
+        row_gold = args.row_gold or ROW_GOLD_HOLDOUT_FILE
+        dev_gold = HOLDOUT_FACT_GOLD_FILE
+    elif args.dev:
+        row_gold = args.row_gold or ROW_GOLD_FILE_V3
+        dev_gold = args.dev_gold
+    else:
+        row_gold = args.row_gold or ROW_GOLD_FILE
+        dev_gold = None
     out = run(
         args.gold_dir,
         args.registry,
         row_gold_file=row_gold,
-        dev_gold_file=args.dev_gold if args.dev else None,
+        dev_gold_file=dev_gold,
         rule_only=args.rule_only,
         use_gold_answer=args.use_gold_answer,
         model=args.model,
@@ -872,7 +989,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     )
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / f"result_{out['mode']}.json"
+    prefix = "holdout_" if args.holdout else ("dev_" if args.dev else "")
+    path = out_dir / f"result_{prefix}{out['mode']}.json"
     path.write_text(
         json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
