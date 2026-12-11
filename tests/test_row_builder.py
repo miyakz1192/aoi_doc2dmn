@@ -1,4 +1,4 @@
-"""第3要素「行の構成」のテスト(前段設計書 v0.22 11章・第68回〜第76回)。
+"""第3要素「行の構成」のテスト(前段設計書 v0.23 11章・第68回〜第80回)。
 
 手順ごとに1つずつ確かめる。HANDOFF が名指しした点を押さえる。
 
@@ -23,6 +23,11 @@
   見分け（11.8節。語ごとに1件）／保留用の候補13件の列と値が事実の抽出の正解と一致すること
 - 第76回：保留用の正解12件（6番は外す）が確かめをすべて通ること（パートA の完了の条件。
   **表は自分自身とだけ比べる**。P20）／併用の見分けがどちらか一方で立つこと（パートB）
+- 第78回：保留評価の結果（14b はすり抜け0件）と下限・上限の数字（**1回しか流せない**ので
+  後の直しで動かないように固定する）
+- 第80回：語の手がかりの疑いのゲート `row_word_cue_atypical` が、14b の答えとは独立に
+  立つこと（語だけ／14b の外れだけ／両方／どちらも無し。パートA）／出力する表を変えない
+  こと（K120）／併用のゲートで数え直しても両セットですり抜けが増えないこと（パートB・S6）
 """
 from __future__ import annotations
 
@@ -769,11 +774,18 @@ def test_the_answers_reproduce_every_gold_table():
     assert (s["holes"], s["over_prohibited"], s["level_differs"]) == (0, 0, 0)
     assert s["same"] == s["combinations"] == 67
     assert s["slipped"] == 0
-    # パートB の完了の条件: 正解が典型でない2件だけでゲートが立つ
+    # パートB の完了の条件: 正解が典型でない2件で row_rule_deviation が立つ。
+    # v0.23 では語の手がかりのゲート(row_word_cue_atypical)も独立に立つ(第80回 パートA)
     by_id = {i["gold_id"]: i for i in out["items"]}
     assert by_id["mhlw_r7dec_art21_3"]["gates"] == ["row_rule_deviation", "row_multi_norm"]
-    assert by_id["aoi_johokanri_art14"]["gates"] == ["row_rule_deviation", "row_multi_norm"]
-    for gold_id in ("ipa_secguide_v4_6_7_1", "mhlw_r7dec_art11_1", "ipa_secguide_v4_personnel_2"):
+    assert by_id["aoi_johokanri_art14"]["gates"] == [
+        "row_rule_deviation",
+        "row_multi_norm",
+        "row_word_cue_atypical",
+    ]
+    # 2番は典型だが語の手がかりが拾う(誤報。11.9節で数えている2件のうちの1件)
+    assert by_id["mhlw_r7dec_art11_1"]["gates"] == ["row_word_cue_atypical"]
+    for gold_id in ("ipa_secguide_v4_6_7_1", "ipa_secguide_v4_personnel_2"):
         assert by_id[gold_id]["gates"] == [], gold_id
     assert s["atypical_items"] == 2
     assert s["rule_identical_slips"] == 0
@@ -824,7 +836,11 @@ def test_the_rule_only_version_on_dev25_only_misses_the_atypical_items():
     )
     assert out["summary_typical"]["behaviour_matches"] == 20
     assert out["summary_typical"]["holes"] == 0
-    assert out["summary_atypical"]["slipped"] == 5
+    # v0.23: 語の手がかりのゲートが典型でない5件のうち4件を拾うので、歯止めの無い
+    # すり抜けは4番(第21条第3項)の1件だけになる(第80回 パートB。(A)を採らなかった理由)
+    assert out["summary_atypical"]["slipped"] == 1
+    assert [i["order"] for i in out["items"] if i["slipped"]] == [4]
+    # 「答えが規則だけの版と同じで穴がある表」の数え方は変わらない(5件)
     assert out["summary"]["rule_identical_slips"] == 5
 
 
@@ -840,10 +856,12 @@ def test_the_rule_only_version_raises_no_rule_deviation_gate():
     s = out["summary"]
     assert s["gates"].get("row_rule_deviation", 0) == 0
     assert s["answered_as_rule_only"] == 5
-    # 典型の3件は当てる。典型でない2件で穴が出て、歯止めが無い(11.6節の残る弱み)
+    # 典型の3件は当てる。典型でない2件で穴が出る(11.6節の残る弱み)
     assert s["behaviour_matches"] == 3
     assert s["rule_identical_slips"] == 2
-    assert s["slipped"] == 2
+    # v0.23: 語の手がかりのゲートが5番を拾うので、歯止めの無いすり抜けは4番だけ
+    assert s["slipped"] == 1
+    assert s["gates"].get("row_word_cue_atypical", 0) == 2
 
 
 def test_the_v018_results_can_be_recounted_without_an_llm():
@@ -880,6 +898,8 @@ def test_the_row_gates_are_split_into_suspicion_and_design_check():
         "row_fact_unused",
         "row_rule_deviation",
         "row_exception_detected",
+        # v0.23 で追加(P53 再改訂。第80回の判断(C)=併用)
+        "row_word_cue_atypical",
     }
     assert set(DESIGN_CHECK_GATES) >= {"row_multi_norm", "row_escalation"}
     gates = ReviewGates(
@@ -888,6 +908,7 @@ def test_the_row_gates_are_split_into_suspicion_and_design_check():
         row_exception_detected=True,
         row_multi_norm=True,
         row_escalation=True,
+        row_word_cue_atypical=True,
     )
     assert gates.gate_names() == [
         "row_fact_unused",
@@ -895,8 +916,10 @@ def test_the_row_gates_are_split_into_suspicion_and_design_check():
         "row_exception_detected",
         "row_multi_norm",
         "row_escalation",
+        "row_word_cue_atypical",
     ]
-    assert len(gates.reasons()) == 5
+    assert len(gates.reasons()) == 6
+    assert gate_kind("row_word_cue_atypical") == "suspicion"
 
 
 def test_row_direction_mixed_is_retired_but_still_readable():
@@ -904,6 +927,79 @@ def test_row_direction_mixed_is_retired_but_still_readable():
     assert "row_direction_mixed" not in SUSPICION_GATES
     assert RETIRED_GATES["row_direction_mixed"] == "suspicion"
     assert gate_kind("row_direction_mixed") == "suspicion"
+
+
+# --------------------------------------------------------------------------
+# 第80回 パートA: 語の手がかりを疑いのゲートにする(P53 再改訂【v0.23】)
+# --------------------------------------------------------------------------
+
+#: 手がかりの語「のみ」がある条文(語の手がかりは「典型でない」と言う)
+CUE_CLAUSE = "経理担当のみ、社外で閲覧してはならない。"
+#: 手がかりの語が無く、否定の語がある条文(語の手がかりは「典型」と言う)
+PLAIN_CLAUSE = "社外で閲覧してはならない。"
+
+#: 規則だけの版から外れる答え(必要な側の列)。row_rule_deviation が立つ
+DEVIATING_ANSWER = {
+    "columns": {"role": "required", "place": "forbidden"},
+    "rows": [{"role": ["経理担当"], "place": ["社外", "出張先"]}],
+    "level": "禁止",
+}
+
+
+def test_the_word_cue_gate_stands_alone_when_the_answer_follows_the_rule():
+    """語の手がかりだけで立つ(LLM の答えは規則だけの版と同じ)。"""
+    built = build(answer(), clause_text=CUE_CLAUSE)
+    assert built.gates.row_word_cue_atypical is True
+    assert built.gates.row_rule_deviation is False
+    assert built.gates.gate_names() == ["row_word_cue_atypical"]
+    assert any("語の手がかり: のみ" in w for w in built.trace.gate_reasons)
+
+
+def test_the_llm_deviation_gate_stands_alone_when_the_words_are_typical():
+    """14b の外れだけで立つ(語の手がかりは「典型」と言う)。"""
+    built = build(DEVIATING_ANSWER, clause_text=PLAIN_CLAUSE)
+    assert built.gates.row_rule_deviation is True
+    assert built.gates.row_word_cue_atypical is False
+
+
+def test_both_gates_stand_together_and_are_independent():
+    """併用(第80回の判断(C))。2つは独立に立つので、両方立つこともある。"""
+    built = build(DEVIATING_ANSWER, clause_text=CUE_CLAUSE)
+    assert built.gates.row_rule_deviation is True
+    assert built.gates.row_word_cue_atypical is True
+    assert built.gates.should_review is True
+
+
+def test_neither_gate_stands_on_a_typical_clause_with_a_rule_only_answer():
+    built = build(answer(), clause_text=PLAIN_CLAUSE)
+    assert built.gates.row_word_cue_atypical is False
+    assert built.gates.row_rule_deviation is False
+    assert built.gates.gate_names() == []
+
+
+def test_the_word_cue_gate_does_not_change_the_table_it_outputs():
+    """K120 のまま: ゲートは人に回すだけで、出力する表には触らない。"""
+    with_cue = build(answer(), clause_text=CUE_CLAUSE)
+    without = build(answer(), clause_text=PLAIN_CLAUSE)
+    assert with_cue.table == without.table
+    assert with_cue.trace.word_cue["cues"] == ["のみ"]
+    assert without.trace.word_cue["atypical"] is False
+
+
+def test_the_word_cue_gate_also_stands_without_an_llm_call():
+    """規則だけの版・正解の答えの版でも立つ(LLM を呼ばないので費用は0)。"""
+    builder = RowBuilder(None)
+    built = builder.build(
+        key="sample_clause_1",
+        clause_ref="見本規程 第1条",
+        clause_text=CUE_CLAUSE,
+        action_name="閲覧",
+        action_surface="閲覧",
+        columns=columns_abc(),
+        rule_only=True,
+    )
+    assert built.trace.llm_calls == 0
+    assert built.gates.gate_names() == ["row_word_cue_atypical"]
 
 
 def test_none_of_the_approved_dev25_answers_drops_a_value():
@@ -945,8 +1041,13 @@ def test_the_summary_counts_the_word_cue_detection_beside_the_llm_one():
     for key in ("word_cue_flagged", "word_cue_detections", "word_cue_false"):
         assert key in s
     assert s["word_cue_flagged"] == s["word_cue_detections"] + s["word_cue_false"]
-    # ゲートにはしないので、人に回る件数には入らない(規則だけの版は1件だけ回る)
-    assert s["routed"] == 1
+    # v0.23: ゲートに昇格したので人に回る件数に入る(規則だけの版でも6件回る。
+    # 語の手がかり6件＋例外の語1件で、5番は両方が立つ)
+    assert s["routed"] == 6
+    assert s["gates"]["row_word_cue_atypical"] == s["word_cue_flagged"] == 6
+    # ゲートと参考指標はいつも同じ値になる
+    for item in out["items"]:
+        assert ("row_word_cue_atypical" in item["gates"]) is item["word_cue_flagged"]
     assert out["summary_atypical"]["word_cue_detections"] == s["word_cue_detections"]
     assert out["summary_typical"]["word_cue_false"] == s["word_cue_false"]
     # 語の手がかりは条文本文だけを見る(context は見ない)
@@ -1346,3 +1447,82 @@ def test_the_holdout_bounds_are_fixed_here():
     assert high["summary"]["same"] == high["summary"]["combinations"] == 154
     assert high["summary"]["slipped"] == 0
     assert high["summary"]["routed"] == 9
+
+
+# --------------------------------------------------------------------------
+# 第80回 パートB: 併用のゲートで数え直した結果(LLM は回していない)
+# --------------------------------------------------------------------------
+
+V023_RESULTS = {
+    ("dev25", "14b"): "docs/eval/row_eval_dev25_20261211_v023_14b_recounted.json",
+    ("dev25", "rule_only"): "docs/eval/row_eval_dev25_20261211_v023_rule_only.json",
+    ("dev25", "gold_answer"): "docs/eval/row_eval_dev25_20261211_v023_gold_answer.json",
+    ("holdout12", "14b"): "docs/eval/row_eval_holdout12_20261211_v023_14b_recounted.json",
+    ("holdout12", "rule_only"): "docs/eval/row_eval_holdout12_20261211_v023_rule_only.json",
+    ("holdout12", "gold_answer"): "docs/eval/row_eval_holdout12_20261211_v023_gold_answer.json",
+}
+
+V022_RESULTS = {
+    ("dev25", "14b"): "docs/eval/row_eval_dev25_20261211_v022_14b_recounted.json",
+    ("dev25", "rule_only"): "docs/eval/row_eval_dev25_20261211_v022_rule_only.json",
+    ("dev25", "gold_answer"): "docs/eval/row_eval_dev25_20261211_v022_gold_answer.json",
+    ("holdout12", "14b"): "docs/eval/row_eval_holdout12_20261211_v022_14b.json",
+    ("holdout12", "rule_only"): "docs/eval/row_eval_holdout12_20261211_v022_rule_only.json",
+    ("holdout12", "gold_answer"): "docs/eval/row_eval_holdout12_20261211_v022_gold_answer.json",
+}
+
+
+def _v023(key):
+    return json.loads((ROOT / V023_RESULTS[key]).read_text(encoding="utf-8"))
+
+
+def test_the_combined_gate_keeps_both_sets_at_zero_slips():
+    """パートB の完了の条件: 14b の数え直しで、どちらのセットもすり抜け0件(S6)。"""
+    for name in ("dev25", "holdout12"):
+        s = _v023((name, "14b"))["summary"]
+        assert s["slipped"] == 0, name
+        assert s["rule_identical_slips"] == 0, name
+        assert s["detection"]["combined"]["missed"] == 0, name
+
+
+def test_the_combined_gate_only_adds_routing_and_never_changes_the_tables():
+    """ゲートを足しただけなので、表の振る舞い（穴・しすぎ・一致）は1つも動かない。"""
+    for key in V023_RESULTS:
+        new = _v023(key)["summary"]
+        old = json.loads((ROOT / V022_RESULTS[key]).read_text(encoding="utf-8"))["summary"]
+        for field in ("same", "combinations", "holes", "over_prohibited", "level_differs"):
+            assert new[field] == old[field], (key, field)
+        assert new["routed"] >= old["routed"], key
+        assert new["slipped"] <= old["slipped"], key
+
+
+def test_the_v023_counts_of_the_two_sets_are_fixed_here():
+    """第80回 パートB の報告の数字を固定する。"""
+    # 開発用25件（典型20／典型でない5）
+    dev = _v023(("dev25", "14b"))["summary"]
+    assert (dev["slipped"], dev["routed"]) == (0, 14)
+    assert dev["gates"]["row_word_cue_atypical"] == 6
+    assert dev["detection"]["combined"]["false"] == 9
+    dev_low = _v023(("dev25", "rule_only"))["summary"]
+    # 語の手がかりだけ（＝(A)）なら、開発用で1件すり抜ける。これが (C) を採った理由
+    assert (dev_low["slipped"], dev_low["routed"]) == (1, 6)
+    dev_high = _v023(("dev25", "gold_answer"))["summary"]
+    assert (dev_high["slipped"], dev_high["routed"]) == (0, 7)
+    # 保留用12件（典型3／典型でない9。K140 で使用済み＝以後は開発用）
+    hold = _v023(("holdout12", "14b"))["summary"]
+    assert (hold["slipped"], hold["routed"]) == (0, 11)
+    assert hold["gates"]["row_word_cue_atypical"] == 9
+    assert hold["detection"]["combined"]["false"] == 2
+    hold_low = _v023(("holdout12", "rule_only"))["summary"]
+    # 保留用では語の手がかりが9件すべてを拾うので、規則だけの版でもすり抜け0件
+    assert (hold_low["slipped"], hold_low["routed"]) == (0, 9)
+    hold_high = _v023(("holdout12", "gold_answer"))["summary"]
+    assert (hold_high["slipped"], hold_high["routed"]) == (0, 9)
+
+
+def test_the_v023_results_say_they_are_v023_and_used_no_llm():
+    for key, path in V023_RESULTS.items():
+        out = json.loads((ROOT / path).read_text(encoding="utf-8"))
+        assert out["design"] == "前段 v0.23（第3要素「行の構成」）", key
+        assert out["mode"] in ("recount", "rule_only", "gold_answer"), key
+        assert sum(i["trace"]["llm_calls"] for i in out["items"]) == 0, key

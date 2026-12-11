@@ -208,6 +208,9 @@ SUSPICION_GATES: tuple[str, ...] = (
     "row_fact_unused",
     "row_rule_deviation",
     "row_exception_detected",
+    # 語の手がかり(11.8節)が「典型でない」と判定した(P53 再改訂【v0.23】。第80回の
+    # 判断(C)。row_rule_deviation と併用し、どちらかが立てば人に回す)
+    "row_word_cue_atypical",
 )
 DESIGN_CHECK_GATES: tuple[str, ...] = (
     "new_action_unapproved",
@@ -937,6 +940,11 @@ class ReviewGates:
     row_multi_norm: bool = False
     # 結論の段(P47(c))でエスカレーションを選んだ(P53。設計上の確認)。
     row_escalation: bool = False
+    # 条文の語の手がかり(11.8節)が「典型でない」と判定した(P53 再改訂【v0.23】)。
+    # LLM を使わずに条文本文だけで立てるゲートで、row_rule_deviation とは独立に立つ。
+    # 第80回の判断(C)=併用: どちらかが「典型でない」と言えば人に回す。14b の見分けの
+    # 漏れ(語の手がかりが拾えない条文)と、語の手がかりの漏れを互いに埋める。
+    row_word_cue_atypical: bool = False
 
     @property
     def should_review(self) -> bool:
@@ -967,6 +975,7 @@ class ReviewGates:
             "row_exception_detected",
             "row_multi_norm",
             "row_escalation",
+            "row_word_cue_atypical",
         ]
         return [n for n in names if getattr(self, n)]
 
@@ -1025,6 +1034,8 @@ class ReviewGates:
             out.append("別々の条件の組み合わせを規制していると判定し、行を分けた")
         if self.row_escalation:
             out.append("結論の段をエスカレーションにした(禁止ではない)")
+        if self.row_word_cue_atypical:
+            out.append("条文の語の手がかりが「典型でない」と判定した(11.8節)")
         return out
 
 

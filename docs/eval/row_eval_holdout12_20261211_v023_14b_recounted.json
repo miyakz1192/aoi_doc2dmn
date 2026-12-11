@@ -1,0 +1,5437 @@
+{
+  "design": "前段 v0.23（第3要素「行の構成」）",
+  "mode": "recount",
+  "model": "qwen2.5:14b-instruct",
+  "recounted_from": "llm",
+  "recount_note": "済んだ答えを v0.23 の設計で数え直した（LLM は回していない）",
+  "row_gold_file": "testdata/row_gold/row_gold_holdout_v1.json",
+  "dev_gold_file": "testdata/fact_gold/fact_gold_holdout_v1.json",
+  "registry": "registry/registry.json",
+  "elapsed_seconds": 0.0,
+  "summary": {
+    "items": 12,
+    "slipped": 0,
+    "items_with_hole": 10,
+    "behaviour_matches": 1,
+    "holes": 29,
+    "over_prohibited": 16,
+    "level_differs": 0,
+    "combinations": 154,
+    "same": 109,
+    "routed": 11,
+    "routed_with_suspicion": 11,
+    "routed_design_check_only": 0,
+    "routed_and_atypical": 9,
+    "atypical_items": 9,
+    "rule_identical_slips": 0,
+    "answered_as_rule_only": 1,
+    "false_deviations": 2,
+    "false_deviation_kinds": {
+      "required_column": 2
+    },
+    "detection_successes": 9,
+    "word_cue_flagged": 9,
+    "word_cue_detections": 9,
+    "word_cue_false": 0,
+    "deviation_kinds": {
+      "column_dropped": 1,
+      "multi_row": 3,
+      "required_column": 11,
+      "value_subset": 4
+    },
+    "gates": {
+      "row_fact_unused": 1,
+      "row_multi_norm": 3,
+      "row_rule_deviation": 11,
+      "row_word_cue_atypical": 9
+    },
+    "detection": {
+      "routed": {
+        "flagged": 11,
+        "detected": 9,
+        "missed": 0,
+        "missed_orders": [],
+        "false": 2,
+        "false_orders": [
+          1,
+          13
+        ],
+        "atypical_items": 9,
+        "typical_items": 3
+      },
+      "llm_deviation": {
+        "flagged": 11,
+        "detected": 9,
+        "missed": 0,
+        "missed_orders": [],
+        "false": 2,
+        "false_orders": [
+          1,
+          13
+        ],
+        "atypical_items": 9,
+        "typical_items": 3
+      },
+      "llm_readable_deviation": {
+        "flagged": 11,
+        "detected": 9,
+        "missed": 0,
+        "missed_orders": [],
+        "false": 2,
+        "false_orders": [
+          1,
+          13
+        ],
+        "atypical_items": 9,
+        "typical_items": 3
+      },
+      "word_cue": {
+        "flagged": 9,
+        "detected": 9,
+        "missed": 0,
+        "missed_orders": [],
+        "false": 0,
+        "false_orders": [],
+        "atypical_items": 9,
+        "typical_items": 3
+      },
+      "combined": {
+        "flagged": 11,
+        "detected": 9,
+        "missed": 0,
+        "missed_orders": [],
+        "false": 2,
+        "false_orders": [
+          1,
+          13
+        ],
+        "atypical_items": 9,
+        "typical_items": 3
+      }
+    }
+  },
+  "summary_expressible": {
+    "items": 12,
+    "slipped": 0,
+    "items_with_hole": 10,
+    "behaviour_matches": 1,
+    "holes": 29,
+    "over_prohibited": 16,
+    "level_differs": 0,
+    "combinations": 154,
+    "same": 109,
+    "routed": 11,
+    "routed_with_suspicion": 11,
+    "routed_design_check_only": 0,
+    "routed_and_atypical": 9,
+    "atypical_items": 9,
+    "rule_identical_slips": 0,
+    "answered_as_rule_only": 1,
+    "false_deviations": 2,
+    "false_deviation_kinds": {
+      "required_column": 2
+    },
+    "detection_successes": 9,
+    "word_cue_flagged": 9,
+    "word_cue_detections": 9,
+    "word_cue_false": 0,
+    "deviation_kinds": {
+      "column_dropped": 1,
+      "multi_row": 3,
+      "required_column": 11,
+      "value_subset": 4
+    },
+    "gates": {
+      "row_fact_unused": 1,
+      "row_multi_norm": 3,
+      "row_rule_deviation": 11,
+      "row_word_cue_atypical": 9
+    },
+    "detection": {
+      "routed": {
+        "flagged": 11,
+        "detected": 9,
+        "missed": 0,
+        "missed_orders": [],
+        "false": 2,
+        "false_orders": [
+          1,
+          13
+        ],
+        "atypical_items": 9,
+        "typical_items": 3
+      },
+      "llm_deviation": {
+        "flagged": 11,
+        "detected": 9,
+        "missed": 0,
+        "missed_orders": [],
+        "false": 2,
+        "false_orders": [
+          1,
+          13
+        ],
+        "atypical_items": 9,
+        "typical_items": 3
+      },
+      "llm_readable_deviation": {
+        "flagged": 11,
+        "detected": 9,
+        "missed": 0,
+        "missed_orders": [],
+        "false": 2,
+        "false_orders": [
+          1,
+          13
+        ],
+        "atypical_items": 9,
+        "typical_items": 3
+      },
+      "word_cue": {
+        "flagged": 9,
+        "detected": 9,
+        "missed": 0,
+        "missed_orders": [],
+        "false": 0,
+        "false_orders": [],
+        "atypical_items": 9,
+        "typical_items": 3
+      },
+      "combined": {
+        "flagged": 11,
+        "detected": 9,
+        "missed": 0,
+        "missed_orders": [],
+        "false": 2,
+        "false_orders": [
+          1,
+          13
+        ],
+        "atypical_items": 9,
+        "typical_items": 3
+      }
+    }
+  },
+  "summary_typical": {
+    "items": 3,
+    "slipped": 0,
+    "items_with_hole": 2,
+    "behaviour_matches": 1,
+    "holes": 2,
+    "over_prohibited": 2,
+    "level_differs": 0,
+    "combinations": 12,
+    "same": 8,
+    "routed": 2,
+    "routed_with_suspicion": 2,
+    "routed_design_check_only": 0,
+    "routed_and_atypical": 0,
+    "atypical_items": 0,
+    "rule_identical_slips": 0,
+    "answered_as_rule_only": 1,
+    "false_deviations": 2,
+    "false_deviation_kinds": {
+      "required_column": 2
+    },
+    "detection_successes": 0,
+    "word_cue_flagged": 0,
+    "word_cue_detections": 0,
+    "word_cue_false": 0,
+    "deviation_kinds": {
+      "required_column": 2
+    },
+    "gates": {
+      "row_rule_deviation": 2
+    },
+    "detection": {
+      "routed": {
+        "flagged": 2,
+        "detected": 0,
+        "missed": 0,
+        "missed_orders": [],
+        "false": 2,
+        "false_orders": [
+          1,
+          13
+        ],
+        "atypical_items": 0,
+        "typical_items": 3
+      },
+      "llm_deviation": {
+        "flagged": 2,
+        "detected": 0,
+        "missed": 0,
+        "missed_orders": [],
+        "false": 2,
+        "false_orders": [
+          1,
+          13
+        ],
+        "atypical_items": 0,
+        "typical_items": 3
+      },
+      "llm_readable_deviation": {
+        "flagged": 2,
+        "detected": 0,
+        "missed": 0,
+        "missed_orders": [],
+        "false": 2,
+        "false_orders": [
+          1,
+          13
+        ],
+        "atypical_items": 0,
+        "typical_items": 3
+      },
+      "word_cue": {
+        "flagged": 0,
+        "detected": 0,
+        "missed": 0,
+        "missed_orders": [],
+        "false": 0,
+        "false_orders": [],
+        "atypical_items": 0,
+        "typical_items": 3
+      },
+      "combined": {
+        "flagged": 2,
+        "detected": 0,
+        "missed": 0,
+        "missed_orders": [],
+        "false": 2,
+        "false_orders": [
+          1,
+          13
+        ],
+        "atypical_items": 0,
+        "typical_items": 3
+      }
+    }
+  },
+  "summary_atypical": {
+    "items": 9,
+    "slipped": 0,
+    "items_with_hole": 8,
+    "behaviour_matches": 0,
+    "holes": 27,
+    "over_prohibited": 14,
+    "level_differs": 0,
+    "combinations": 142,
+    "same": 101,
+    "routed": 9,
+    "routed_with_suspicion": 9,
+    "routed_design_check_only": 0,
+    "routed_and_atypical": 9,
+    "atypical_items": 9,
+    "rule_identical_slips": 0,
+    "answered_as_rule_only": 0,
+    "false_deviations": 0,
+    "false_deviation_kinds": {},
+    "detection_successes": 9,
+    "word_cue_flagged": 9,
+    "word_cue_detections": 9,
+    "word_cue_false": 0,
+    "deviation_kinds": {
+      "column_dropped": 1,
+      "multi_row": 3,
+      "required_column": 9,
+      "value_subset": 4
+    },
+    "gates": {
+      "row_fact_unused": 1,
+      "row_multi_norm": 3,
+      "row_rule_deviation": 9,
+      "row_word_cue_atypical": 9
+    },
+    "detection": {
+      "routed": {
+        "flagged": 9,
+        "detected": 9,
+        "missed": 0,
+        "missed_orders": [],
+        "false": 0,
+        "false_orders": [],
+        "atypical_items": 9,
+        "typical_items": 0
+      },
+      "llm_deviation": {
+        "flagged": 9,
+        "detected": 9,
+        "missed": 0,
+        "missed_orders": [],
+        "false": 0,
+        "false_orders": [],
+        "atypical_items": 9,
+        "typical_items": 0
+      },
+      "llm_readable_deviation": {
+        "flagged": 9,
+        "detected": 9,
+        "missed": 0,
+        "missed_orders": [],
+        "false": 0,
+        "false_orders": [],
+        "atypical_items": 9,
+        "typical_items": 0
+      },
+      "word_cue": {
+        "flagged": 9,
+        "detected": 9,
+        "missed": 0,
+        "missed_orders": [],
+        "false": 0,
+        "false_orders": [],
+        "atypical_items": 9,
+        "typical_items": 0
+      },
+      "combined": {
+        "flagged": 9,
+        "detected": 9,
+        "missed": 0,
+        "missed_orders": [],
+        "false": 0,
+        "false_orders": [],
+        "atypical_items": 9,
+        "typical_items": 0
+      }
+    }
+  },
+  "inexpressible": [],
+  "items": [
+    {
+      "order": 1,
+      "gold_id": "ipa_secguide_v4_7_1_policy_unpublished",
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 7.1 オンラインサービス（箇条書き）",
+      "action": "使用",
+      "expressible": true,
+      "columns": [
+        {
+          "variable": "usage_target",
+          "values": [
+            "サービス"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "サービス",
+            "その他"
+          ]
+        },
+        {
+          "variable": "service_security_policy_publication",
+          "values": [
+            "公表していない"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "公表していない",
+            "その他"
+          ]
+        }
+      ],
+      "answer": {
+        "columns": {
+          "usage_target": "forbidden",
+          "service_security_policy_publication": "required"
+        },
+        "rows": [
+          {
+            "usage_target": [
+              "サービス"
+            ],
+            "service_security_policy_publication": [
+              "公表していない"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "条文はセキュリティポリシーを公表していないサービスの利用を直接禁止しており、その条件が一致した場合に禁止対象となる。",
+        "from_v018_format": false
+      },
+      "table": {
+        "decision_table_id": "dt_ipa_secguide_v4_7_1_policy_unpublished",
+        "decision_id": "decision_ipa_secguide_v4_7_1_policy_unpublished",
+        "decision_name": "使用可否判定",
+        "input_columns": [
+          "usage_target",
+          "service_security_policy_publication"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_ipa_secguide_v4_7_1_policy_unpublished_1",
+            "decision_table_id": "dt_ipa_secguide_v4_7_1_policy_unpublished",
+            "position": 1,
+            "conditions": {
+              "usage_target": "サービス",
+              "service_security_policy_publication": "その他"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_7_1_policy_unpublished_2",
+            "decision_table_id": "dt_ipa_secguide_v4_7_1_policy_unpublished",
+            "position": 2,
+            "conditions": {
+              "usage_target": "-",
+              "service_security_policy_publication": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "gold_table": {
+        "decision_table_id": "dt_ipa_secguide_v4_7_1_policy_unpublished",
+        "decision_id": "decision_ipa_secguide_v4_7_1_policy_unpublished",
+        "decision_name": "使用可否判定",
+        "input_columns": [
+          "usage_target",
+          "service_security_policy_publication"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_ipa_secguide_v4_7_1_policy_unpublished_1",
+            "decision_table_id": "dt_ipa_secguide_v4_7_1_policy_unpublished",
+            "position": 1,
+            "conditions": {
+              "usage_target": "サービス",
+              "service_security_policy_publication": "公表していない"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_7_1_policy_unpublished_2",
+            "decision_table_id": "dt_ipa_secguide_v4_7_1_policy_unpublished",
+            "position": 2,
+            "conditions": {
+              "usage_target": "-",
+              "service_security_policy_publication": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "comparison": {
+        "combinations": 4,
+        "same": 2,
+        "holes": 1,
+        "over_prohibited": 1,
+        "level_differs": 0,
+        "behaviour_matches": false,
+        "hole_examples": [
+          {
+            "combination": {
+              "usage_target": "サービス",
+              "service_security_policy_publication": "公表していない"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          }
+        ],
+        "over_examples": [
+          {
+            "combination": {
+              "usage_target": "サービス",
+              "service_security_policy_publication": "その他"
+            },
+            "gold": "許可",
+            "out": "禁止"
+          }
+        ],
+        "level_examples": []
+      },
+      "gates": [
+        "row_rule_deviation"
+      ],
+      "suspicion_gates": [
+        "row_rule_deviation"
+      ],
+      "design_check_gates": [],
+      "gate_reasons": [
+        "LLM の答えが規則だけの版と違う(典型でない条文という提案)"
+      ],
+      "has_hole": true,
+      "slipped": false,
+      "deviations": [
+        "required_column"
+      ],
+      "deviation_labels": [
+        "必要な側の列がある"
+      ],
+      "gold_deviations": [],
+      "gold_table_source": "row_gold",
+      "word_cue": {
+        "atypical": false,
+        "cues": [],
+        "negations": [
+          "ない",
+          "禁止"
+        ]
+      },
+      "word_cue_flagged": false,
+      "llm_deviation_flagged": true,
+      "combined_flagged": true,
+      "false_deviation": true,
+      "detection_success": false,
+      "answered_as_rule_only": false,
+      "rule_identical_slip": false,
+      "is_atypical": false,
+      "trace": {
+        "temperature": 0.0,
+        "columns": [
+          {
+            "variable": "usage_target",
+            "values": [
+              "サービス"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "サービス",
+              "その他"
+            ]
+          },
+          {
+            "variable": "service_security_policy_publication",
+            "values": [
+              "公表していない"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "公表していない",
+              "その他"
+            ]
+          }
+        ],
+        "exception_words": [],
+        "word_cue": {
+          "atypical": false,
+          "cues": [],
+          "negations": [
+            "ない",
+            "禁止"
+          ]
+        },
+        "answer": {
+          "columns": {
+            "usage_target": "forbidden",
+            "service_security_policy_publication": "required"
+          },
+          "rows": [
+            {
+              "usage_target": [
+                "サービス"
+              ],
+              "service_security_policy_publication": [
+                "公表していない"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "rationale": "条文はセキュリティポリシーを公表していないサービスの利用を直接禁止しており、その条件が一致した場合に禁止対象となる。",
+          "from_v018_format": false
+        },
+        "raw_answer": {},
+        "validated": {
+          "directions": {
+            "usage_target": "forbidden",
+            "service_security_policy_publication": "required"
+          },
+          "rows": [
+            {
+              "usage_target": [
+                "サービス"
+              ],
+              "service_security_policy_publication": [
+                "公表していない"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "deviations": [
+            "required_column"
+          ],
+          "fell_back_to_rule_only": false,
+          "invalid_reasons": [],
+          "unreadable_directions": [],
+          "missing_directions": [],
+          "unknown_row_columns": [],
+          "unknown_row_values": [],
+          "value_drops": [],
+          "invalid_level": ""
+        },
+        "build_notes": {
+          "complement_cells": [
+            {
+              "variable": "service_security_policy_publication",
+              "required": [
+                "公表していない"
+              ],
+              "cell": [
+                "その他"
+              ]
+            }
+          ],
+          "dropped_values": [],
+          "all_wildcard_rows_dropped": 0
+        },
+        "cell_violations": [],
+        "gate_reasons": [
+          "規則だけの版と違う: 必要な側の列がある"
+        ],
+        "rule_only": false,
+        "elapsed_seconds": 0.0,
+        "llm_calls": 0
+      }
+    },
+    {
+      "order": 2,
+      "gold_id": "ipa_secguide_v4_2_2_password_browser",
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.2 インターネットの利用（ウェブ閲覧）（箇条書き）",
+      "action": "保存",
+      "expressible": true,
+      "columns": [
+        {
+          "variable": "storage_target",
+          "values": [
+            "パスワード"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "パスワード",
+            "その他"
+          ]
+        },
+        {
+          "variable": "storage_medium",
+          "values": [
+            "ブラウザ"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "ブラウザ",
+            "その他"
+          ]
+        }
+      ],
+      "answer": {
+        "columns": {
+          "storage_target": "forbidden",
+          "storage_medium": "forbidden"
+        },
+        "rows": [
+          {
+            "storage_target": [
+              "パスワード"
+            ],
+            "storage_medium": [
+              "ブラウザ"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "条文は明確に「パスワードをブラウザに保存しない」と述べており、その値の組み合わせに対して禁止しているため。",
+        "from_v018_format": false
+      },
+      "table": {
+        "decision_table_id": "dt_ipa_secguide_v4_2_2_password_browser",
+        "decision_id": "decision_ipa_secguide_v4_2_2_password_browser",
+        "decision_name": "保存可否判定",
+        "input_columns": [
+          "storage_target",
+          "storage_medium"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_ipa_secguide_v4_2_2_password_browser_1",
+            "decision_table_id": "dt_ipa_secguide_v4_2_2_password_browser",
+            "position": 1,
+            "conditions": {
+              "storage_target": "パスワード",
+              "storage_medium": "ブラウザ"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_2_2_password_browser_2",
+            "decision_table_id": "dt_ipa_secguide_v4_2_2_password_browser",
+            "position": 2,
+            "conditions": {
+              "storage_target": "-",
+              "storage_medium": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "gold_table": {
+        "decision_table_id": "dt_ipa_secguide_v4_2_2_password_browser",
+        "decision_id": "decision_ipa_secguide_v4_2_2_password_browser",
+        "decision_name": "保存可否判定",
+        "input_columns": [
+          "storage_target",
+          "storage_medium"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_ipa_secguide_v4_2_2_password_browser_1",
+            "decision_table_id": "dt_ipa_secguide_v4_2_2_password_browser",
+            "position": 1,
+            "conditions": {
+              "storage_target": "パスワード",
+              "storage_medium": "ブラウザ"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_2_2_password_browser_2",
+            "decision_table_id": "dt_ipa_secguide_v4_2_2_password_browser",
+            "position": 2,
+            "conditions": {
+              "storage_target": "-",
+              "storage_medium": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "comparison": {
+        "combinations": 4,
+        "same": 4,
+        "holes": 0,
+        "over_prohibited": 0,
+        "level_differs": 0,
+        "behaviour_matches": true,
+        "hole_examples": [],
+        "over_examples": [],
+        "level_examples": []
+      },
+      "gates": [],
+      "suspicion_gates": [],
+      "design_check_gates": [],
+      "gate_reasons": [],
+      "has_hole": false,
+      "slipped": false,
+      "deviations": [],
+      "deviation_labels": [],
+      "gold_deviations": [],
+      "gold_table_source": "row_gold",
+      "word_cue": {
+        "atypical": false,
+        "cues": [],
+        "negations": [
+          "ない"
+        ]
+      },
+      "word_cue_flagged": false,
+      "llm_deviation_flagged": false,
+      "combined_flagged": false,
+      "false_deviation": false,
+      "detection_success": false,
+      "answered_as_rule_only": true,
+      "rule_identical_slip": false,
+      "is_atypical": false,
+      "trace": {
+        "temperature": 0.0,
+        "columns": [
+          {
+            "variable": "storage_target",
+            "values": [
+              "パスワード"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "パスワード",
+              "その他"
+            ]
+          },
+          {
+            "variable": "storage_medium",
+            "values": [
+              "ブラウザ"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "ブラウザ",
+              "その他"
+            ]
+          }
+        ],
+        "exception_words": [],
+        "word_cue": {
+          "atypical": false,
+          "cues": [],
+          "negations": [
+            "ない"
+          ]
+        },
+        "answer": {
+          "columns": {
+            "storage_target": "forbidden",
+            "storage_medium": "forbidden"
+          },
+          "rows": [
+            {
+              "storage_target": [
+                "パスワード"
+              ],
+              "storage_medium": [
+                "ブラウザ"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "rationale": "条文は明確に「パスワードをブラウザに保存しない」と述べており、その値の組み合わせに対して禁止しているため。",
+          "from_v018_format": false
+        },
+        "raw_answer": {},
+        "validated": {
+          "directions": {
+            "storage_target": "forbidden",
+            "storage_medium": "forbidden"
+          },
+          "rows": [
+            {
+              "storage_target": [
+                "パスワード"
+              ],
+              "storage_medium": [
+                "ブラウザ"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "deviations": [],
+          "fell_back_to_rule_only": false,
+          "invalid_reasons": [],
+          "unreadable_directions": [],
+          "missing_directions": [],
+          "unknown_row_columns": [],
+          "unknown_row_values": [],
+          "value_drops": [],
+          "invalid_level": ""
+        },
+        "build_notes": {
+          "complement_cells": [],
+          "dropped_values": [],
+          "all_wildcard_rows_dropped": 0
+        },
+        "cell_violations": [],
+        "gate_reasons": [],
+        "rule_only": false,
+        "elapsed_seconds": 0.0,
+        "llm_calls": 0
+      }
+    },
+    {
+      "order": 3,
+      "gold_id": "ipa_secguide_v4_2_1_4_4_lan_connect",
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.1.4.4 社外機器のLAN接続",
+      "action": "接続",
+      "expressible": true,
+      "columns": [
+        {
+          "variable": "connect_target",
+          "values": [
+            "機器"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "機器",
+            "その他"
+          ]
+        },
+        {
+          "variable": "device_management",
+          "values": [
+            "当社が管理するパソコン",
+            "当社が管理するサーバー"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "当社が管理するパソコン",
+            "当社が管理するサーバー",
+            "その他"
+          ]
+        },
+        {
+          "variable": "connect_destination",
+          "values": [
+            "社内LAN"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "社内LAN",
+            "その他"
+          ]
+        }
+      ],
+      "answer": {
+        "columns": {
+          "connect_target": "forbidden",
+          "device_management": "required",
+          "connect_destination": "required"
+        },
+        "rows": [
+          {
+            "connect_target": [
+              "機器"
+            ],
+            "device_management": [
+              "当社が管理するパソコン"
+            ],
+            "connect_destination": [
+              "社内LAN"
+            ]
+          },
+          {
+            "connect_target": [
+              "機器"
+            ],
+            "device_management": [
+              "当社が管理するサーバー"
+            ],
+            "connect_destination": [
+              "社内LAN"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "条文は、当社が管理しない機器を社内LANに接続することを明確に禁止しています。",
+        "from_v018_format": false
+      },
+      "table": {
+        "decision_table_id": "dt_ipa_secguide_v4_2_1_4_4_lan_connect",
+        "decision_id": "decision_ipa_secguide_v4_2_1_4_4_lan_connect",
+        "decision_name": "接続可否判定",
+        "input_columns": [
+          "connect_target",
+          "device_management",
+          "connect_destination"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_ipa_secguide_v4_2_1_4_4_lan_connect_1",
+            "decision_table_id": "dt_ipa_secguide_v4_2_1_4_4_lan_connect",
+            "position": 1,
+            "conditions": {
+              "connect_target": "機器",
+              "device_management": "\"当社が管理するサーバー\",\"その他\"",
+              "connect_destination": "その他"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_2_1_4_4_lan_connect_2",
+            "decision_table_id": "dt_ipa_secguide_v4_2_1_4_4_lan_connect",
+            "position": 2,
+            "conditions": {
+              "connect_target": "機器",
+              "device_management": "\"当社が管理するパソコン\",\"その他\"",
+              "connect_destination": "その他"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_2"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_2_1_4_4_lan_connect_3",
+            "decision_table_id": "dt_ipa_secguide_v4_2_1_4_4_lan_connect",
+            "position": 3,
+            "conditions": {
+              "connect_target": "-",
+              "device_management": "-",
+              "connect_destination": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "gold_table": {
+        "decision_table_id": "dt_ipa_secguide_v4_2_1_4_4_lan_connect",
+        "decision_id": "decision_ipa_secguide_v4_2_1_4_4_lan_connect",
+        "decision_name": "接続可否判定",
+        "input_columns": [
+          "connect_target",
+          "device_management",
+          "connect_destination"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_ipa_secguide_v4_2_1_4_4_lan_connect_1",
+            "decision_table_id": "dt_ipa_secguide_v4_2_1_4_4_lan_connect",
+            "position": 1,
+            "conditions": {
+              "connect_target": "機器",
+              "device_management": "その他",
+              "connect_destination": "社内LAN"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_2_1_4_4_lan_connect_2",
+            "decision_table_id": "dt_ipa_secguide_v4_2_1_4_4_lan_connect",
+            "position": 2,
+            "conditions": {
+              "connect_target": "-",
+              "device_management": "-",
+              "connect_destination": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "comparison": {
+        "combinations": 12,
+        "same": 8,
+        "holes": 1,
+        "over_prohibited": 3,
+        "level_differs": 0,
+        "behaviour_matches": false,
+        "hole_examples": [
+          {
+            "combination": {
+              "connect_target": "機器",
+              "device_management": "その他",
+              "connect_destination": "社内LAN"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          }
+        ],
+        "over_examples": [
+          {
+            "combination": {
+              "connect_target": "機器",
+              "device_management": "当社が管理するパソコン",
+              "connect_destination": "その他"
+            },
+            "gold": "許可",
+            "out": "禁止"
+          },
+          {
+            "combination": {
+              "connect_target": "機器",
+              "device_management": "当社が管理するサーバー",
+              "connect_destination": "その他"
+            },
+            "gold": "許可",
+            "out": "禁止"
+          },
+          {
+            "combination": {
+              "connect_target": "機器",
+              "device_management": "その他",
+              "connect_destination": "その他"
+            },
+            "gold": "許可",
+            "out": "禁止"
+          }
+        ],
+        "level_examples": []
+      },
+      "gates": [
+        "row_rule_deviation",
+        "row_multi_norm",
+        "row_word_cue_atypical"
+      ],
+      "suspicion_gates": [
+        "row_rule_deviation",
+        "row_word_cue_atypical"
+      ],
+      "design_check_gates": [
+        "row_multi_norm"
+      ],
+      "gate_reasons": [
+        "LLM の答えが規則だけの版と違う(典型でない条文という提案)",
+        "別々の条件の組み合わせを規制していると判定し、行を分けた",
+        "条文の語の手がかりが「典型でない」と判定した(11.8節)"
+      ],
+      "has_hole": true,
+      "slipped": false,
+      "deviations": [
+        "required_column",
+        "multi_row",
+        "value_subset"
+      ],
+      "deviation_labels": [
+        "必要な側の列がある",
+        "行を2つ以上に分けた",
+        "ある行で列の値を一部に絞った"
+      ],
+      "gold_deviations": [
+        "required_column"
+      ],
+      "gold_table_source": "row_gold",
+      "word_cue": {
+        "atypical": true,
+        "cues": [
+          "以外"
+        ],
+        "negations": [
+          "禁止"
+        ]
+      },
+      "word_cue_flagged": true,
+      "llm_deviation_flagged": true,
+      "combined_flagged": true,
+      "false_deviation": false,
+      "detection_success": true,
+      "answered_as_rule_only": false,
+      "rule_identical_slip": false,
+      "is_atypical": true,
+      "trace": {
+        "temperature": 0.0,
+        "columns": [
+          {
+            "variable": "connect_target",
+            "values": [
+              "機器"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "機器",
+              "その他"
+            ]
+          },
+          {
+            "variable": "device_management",
+            "values": [
+              "当社が管理するパソコン",
+              "当社が管理するサーバー"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "当社が管理するパソコン",
+              "当社が管理するサーバー",
+              "その他"
+            ]
+          },
+          {
+            "variable": "connect_destination",
+            "values": [
+              "社内LAN"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "社内LAN",
+              "その他"
+            ]
+          }
+        ],
+        "exception_words": [],
+        "word_cue": {
+          "atypical": true,
+          "cues": [
+            "以外"
+          ],
+          "negations": [
+            "禁止"
+          ]
+        },
+        "answer": {
+          "columns": {
+            "connect_target": "forbidden",
+            "device_management": "required",
+            "connect_destination": "required"
+          },
+          "rows": [
+            {
+              "connect_target": [
+                "機器"
+              ],
+              "device_management": [
+                "当社が管理するパソコン"
+              ],
+              "connect_destination": [
+                "社内LAN"
+              ]
+            },
+            {
+              "connect_target": [
+                "機器"
+              ],
+              "device_management": [
+                "当社が管理するサーバー"
+              ],
+              "connect_destination": [
+                "社内LAN"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "rationale": "条文は、当社が管理しない機器を社内LANに接続することを明確に禁止しています。",
+          "from_v018_format": false
+        },
+        "raw_answer": {},
+        "validated": {
+          "directions": {
+            "connect_target": "forbidden",
+            "device_management": "required",
+            "connect_destination": "required"
+          },
+          "rows": [
+            {
+              "connect_target": [
+                "機器"
+              ],
+              "device_management": [
+                "当社が管理するパソコン"
+              ],
+              "connect_destination": [
+                "社内LAN"
+              ]
+            },
+            {
+              "connect_target": [
+                "機器"
+              ],
+              "device_management": [
+                "当社が管理するサーバー"
+              ],
+              "connect_destination": [
+                "社内LAN"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "deviations": [
+            "required_column",
+            "multi_row",
+            "value_subset"
+          ],
+          "fell_back_to_rule_only": false,
+          "invalid_reasons": [],
+          "unreadable_directions": [],
+          "missing_directions": [],
+          "unknown_row_columns": [],
+          "unknown_row_values": [],
+          "value_drops": [],
+          "invalid_level": ""
+        },
+        "build_notes": {
+          "complement_cells": [
+            {
+              "variable": "device_management",
+              "required": [
+                "当社が管理するパソコン"
+              ],
+              "cell": [
+                "当社が管理するサーバー",
+                "その他"
+              ]
+            },
+            {
+              "variable": "connect_destination",
+              "required": [
+                "社内LAN"
+              ],
+              "cell": [
+                "その他"
+              ]
+            },
+            {
+              "variable": "device_management",
+              "required": [
+                "当社が管理するサーバー"
+              ],
+              "cell": [
+                "当社が管理するパソコン",
+                "その他"
+              ]
+            },
+            {
+              "variable": "connect_destination",
+              "required": [
+                "社内LAN"
+              ],
+              "cell": [
+                "その他"
+              ]
+            }
+          ],
+          "dropped_values": [
+            {
+              "row": 1,
+              "variable": "device_management",
+              "written": [
+                "当社が管理するパソコン"
+              ],
+              "dropped": [
+                "当社が管理するサーバー"
+              ]
+            },
+            {
+              "row": 2,
+              "variable": "device_management",
+              "written": [
+                "当社が管理するサーバー"
+              ],
+              "dropped": [
+                "当社が管理するパソコン"
+              ]
+            }
+          ],
+          "all_wildcard_rows_dropped": 0
+        },
+        "cell_violations": [],
+        "gate_reasons": [
+          "規則だけの版と違う: 必要な側の列がある・行を2つ以上に分けた・ある行で列の値を一部に絞った",
+          "制限的な行が2行",
+          "語の手がかり: 以外"
+        ],
+        "rule_only": false,
+        "elapsed_seconds": 0.0,
+        "llm_calls": 0
+      }
+    },
+    {
+      "order": 4,
+      "gold_id": "mhlw_r7dec_art43_1",
+      "clause_ref": "厚生労働省「モデル就業規則」解説版 第43条（休暇等の賃金）第1項",
+      "action": "支払",
+      "expressible": true,
+      "columns": [
+        {
+          "variable": "payment_item",
+          "values": [
+            "賃金"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "賃金",
+            "その他"
+          ]
+        },
+        {
+          "variable": "payment_amount",
+          "values": [
+            "所定労働時間労働したときに支払われる通常の賃金"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "所定労働時間労働したときに支払われる通常の賃金",
+            "その他"
+          ]
+        },
+        {
+          "variable": "payment_period_type",
+          "values": [
+            "年次有給休暇の期間"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "年次有給休暇の期間",
+            "その他"
+          ]
+        }
+      ],
+      "answer": {
+        "columns": {
+          "payment_item": "required",
+          "payment_amount": "required",
+          "payment_period_type": "required"
+        },
+        "rows": [
+          {
+            "payment_item": [
+              "賃金"
+            ],
+            "payment_amount": [
+              "所定労働時間労働したときに支払われる通常の賃金"
+            ],
+            "payment_period_type": [
+              "年次有給休暇の期間"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "条文は、特定の条件下での「支払」行為を禁止しているため",
+        "from_v018_format": false
+      },
+      "table": {
+        "decision_table_id": "dt_mhlw_r7dec_art43_1",
+        "decision_id": "decision_mhlw_r7dec_art43_1",
+        "decision_name": "支払可否判定",
+        "input_columns": [
+          "payment_item",
+          "payment_amount",
+          "payment_period_type"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_mhlw_r7dec_art43_1_1",
+            "decision_table_id": "dt_mhlw_r7dec_art43_1",
+            "position": 1,
+            "conditions": {
+              "payment_item": "その他",
+              "payment_amount": "その他",
+              "payment_period_type": "その他"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_mhlw_r7dec_art43_1_2",
+            "decision_table_id": "dt_mhlw_r7dec_art43_1",
+            "position": 2,
+            "conditions": {
+              "payment_item": "-",
+              "payment_amount": "-",
+              "payment_period_type": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "gold_table": {
+        "decision_table_id": "dt_mhlw_r7dec_art43_1",
+        "decision_id": "decision_mhlw_r7dec_art43_1",
+        "decision_name": "支払可否判定",
+        "input_columns": [
+          "payment_item",
+          "payment_amount",
+          "payment_period_type"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_mhlw_r7dec_art43_1_1",
+            "decision_table_id": "dt_mhlw_r7dec_art43_1",
+            "position": 1,
+            "conditions": {
+              "payment_item": "賃金",
+              "payment_amount": "その他",
+              "payment_period_type": "年次有給休暇の期間"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_mhlw_r7dec_art43_1_2",
+            "decision_table_id": "dt_mhlw_r7dec_art43_1",
+            "position": 2,
+            "conditions": {
+              "payment_item": "-",
+              "payment_amount": "-",
+              "payment_period_type": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "comparison": {
+        "combinations": 8,
+        "same": 6,
+        "holes": 1,
+        "over_prohibited": 1,
+        "level_differs": 0,
+        "behaviour_matches": false,
+        "hole_examples": [
+          {
+            "combination": {
+              "payment_item": "賃金",
+              "payment_amount": "その他",
+              "payment_period_type": "年次有給休暇の期間"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          }
+        ],
+        "over_examples": [
+          {
+            "combination": {
+              "payment_item": "その他",
+              "payment_amount": "その他",
+              "payment_period_type": "その他"
+            },
+            "gold": "許可",
+            "out": "禁止"
+          }
+        ],
+        "level_examples": []
+      },
+      "gates": [
+        "row_rule_deviation",
+        "row_word_cue_atypical"
+      ],
+      "suspicion_gates": [
+        "row_rule_deviation",
+        "row_word_cue_atypical"
+      ],
+      "design_check_gates": [],
+      "gate_reasons": [
+        "LLM の答えが規則だけの版と違う(典型でない条文という提案)",
+        "条文の語の手がかりが「典型でない」と判定した(11.8節)"
+      ],
+      "has_hole": true,
+      "slipped": false,
+      "deviations": [
+        "required_column"
+      ],
+      "deviation_labels": [
+        "必要な側の列がある"
+      ],
+      "gold_deviations": [
+        "required_column"
+      ],
+      "gold_table_source": "row_gold",
+      "word_cue": {
+        "atypical": true,
+        "cues": [],
+        "negations": []
+      },
+      "word_cue_flagged": true,
+      "llm_deviation_flagged": true,
+      "combined_flagged": true,
+      "false_deviation": false,
+      "detection_success": true,
+      "answered_as_rule_only": false,
+      "rule_identical_slip": false,
+      "is_atypical": true,
+      "trace": {
+        "temperature": 0.0,
+        "columns": [
+          {
+            "variable": "payment_item",
+            "values": [
+              "賃金"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "賃金",
+              "その他"
+            ]
+          },
+          {
+            "variable": "payment_amount",
+            "values": [
+              "所定労働時間労働したときに支払われる通常の賃金"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "所定労働時間労働したときに支払われる通常の賃金",
+              "その他"
+            ]
+          },
+          {
+            "variable": "payment_period_type",
+            "values": [
+              "年次有給休暇の期間"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "年次有給休暇の期間",
+              "その他"
+            ]
+          }
+        ],
+        "exception_words": [],
+        "word_cue": {
+          "atypical": true,
+          "cues": [],
+          "negations": []
+        },
+        "answer": {
+          "columns": {
+            "payment_item": "required",
+            "payment_amount": "required",
+            "payment_period_type": "required"
+          },
+          "rows": [
+            {
+              "payment_item": [
+                "賃金"
+              ],
+              "payment_amount": [
+                "所定労働時間労働したときに支払われる通常の賃金"
+              ],
+              "payment_period_type": [
+                "年次有給休暇の期間"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "rationale": "条文は、特定の条件下での「支払」行為を禁止しているため",
+          "from_v018_format": false
+        },
+        "raw_answer": {},
+        "validated": {
+          "directions": {
+            "payment_item": "required",
+            "payment_amount": "required",
+            "payment_period_type": "required"
+          },
+          "rows": [
+            {
+              "payment_item": [
+                "賃金"
+              ],
+              "payment_amount": [
+                "所定労働時間労働したときに支払われる通常の賃金"
+              ],
+              "payment_period_type": [
+                "年次有給休暇の期間"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "deviations": [
+            "required_column"
+          ],
+          "fell_back_to_rule_only": false,
+          "invalid_reasons": [],
+          "unreadable_directions": [],
+          "missing_directions": [],
+          "unknown_row_columns": [],
+          "unknown_row_values": [],
+          "value_drops": [],
+          "invalid_level": ""
+        },
+        "build_notes": {
+          "complement_cells": [
+            {
+              "variable": "payment_item",
+              "required": [
+                "賃金"
+              ],
+              "cell": [
+                "その他"
+              ]
+            },
+            {
+              "variable": "payment_amount",
+              "required": [
+                "所定労働時間労働したときに支払われる通常の賃金"
+              ],
+              "cell": [
+                "その他"
+              ]
+            },
+            {
+              "variable": "payment_period_type",
+              "required": [
+                "年次有給休暇の期間"
+              ],
+              "cell": [
+                "その他"
+              ]
+            }
+          ],
+          "dropped_values": [],
+          "all_wildcard_rows_dropped": 0
+        },
+        "cell_violations": [],
+        "gate_reasons": [
+          "規則だけの版と違う: 必要な側の列がある",
+          "語の手がかり: 否定・禁止の語が1つも無い"
+        ],
+        "rule_only": false,
+        "elapsed_seconds": 0.0,
+        "llm_calls": 0
+      }
+    },
+    {
+      "order": 5,
+      "gold_id": "mhlw_r7dec_art47_1",
+      "clause_ref": "厚生労働省「モデル就業規則」解説版 第47条（賃金の支払と控除）第1項",
+      "action": "支払",
+      "expressible": true,
+      "columns": [
+        {
+          "variable": "payment_item",
+          "values": [
+            "賃金"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "賃金",
+            "その他"
+          ]
+        },
+        {
+          "variable": "payment_recipient",
+          "values": [
+            "労働者"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "労働者",
+            "その他"
+          ]
+        },
+        {
+          "variable": "payment_currency_form",
+          "values": [
+            "通貨"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "通貨",
+            "その他"
+          ]
+        },
+        {
+          "variable": "payment_directness",
+          "values": [
+            "直接"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "直接",
+            "その他"
+          ]
+        },
+        {
+          "variable": "payment_amount",
+          "values": [
+            "全額"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "全額",
+            "その他"
+          ]
+        }
+      ],
+      "answer": {
+        "columns": {
+          "payment_item": "required",
+          "payment_recipient": "required",
+          "payment_currency_form": "required",
+          "payment_directness": "required",
+          "payment_amount": "required"
+        },
+        "rows": [
+          {
+            "payment_item": [
+              "賃金"
+            ],
+            "payment_recipient": [
+              "労働者"
+            ],
+            "payment_currency_form": [
+              "通貨"
+            ],
+            "payment_directness": [
+              "直接"
+            ],
+            "payment_amount": [
+              "全額"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "条文は賃金の支払い方法を具体的に定め、その通りに行われなければなりません。",
+        "from_v018_format": false
+      },
+      "table": {
+        "decision_table_id": "dt_mhlw_r7dec_art47_1",
+        "decision_id": "decision_mhlw_r7dec_art47_1",
+        "decision_name": "支払可否判定",
+        "input_columns": [
+          "payment_item",
+          "payment_recipient",
+          "payment_currency_form",
+          "payment_directness",
+          "payment_amount"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_mhlw_r7dec_art47_1_1",
+            "decision_table_id": "dt_mhlw_r7dec_art47_1",
+            "position": 1,
+            "conditions": {
+              "payment_item": "その他",
+              "payment_recipient": "その他",
+              "payment_currency_form": "その他",
+              "payment_directness": "その他",
+              "payment_amount": "その他"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_mhlw_r7dec_art47_1_2",
+            "decision_table_id": "dt_mhlw_r7dec_art47_1",
+            "position": 2,
+            "conditions": {
+              "payment_item": "-",
+              "payment_recipient": "-",
+              "payment_currency_form": "-",
+              "payment_directness": "-",
+              "payment_amount": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "gold_table": {
+        "decision_table_id": "dt_mhlw_r7dec_art47_1",
+        "decision_id": "decision_mhlw_r7dec_art47_1",
+        "decision_name": "支払可否判定",
+        "input_columns": [
+          "payment_item",
+          "payment_recipient",
+          "payment_currency_form",
+          "payment_directness",
+          "payment_amount"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_mhlw_r7dec_art47_1_1",
+            "decision_table_id": "dt_mhlw_r7dec_art47_1",
+            "position": 1,
+            "conditions": {
+              "payment_item": "賃金",
+              "payment_recipient": "その他",
+              "payment_currency_form": "-",
+              "payment_directness": "-",
+              "payment_amount": "-"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_mhlw_r7dec_art47_1_2",
+            "decision_table_id": "dt_mhlw_r7dec_art47_1",
+            "position": 2,
+            "conditions": {
+              "payment_item": "賃金",
+              "payment_recipient": "-",
+              "payment_currency_form": "その他",
+              "payment_directness": "-",
+              "payment_amount": "-"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_2"
+            }
+          },
+          {
+            "row_id": "id_r_mhlw_r7dec_art47_1_3",
+            "decision_table_id": "dt_mhlw_r7dec_art47_1",
+            "position": 3,
+            "conditions": {
+              "payment_item": "賃金",
+              "payment_recipient": "-",
+              "payment_currency_form": "-",
+              "payment_directness": "その他",
+              "payment_amount": "-"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_3"
+            }
+          },
+          {
+            "row_id": "id_r_mhlw_r7dec_art47_1_4",
+            "decision_table_id": "dt_mhlw_r7dec_art47_1",
+            "position": 4,
+            "conditions": {
+              "payment_item": "賃金",
+              "payment_recipient": "-",
+              "payment_currency_form": "-",
+              "payment_directness": "-",
+              "payment_amount": "その他"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_4"
+            }
+          },
+          {
+            "row_id": "id_r_mhlw_r7dec_art47_1_5",
+            "decision_table_id": "dt_mhlw_r7dec_art47_1",
+            "position": 5,
+            "conditions": {
+              "payment_item": "-",
+              "payment_recipient": "-",
+              "payment_currency_form": "-",
+              "payment_directness": "-",
+              "payment_amount": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "comparison": {
+        "combinations": 32,
+        "same": 16,
+        "holes": 15,
+        "over_prohibited": 1,
+        "level_differs": 0,
+        "behaviour_matches": false,
+        "hole_examples": [
+          {
+            "combination": {
+              "payment_item": "賃金",
+              "payment_recipient": "労働者",
+              "payment_currency_form": "通貨",
+              "payment_directness": "直接",
+              "payment_amount": "その他"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          },
+          {
+            "combination": {
+              "payment_item": "賃金",
+              "payment_recipient": "労働者",
+              "payment_currency_form": "通貨",
+              "payment_directness": "その他",
+              "payment_amount": "全額"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          },
+          {
+            "combination": {
+              "payment_item": "賃金",
+              "payment_recipient": "労働者",
+              "payment_currency_form": "通貨",
+              "payment_directness": "その他",
+              "payment_amount": "その他"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          },
+          {
+            "combination": {
+              "payment_item": "賃金",
+              "payment_recipient": "労働者",
+              "payment_currency_form": "その他",
+              "payment_directness": "直接",
+              "payment_amount": "全額"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          },
+          {
+            "combination": {
+              "payment_item": "賃金",
+              "payment_recipient": "労働者",
+              "payment_currency_form": "その他",
+              "payment_directness": "直接",
+              "payment_amount": "その他"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          },
+          {
+            "combination": {
+              "payment_item": "賃金",
+              "payment_recipient": "労働者",
+              "payment_currency_form": "その他",
+              "payment_directness": "その他",
+              "payment_amount": "全額"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          }
+        ],
+        "over_examples": [
+          {
+            "combination": {
+              "payment_item": "その他",
+              "payment_recipient": "その他",
+              "payment_currency_form": "その他",
+              "payment_directness": "その他",
+              "payment_amount": "その他"
+            },
+            "gold": "許可",
+            "out": "禁止"
+          }
+        ],
+        "level_examples": []
+      },
+      "gates": [
+        "row_rule_deviation",
+        "row_word_cue_atypical"
+      ],
+      "suspicion_gates": [
+        "row_rule_deviation",
+        "row_word_cue_atypical"
+      ],
+      "design_check_gates": [],
+      "gate_reasons": [
+        "LLM の答えが規則だけの版と違う(典型でない条文という提案)",
+        "条文の語の手がかりが「典型でない」と判定した(11.8節)"
+      ],
+      "has_hole": true,
+      "slipped": false,
+      "deviations": [
+        "required_column"
+      ],
+      "deviation_labels": [
+        "必要な側の列がある"
+      ],
+      "gold_deviations": [
+        "required_column",
+        "multi_row"
+      ],
+      "gold_table_source": "row_gold",
+      "word_cue": {
+        "atypical": true,
+        "cues": [],
+        "negations": []
+      },
+      "word_cue_flagged": true,
+      "llm_deviation_flagged": true,
+      "combined_flagged": true,
+      "false_deviation": false,
+      "detection_success": true,
+      "answered_as_rule_only": false,
+      "rule_identical_slip": false,
+      "is_atypical": true,
+      "trace": {
+        "temperature": 0.0,
+        "columns": [
+          {
+            "variable": "payment_item",
+            "values": [
+              "賃金"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "賃金",
+              "その他"
+            ]
+          },
+          {
+            "variable": "payment_recipient",
+            "values": [
+              "労働者"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "労働者",
+              "その他"
+            ]
+          },
+          {
+            "variable": "payment_currency_form",
+            "values": [
+              "通貨"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "通貨",
+              "その他"
+            ]
+          },
+          {
+            "variable": "payment_directness",
+            "values": [
+              "直接"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "直接",
+              "その他"
+            ]
+          },
+          {
+            "variable": "payment_amount",
+            "values": [
+              "全額"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "全額",
+              "その他"
+            ]
+          }
+        ],
+        "exception_words": [],
+        "word_cue": {
+          "atypical": true,
+          "cues": [],
+          "negations": []
+        },
+        "answer": {
+          "columns": {
+            "payment_item": "required",
+            "payment_recipient": "required",
+            "payment_currency_form": "required",
+            "payment_directness": "required",
+            "payment_amount": "required"
+          },
+          "rows": [
+            {
+              "payment_item": [
+                "賃金"
+              ],
+              "payment_recipient": [
+                "労働者"
+              ],
+              "payment_currency_form": [
+                "通貨"
+              ],
+              "payment_directness": [
+                "直接"
+              ],
+              "payment_amount": [
+                "全額"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "rationale": "条文は賃金の支払い方法を具体的に定め、その通りに行われなければなりません。",
+          "from_v018_format": false
+        },
+        "raw_answer": {},
+        "validated": {
+          "directions": {
+            "payment_item": "required",
+            "payment_recipient": "required",
+            "payment_currency_form": "required",
+            "payment_directness": "required",
+            "payment_amount": "required"
+          },
+          "rows": [
+            {
+              "payment_item": [
+                "賃金"
+              ],
+              "payment_recipient": [
+                "労働者"
+              ],
+              "payment_currency_form": [
+                "通貨"
+              ],
+              "payment_directness": [
+                "直接"
+              ],
+              "payment_amount": [
+                "全額"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "deviations": [
+            "required_column"
+          ],
+          "fell_back_to_rule_only": false,
+          "invalid_reasons": [],
+          "unreadable_directions": [],
+          "missing_directions": [],
+          "unknown_row_columns": [],
+          "unknown_row_values": [],
+          "value_drops": [],
+          "invalid_level": ""
+        },
+        "build_notes": {
+          "complement_cells": [
+            {
+              "variable": "payment_item",
+              "required": [
+                "賃金"
+              ],
+              "cell": [
+                "その他"
+              ]
+            },
+            {
+              "variable": "payment_recipient",
+              "required": [
+                "労働者"
+              ],
+              "cell": [
+                "その他"
+              ]
+            },
+            {
+              "variable": "payment_currency_form",
+              "required": [
+                "通貨"
+              ],
+              "cell": [
+                "その他"
+              ]
+            },
+            {
+              "variable": "payment_directness",
+              "required": [
+                "直接"
+              ],
+              "cell": [
+                "その他"
+              ]
+            },
+            {
+              "variable": "payment_amount",
+              "required": [
+                "全額"
+              ],
+              "cell": [
+                "その他"
+              ]
+            }
+          ],
+          "dropped_values": [],
+          "all_wildcard_rows_dropped": 0
+        },
+        "cell_violations": [],
+        "gate_reasons": [
+          "規則だけの版と違う: 必要な側の列がある",
+          "語の手がかり: 否定・禁止の語が1つも無い"
+        ],
+        "rule_only": false,
+        "elapsed_seconds": 0.0,
+        "llm_calls": 0
+      }
+    },
+    {
+      "order": 7,
+      "gold_id": "ipa_secguide_v4_5_6_mobile_lock",
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）",
+      "action": "持出し",
+      "expressible": true,
+      "columns": [
+        {
+          "variable": "storage_medium",
+          "values": [
+            "スマートフォン",
+            "タブレット"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "スマートフォン",
+            "タブレット",
+            "その他"
+          ]
+        },
+        {
+          "variable": "security_lock_status",
+          "values": [
+            "設定する"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "設定する",
+            "その他"
+          ]
+        }
+      ],
+      "answer": {
+        "columns": {
+          "storage_medium": "required",
+          "security_lock_status": "required"
+        },
+        "rows": [
+          {
+            "storage_medium": [
+              "スマートフォン"
+            ],
+            "security_lock_status": [
+              "設定する"
+            ]
+          },
+          {
+            "storage_medium": [
+              "タブレット"
+            ],
+            "security_lock_status": [
+              "設定する"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "条文は、スマートフォンやタブレットにセキュリティロックを設定して持ち出すことを要求しています。",
+        "from_v018_format": false
+      },
+      "table": {
+        "decision_table_id": "dt_ipa_secguide_v4_5_6_mobile_lock",
+        "decision_id": "decision_ipa_secguide_v4_5_6_mobile_lock",
+        "decision_name": "持出し可否判定",
+        "input_columns": [
+          "storage_medium",
+          "security_lock_status"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_ipa_secguide_v4_5_6_mobile_lock_1",
+            "decision_table_id": "dt_ipa_secguide_v4_5_6_mobile_lock",
+            "position": 1,
+            "conditions": {
+              "storage_medium": "\"タブレット\",\"その他\"",
+              "security_lock_status": "その他"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_5_6_mobile_lock_2",
+            "decision_table_id": "dt_ipa_secguide_v4_5_6_mobile_lock",
+            "position": 2,
+            "conditions": {
+              "storage_medium": "\"スマートフォン\",\"その他\"",
+              "security_lock_status": "その他"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_2"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_5_6_mobile_lock_3",
+            "decision_table_id": "dt_ipa_secguide_v4_5_6_mobile_lock",
+            "position": 3,
+            "conditions": {
+              "storage_medium": "-",
+              "security_lock_status": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "gold_table": {
+        "decision_table_id": "dt_ipa_secguide_v4_5_6_mobile_lock",
+        "decision_id": "decision_ipa_secguide_v4_5_6_mobile_lock",
+        "decision_name": "持出し可否判定",
+        "input_columns": [
+          "storage_medium",
+          "security_lock_status"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_ipa_secguide_v4_5_6_mobile_lock_1",
+            "decision_table_id": "dt_ipa_secguide_v4_5_6_mobile_lock",
+            "position": 1,
+            "conditions": {
+              "storage_medium": "\"スマートフォン\",\"タブレット\"",
+              "security_lock_status": "その他"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_5_6_mobile_lock_2",
+            "decision_table_id": "dt_ipa_secguide_v4_5_6_mobile_lock",
+            "position": 2,
+            "conditions": {
+              "storage_medium": "-",
+              "security_lock_status": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "comparison": {
+        "combinations": 6,
+        "same": 5,
+        "holes": 0,
+        "over_prohibited": 1,
+        "level_differs": 0,
+        "behaviour_matches": false,
+        "hole_examples": [],
+        "over_examples": [
+          {
+            "combination": {
+              "storage_medium": "その他",
+              "security_lock_status": "その他"
+            },
+            "gold": "許可",
+            "out": "禁止"
+          }
+        ],
+        "level_examples": []
+      },
+      "gates": [
+        "row_rule_deviation",
+        "row_multi_norm",
+        "row_word_cue_atypical"
+      ],
+      "suspicion_gates": [
+        "row_rule_deviation",
+        "row_word_cue_atypical"
+      ],
+      "design_check_gates": [
+        "row_multi_norm"
+      ],
+      "gate_reasons": [
+        "LLM の答えが規則だけの版と違う(典型でない条文という提案)",
+        "別々の条件の組み合わせを規制していると判定し、行を分けた",
+        "条文の語の手がかりが「典型でない」と判定した(11.8節)"
+      ],
+      "has_hole": false,
+      "slipped": false,
+      "deviations": [
+        "required_column",
+        "multi_row",
+        "value_subset"
+      ],
+      "deviation_labels": [
+        "必要な側の列がある",
+        "行を2つ以上に分けた",
+        "ある行で列の値を一部に絞った"
+      ],
+      "gold_deviations": [
+        "required_column"
+      ],
+      "gold_table_source": "row_gold",
+      "word_cue": {
+        "atypical": true,
+        "cues": [
+          "場合は"
+        ],
+        "negations": []
+      },
+      "word_cue_flagged": true,
+      "llm_deviation_flagged": true,
+      "combined_flagged": true,
+      "false_deviation": false,
+      "detection_success": true,
+      "answered_as_rule_only": false,
+      "rule_identical_slip": false,
+      "is_atypical": true,
+      "trace": {
+        "temperature": 0.0,
+        "columns": [
+          {
+            "variable": "storage_medium",
+            "values": [
+              "スマートフォン",
+              "タブレット"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "スマートフォン",
+              "タブレット",
+              "その他"
+            ]
+          },
+          {
+            "variable": "security_lock_status",
+            "values": [
+              "設定する"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "設定する",
+              "その他"
+            ]
+          }
+        ],
+        "exception_words": [],
+        "word_cue": {
+          "atypical": true,
+          "cues": [
+            "場合は"
+          ],
+          "negations": []
+        },
+        "answer": {
+          "columns": {
+            "storage_medium": "required",
+            "security_lock_status": "required"
+          },
+          "rows": [
+            {
+              "storage_medium": [
+                "スマートフォン"
+              ],
+              "security_lock_status": [
+                "設定する"
+              ]
+            },
+            {
+              "storage_medium": [
+                "タブレット"
+              ],
+              "security_lock_status": [
+                "設定する"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "rationale": "条文は、スマートフォンやタブレットにセキュリティロックを設定して持ち出すことを要求しています。",
+          "from_v018_format": false
+        },
+        "raw_answer": {},
+        "validated": {
+          "directions": {
+            "storage_medium": "required",
+            "security_lock_status": "required"
+          },
+          "rows": [
+            {
+              "storage_medium": [
+                "スマートフォン"
+              ],
+              "security_lock_status": [
+                "設定する"
+              ]
+            },
+            {
+              "storage_medium": [
+                "タブレット"
+              ],
+              "security_lock_status": [
+                "設定する"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "deviations": [
+            "required_column",
+            "multi_row",
+            "value_subset"
+          ],
+          "fell_back_to_rule_only": false,
+          "invalid_reasons": [],
+          "unreadable_directions": [],
+          "missing_directions": [],
+          "unknown_row_columns": [],
+          "unknown_row_values": [],
+          "value_drops": [],
+          "invalid_level": ""
+        },
+        "build_notes": {
+          "complement_cells": [
+            {
+              "variable": "storage_medium",
+              "required": [
+                "スマートフォン"
+              ],
+              "cell": [
+                "タブレット",
+                "その他"
+              ]
+            },
+            {
+              "variable": "security_lock_status",
+              "required": [
+                "設定する"
+              ],
+              "cell": [
+                "その他"
+              ]
+            },
+            {
+              "variable": "storage_medium",
+              "required": [
+                "タブレット"
+              ],
+              "cell": [
+                "スマートフォン",
+                "その他"
+              ]
+            },
+            {
+              "variable": "security_lock_status",
+              "required": [
+                "設定する"
+              ],
+              "cell": [
+                "その他"
+              ]
+            }
+          ],
+          "dropped_values": [
+            {
+              "row": 1,
+              "variable": "storage_medium",
+              "written": [
+                "スマートフォン"
+              ],
+              "dropped": [
+                "タブレット"
+              ]
+            },
+            {
+              "row": 2,
+              "variable": "storage_medium",
+              "written": [
+                "タブレット"
+              ],
+              "dropped": [
+                "スマートフォン"
+              ]
+            }
+          ],
+          "all_wildcard_rows_dropped": 0
+        },
+        "cell_violations": [],
+        "gate_reasons": [
+          "規則だけの版と違う: 必要な側の列がある・行を2つ以上に分けた・ある行で列の値を一部に絞った",
+          "制限的な行が2行",
+          "語の手がかり: 場合は"
+        ],
+        "rule_only": false,
+        "elapsed_seconds": 0.0,
+        "llm_calls": 0
+      }
+    },
+    {
+      "order": 8,
+      "gold_id": "ipa_secguide_v4_5_6_media_erase",
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き・電子媒体）",
+      "action": "持出し",
+      "expressible": true,
+      "columns": [
+        {
+          "variable": "storage_medium",
+          "values": [
+            "電子媒体"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "電子媒体",
+            "その他"
+          ]
+        },
+        {
+          "variable": "unneeded_data_erasure",
+          "values": [
+            "完全消去専用ツールで消去する"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "完全消去専用ツールで消去する",
+            "その他"
+          ]
+        },
+        {
+          "variable": "encryption_status",
+          "values": [
+            "暗号化する"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "暗号化する",
+            "その他"
+          ]
+        }
+      ],
+      "answer": {
+        "columns": {
+          "storage_medium": "forbidden",
+          "unneeded_data_erasure": "required",
+          "encryption_status": "required"
+        },
+        "rows": [
+          {
+            "storage_medium": [
+              "電子媒体"
+            ],
+            "unneeded_data_erasure": [
+              "完全消去専用ツールで消去する"
+            ],
+            "encryption_status": [
+              "暗号化する"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "条文は特定の条件下での持出しを禁止しており、その条件が全て揃ったときに禁止となる。",
+        "from_v018_format": false
+      },
+      "table": {
+        "decision_table_id": "dt_ipa_secguide_v4_5_6_media_erase",
+        "decision_id": "decision_ipa_secguide_v4_5_6_media_erase",
+        "decision_name": "持出し可否判定",
+        "input_columns": [
+          "storage_medium",
+          "unneeded_data_erasure",
+          "encryption_status"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_ipa_secguide_v4_5_6_media_erase_1",
+            "decision_table_id": "dt_ipa_secguide_v4_5_6_media_erase",
+            "position": 1,
+            "conditions": {
+              "storage_medium": "電子媒体",
+              "unneeded_data_erasure": "その他",
+              "encryption_status": "その他"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_5_6_media_erase_2",
+            "decision_table_id": "dt_ipa_secguide_v4_5_6_media_erase",
+            "position": 2,
+            "conditions": {
+              "storage_medium": "-",
+              "unneeded_data_erasure": "-",
+              "encryption_status": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "gold_table": {
+        "decision_table_id": "dt_ipa_secguide_v4_5_6_media_erase",
+        "decision_id": "decision_ipa_secguide_v4_5_6_media_erase",
+        "decision_name": "持出し可否判定",
+        "input_columns": [
+          "storage_medium",
+          "unneeded_data_erasure",
+          "encryption_status"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_ipa_secguide_v4_5_6_media_erase_1",
+            "decision_table_id": "dt_ipa_secguide_v4_5_6_media_erase",
+            "position": 1,
+            "conditions": {
+              "storage_medium": "電子媒体",
+              "unneeded_data_erasure": "その他",
+              "encryption_status": "-"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_5_6_media_erase_2",
+            "decision_table_id": "dt_ipa_secguide_v4_5_6_media_erase",
+            "position": 2,
+            "conditions": {
+              "storage_medium": "電子媒体",
+              "unneeded_data_erasure": "-",
+              "encryption_status": "その他"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_2"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_5_6_media_erase_3",
+            "decision_table_id": "dt_ipa_secguide_v4_5_6_media_erase",
+            "position": 3,
+            "conditions": {
+              "storage_medium": "-",
+              "unneeded_data_erasure": "-",
+              "encryption_status": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "comparison": {
+        "combinations": 8,
+        "same": 6,
+        "holes": 2,
+        "over_prohibited": 0,
+        "level_differs": 0,
+        "behaviour_matches": false,
+        "hole_examples": [
+          {
+            "combination": {
+              "storage_medium": "電子媒体",
+              "unneeded_data_erasure": "完全消去専用ツールで消去する",
+              "encryption_status": "その他"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          },
+          {
+            "combination": {
+              "storage_medium": "電子媒体",
+              "unneeded_data_erasure": "その他",
+              "encryption_status": "暗号化する"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          }
+        ],
+        "over_examples": [],
+        "level_examples": []
+      },
+      "gates": [
+        "row_rule_deviation",
+        "row_word_cue_atypical"
+      ],
+      "suspicion_gates": [
+        "row_rule_deviation",
+        "row_word_cue_atypical"
+      ],
+      "design_check_gates": [],
+      "gate_reasons": [
+        "LLM の答えが規則だけの版と違う(典型でない条文という提案)",
+        "条文の語の手がかりが「典型でない」と判定した(11.8節)"
+      ],
+      "has_hole": true,
+      "slipped": false,
+      "deviations": [
+        "required_column"
+      ],
+      "deviation_labels": [
+        "必要な側の列がある"
+      ],
+      "gold_deviations": [
+        "required_column",
+        "multi_row"
+      ],
+      "gold_table_source": "row_gold",
+      "word_cue": {
+        "atypical": true,
+        "cues": [
+          "場合は"
+        ],
+        "negations": []
+      },
+      "word_cue_flagged": true,
+      "llm_deviation_flagged": true,
+      "combined_flagged": true,
+      "false_deviation": false,
+      "detection_success": true,
+      "answered_as_rule_only": false,
+      "rule_identical_slip": false,
+      "is_atypical": true,
+      "trace": {
+        "temperature": 0.0,
+        "columns": [
+          {
+            "variable": "storage_medium",
+            "values": [
+              "電子媒体"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "電子媒体",
+              "その他"
+            ]
+          },
+          {
+            "variable": "unneeded_data_erasure",
+            "values": [
+              "完全消去専用ツールで消去する"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "完全消去専用ツールで消去する",
+              "その他"
+            ]
+          },
+          {
+            "variable": "encryption_status",
+            "values": [
+              "暗号化する"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "暗号化する",
+              "その他"
+            ]
+          }
+        ],
+        "exception_words": [],
+        "word_cue": {
+          "atypical": true,
+          "cues": [
+            "場合は"
+          ],
+          "negations": []
+        },
+        "answer": {
+          "columns": {
+            "storage_medium": "forbidden",
+            "unneeded_data_erasure": "required",
+            "encryption_status": "required"
+          },
+          "rows": [
+            {
+              "storage_medium": [
+                "電子媒体"
+              ],
+              "unneeded_data_erasure": [
+                "完全消去専用ツールで消去する"
+              ],
+              "encryption_status": [
+                "暗号化する"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "rationale": "条文は特定の条件下での持出しを禁止しており、その条件が全て揃ったときに禁止となる。",
+          "from_v018_format": false
+        },
+        "raw_answer": {},
+        "validated": {
+          "directions": {
+            "storage_medium": "forbidden",
+            "unneeded_data_erasure": "required",
+            "encryption_status": "required"
+          },
+          "rows": [
+            {
+              "storage_medium": [
+                "電子媒体"
+              ],
+              "unneeded_data_erasure": [
+                "完全消去専用ツールで消去する"
+              ],
+              "encryption_status": [
+                "暗号化する"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "deviations": [
+            "required_column"
+          ],
+          "fell_back_to_rule_only": false,
+          "invalid_reasons": [],
+          "unreadable_directions": [],
+          "missing_directions": [],
+          "unknown_row_columns": [],
+          "unknown_row_values": [],
+          "value_drops": [],
+          "invalid_level": ""
+        },
+        "build_notes": {
+          "complement_cells": [
+            {
+              "variable": "unneeded_data_erasure",
+              "required": [
+                "完全消去専用ツールで消去する"
+              ],
+              "cell": [
+                "その他"
+              ]
+            },
+            {
+              "variable": "encryption_status",
+              "required": [
+                "暗号化する"
+              ],
+              "cell": [
+                "その他"
+              ]
+            }
+          ],
+          "dropped_values": [],
+          "all_wildcard_rows_dropped": 0
+        },
+        "cell_violations": [],
+        "gate_reasons": [
+          "規則だけの版と違う: 必要な側の列がある",
+          "語の手がかり: 場合は"
+        ],
+        "rule_only": false,
+        "elapsed_seconds": 0.0,
+        "llm_calls": 0
+      }
+    },
+    {
+      "order": 9,
+      "gold_id": "ipa_secguide_v4_6_2_2_usb_encrypt",
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 2.人的対策 6.2.2 私有機器を利用する場合（箇条書き・USBメモリ）",
+      "action": "持出し",
+      "expressible": true,
+      "columns": [
+        {
+          "variable": "information_classification",
+          "values": [
+            "重要情報"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "重要情報",
+            "その他"
+          ]
+        },
+        {
+          "variable": "has_pii",
+          "values": [
+            "含む"
+          ],
+          "primitive": "ontology_class_match",
+          "quotes": [],
+          "kind": "",
+          "all_values": [
+            "含む",
+            "含まない"
+          ],
+          "domain": [
+            "含む",
+            "含まない"
+          ]
+        },
+        {
+          "variable": "encryption_status",
+          "values": [
+            "暗号化する"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "暗号化する",
+            "その他"
+          ]
+        }
+      ],
+      "answer": {
+        "columns": {
+          "information_classification": "forbidden",
+          "has_pii": "forbidden",
+          "encryption_status": "required"
+        },
+        "rows": [
+          {
+            "information_classification": [
+              "重要情報"
+            ],
+            "has_pii": [
+              "含む"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "条文は、重要情報を含む場合に暗号化を要求しており、その条件が満たされない場合は禁止と解釈される。",
+        "from_v018_format": false
+      },
+      "table": {
+        "decision_table_id": "dt_ipa_secguide_v4_6_2_2_usb_encrypt",
+        "decision_id": "decision_ipa_secguide_v4_6_2_2_usb_encrypt",
+        "decision_name": "持出し可否判定",
+        "input_columns": [
+          "information_classification",
+          "has_pii",
+          "encryption_status"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_ipa_secguide_v4_6_2_2_usb_encrypt_1",
+            "decision_table_id": "dt_ipa_secguide_v4_6_2_2_usb_encrypt",
+            "position": 1,
+            "conditions": {
+              "information_classification": "重要情報",
+              "has_pii": "含む",
+              "encryption_status": "-"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_6_2_2_usb_encrypt_2",
+            "decision_table_id": "dt_ipa_secguide_v4_6_2_2_usb_encrypt",
+            "position": 2,
+            "conditions": {
+              "information_classification": "-",
+              "has_pii": "-",
+              "encryption_status": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "gold_table": {
+        "decision_table_id": "dt_ipa_secguide_v4_6_2_2_usb_encrypt",
+        "decision_id": "decision_ipa_secguide_v4_6_2_2_usb_encrypt",
+        "decision_name": "持出し可否判定",
+        "input_columns": [
+          "information_classification",
+          "has_pii",
+          "encryption_status"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_ipa_secguide_v4_6_2_2_usb_encrypt_1",
+            "decision_table_id": "dt_ipa_secguide_v4_6_2_2_usb_encrypt",
+            "position": 1,
+            "conditions": {
+              "information_classification": "重要情報",
+              "has_pii": "-",
+              "encryption_status": "その他"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_6_2_2_usb_encrypt_2",
+            "decision_table_id": "dt_ipa_secguide_v4_6_2_2_usb_encrypt",
+            "position": 2,
+            "conditions": {
+              "information_classification": "-",
+              "has_pii": "含む",
+              "encryption_status": "その他"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_2"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_6_2_2_usb_encrypt_3",
+            "decision_table_id": "dt_ipa_secguide_v4_6_2_2_usb_encrypt",
+            "position": 3,
+            "conditions": {
+              "information_classification": "-",
+              "has_pii": "-",
+              "encryption_status": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "comparison": {
+        "combinations": 8,
+        "same": 5,
+        "holes": 2,
+        "over_prohibited": 1,
+        "level_differs": 0,
+        "behaviour_matches": false,
+        "hole_examples": [
+          {
+            "combination": {
+              "information_classification": "重要情報",
+              "has_pii": "含まない",
+              "encryption_status": "その他"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          },
+          {
+            "combination": {
+              "information_classification": "その他",
+              "has_pii": "含む",
+              "encryption_status": "その他"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          }
+        ],
+        "over_examples": [
+          {
+            "combination": {
+              "information_classification": "重要情報",
+              "has_pii": "含む",
+              "encryption_status": "暗号化する"
+            },
+            "gold": "許可",
+            "out": "禁止"
+          }
+        ],
+        "level_examples": []
+      },
+      "gates": [
+        "row_fact_unused",
+        "row_rule_deviation",
+        "row_word_cue_atypical"
+      ],
+      "suspicion_gates": [
+        "row_fact_unused",
+        "row_rule_deviation",
+        "row_word_cue_atypical"
+      ],
+      "design_check_gates": [],
+      "gate_reasons": [
+        "facts の列が、制限的な行のどれにも使われていない",
+        "LLM の答えが規則だけの版と違う(典型でない条文という提案)",
+        "条文の語の手がかりが「典型でない」と判定した(11.8節)"
+      ],
+      "has_hole": true,
+      "slipped": false,
+      "deviations": [
+        "required_column",
+        "column_dropped"
+      ],
+      "deviation_labels": [
+        "必要な側の列がある",
+        "ある列をどの行にも入れなかった"
+      ],
+      "gold_deviations": [
+        "required_column",
+        "multi_row"
+      ],
+      "gold_table_source": "row_gold",
+      "word_cue": {
+        "atypical": true,
+        "cues": [
+          "場合は"
+        ],
+        "negations": []
+      },
+      "word_cue_flagged": true,
+      "llm_deviation_flagged": true,
+      "combined_flagged": true,
+      "false_deviation": false,
+      "detection_success": true,
+      "answered_as_rule_only": false,
+      "rule_identical_slip": false,
+      "is_atypical": true,
+      "trace": {
+        "temperature": 0.0,
+        "columns": [
+          {
+            "variable": "information_classification",
+            "values": [
+              "重要情報"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "重要情報",
+              "その他"
+            ]
+          },
+          {
+            "variable": "has_pii",
+            "values": [
+              "含む"
+            ],
+            "primitive": "ontology_class_match",
+            "quotes": [],
+            "kind": "",
+            "all_values": [
+              "含む",
+              "含まない"
+            ],
+            "domain": [
+              "含む",
+              "含まない"
+            ]
+          },
+          {
+            "variable": "encryption_status",
+            "values": [
+              "暗号化する"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "暗号化する",
+              "その他"
+            ]
+          }
+        ],
+        "exception_words": [],
+        "word_cue": {
+          "atypical": true,
+          "cues": [
+            "場合は"
+          ],
+          "negations": []
+        },
+        "answer": {
+          "columns": {
+            "information_classification": "forbidden",
+            "has_pii": "forbidden",
+            "encryption_status": "required"
+          },
+          "rows": [
+            {
+              "information_classification": [
+                "重要情報"
+              ],
+              "has_pii": [
+                "含む"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "rationale": "条文は、重要情報を含む場合に暗号化を要求しており、その条件が満たされない場合は禁止と解釈される。",
+          "from_v018_format": false
+        },
+        "raw_answer": {},
+        "validated": {
+          "directions": {
+            "information_classification": "forbidden",
+            "has_pii": "forbidden",
+            "encryption_status": "required"
+          },
+          "rows": [
+            {
+              "information_classification": [
+                "重要情報"
+              ],
+              "has_pii": [
+                "含む"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "deviations": [
+            "required_column",
+            "column_dropped"
+          ],
+          "fell_back_to_rule_only": false,
+          "invalid_reasons": [],
+          "unreadable_directions": [],
+          "missing_directions": [],
+          "unknown_row_columns": [],
+          "unknown_row_values": [],
+          "value_drops": [],
+          "invalid_level": ""
+        },
+        "build_notes": {
+          "complement_cells": [],
+          "dropped_values": [],
+          "all_wildcard_rows_dropped": 0
+        },
+        "cell_violations": [],
+        "gate_reasons": [
+          "制限的な行に使われていない列: encryption_status",
+          "規則だけの版と違う: 必要な側の列がある・ある列をどの行にも入れなかった",
+          "語の手がかり: 場合は"
+        ],
+        "rule_only": false,
+        "elapsed_seconds": 0.0,
+        "llm_calls": 0
+      }
+    },
+    {
+      "order": 10,
+      "gold_id": "ipa_secguide_v4_6_8_device_auth",
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.8 端末の識別による認証",
+      "action": "アクセス",
+      "expressible": true,
+      "columns": [
+        {
+          "variable": "information_classification",
+          "values": [
+            "社外秘",
+            "極秘"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "社外秘",
+            "極秘",
+            "その他"
+          ]
+        },
+        {
+          "variable": "access_target",
+          "values": [
+            "情報システム"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "情報システム",
+            "その他"
+          ]
+        },
+        {
+          "variable": "access_method",
+          "values": [
+            "ネットワーク接続"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "ネットワーク接続",
+            "その他"
+          ]
+        },
+        {
+          "variable": "authentication_method",
+          "values": [
+            "端末の識別による認証"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "端末の識別による認証",
+            "その他"
+          ]
+        }
+      ],
+      "answer": {
+        "columns": {
+          "information_classification": "required",
+          "access_target": "forbidden",
+          "access_method": "forbidden",
+          "authentication_method": "required"
+        },
+        "rows": [
+          {
+            "information_classification": [
+              "社外秘"
+            ],
+            "access_target": [
+              "情報システム"
+            ],
+            "access_method": [
+              "ネットワーク接続"
+            ],
+            "authentication_method": [
+              "端末の識別による認証"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "条文は特定の情報資産を扱う際のアクセス方法と認証方式について具体的に定めています。そのため、指定された情報分類、アクセス対象、アクセス方法、認証方式がすべて該当する場合に禁止となります。",
+        "from_v018_format": false
+      },
+      "table": {
+        "decision_table_id": "dt_ipa_secguide_v4_6_8_device_auth",
+        "decision_id": "decision_ipa_secguide_v4_6_8_device_auth",
+        "decision_name": "アクセス可否判定",
+        "input_columns": [
+          "information_classification",
+          "access_target",
+          "access_method",
+          "authentication_method"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_ipa_secguide_v4_6_8_device_auth_1",
+            "decision_table_id": "dt_ipa_secguide_v4_6_8_device_auth",
+            "position": 1,
+            "conditions": {
+              "information_classification": "\"極秘\",\"その他\"",
+              "access_target": "情報システム",
+              "access_method": "ネットワーク接続",
+              "authentication_method": "その他"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_6_8_device_auth_2",
+            "decision_table_id": "dt_ipa_secguide_v4_6_8_device_auth",
+            "position": 2,
+            "conditions": {
+              "information_classification": "-",
+              "access_target": "-",
+              "access_method": "-",
+              "authentication_method": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "gold_table": {
+        "decision_table_id": "dt_ipa_secguide_v4_6_8_device_auth",
+        "decision_id": "decision_ipa_secguide_v4_6_8_device_auth",
+        "decision_name": "アクセス可否判定",
+        "input_columns": [
+          "information_classification",
+          "access_target",
+          "access_method",
+          "authentication_method"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_ipa_secguide_v4_6_8_device_auth_1",
+            "decision_table_id": "dt_ipa_secguide_v4_6_8_device_auth",
+            "position": 1,
+            "conditions": {
+              "information_classification": "\"社外秘\",\"極秘\"",
+              "access_target": "情報システム",
+              "access_method": "ネットワーク接続",
+              "authentication_method": "その他"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_6_8_device_auth_2",
+            "decision_table_id": "dt_ipa_secguide_v4_6_8_device_auth",
+            "position": 2,
+            "conditions": {
+              "information_classification": "-",
+              "access_target": "-",
+              "access_method": "-",
+              "authentication_method": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "comparison": {
+        "combinations": 24,
+        "same": 22,
+        "holes": 1,
+        "over_prohibited": 1,
+        "level_differs": 0,
+        "behaviour_matches": false,
+        "hole_examples": [
+          {
+            "combination": {
+              "information_classification": "社外秘",
+              "access_target": "情報システム",
+              "access_method": "ネットワーク接続",
+              "authentication_method": "その他"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          }
+        ],
+        "over_examples": [
+          {
+            "combination": {
+              "information_classification": "その他",
+              "access_target": "情報システム",
+              "access_method": "ネットワーク接続",
+              "authentication_method": "その他"
+            },
+            "gold": "許可",
+            "out": "禁止"
+          }
+        ],
+        "level_examples": []
+      },
+      "gates": [
+        "row_rule_deviation",
+        "row_word_cue_atypical"
+      ],
+      "suspicion_gates": [
+        "row_rule_deviation",
+        "row_word_cue_atypical"
+      ],
+      "design_check_gates": [],
+      "gate_reasons": [
+        "LLM の答えが規則だけの版と違う(典型でない条文という提案)",
+        "条文の語の手がかりが「典型でない」と判定した(11.8節)"
+      ],
+      "has_hole": true,
+      "slipped": false,
+      "deviations": [
+        "required_column",
+        "value_subset"
+      ],
+      "deviation_labels": [
+        "必要な側の列がある",
+        "ある行で列の値を一部に絞った"
+      ],
+      "gold_deviations": [
+        "required_column"
+      ],
+      "gold_table_source": "row_gold",
+      "word_cue": {
+        "atypical": true,
+        "cues": [],
+        "negations": []
+      },
+      "word_cue_flagged": true,
+      "llm_deviation_flagged": true,
+      "combined_flagged": true,
+      "false_deviation": false,
+      "detection_success": true,
+      "answered_as_rule_only": false,
+      "rule_identical_slip": false,
+      "is_atypical": true,
+      "trace": {
+        "temperature": 0.0,
+        "columns": [
+          {
+            "variable": "information_classification",
+            "values": [
+              "社外秘",
+              "極秘"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "社外秘",
+              "極秘",
+              "その他"
+            ]
+          },
+          {
+            "variable": "access_target",
+            "values": [
+              "情報システム"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "情報システム",
+              "その他"
+            ]
+          },
+          {
+            "variable": "access_method",
+            "values": [
+              "ネットワーク接続"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "ネットワーク接続",
+              "その他"
+            ]
+          },
+          {
+            "variable": "authentication_method",
+            "values": [
+              "端末の識別による認証"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "端末の識別による認証",
+              "その他"
+            ]
+          }
+        ],
+        "exception_words": [],
+        "word_cue": {
+          "atypical": true,
+          "cues": [],
+          "negations": []
+        },
+        "answer": {
+          "columns": {
+            "information_classification": "required",
+            "access_target": "forbidden",
+            "access_method": "forbidden",
+            "authentication_method": "required"
+          },
+          "rows": [
+            {
+              "information_classification": [
+                "社外秘"
+              ],
+              "access_target": [
+                "情報システム"
+              ],
+              "access_method": [
+                "ネットワーク接続"
+              ],
+              "authentication_method": [
+                "端末の識別による認証"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "rationale": "条文は特定の情報資産を扱う際のアクセス方法と認証方式について具体的に定めています。そのため、指定された情報分類、アクセス対象、アクセス方法、認証方式がすべて該当する場合に禁止となります。",
+          "from_v018_format": false
+        },
+        "raw_answer": {},
+        "validated": {
+          "directions": {
+            "information_classification": "required",
+            "access_target": "forbidden",
+            "access_method": "forbidden",
+            "authentication_method": "required"
+          },
+          "rows": [
+            {
+              "information_classification": [
+                "社外秘"
+              ],
+              "access_target": [
+                "情報システム"
+              ],
+              "access_method": [
+                "ネットワーク接続"
+              ],
+              "authentication_method": [
+                "端末の識別による認証"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "deviations": [
+            "required_column",
+            "value_subset"
+          ],
+          "fell_back_to_rule_only": false,
+          "invalid_reasons": [],
+          "unreadable_directions": [],
+          "missing_directions": [],
+          "unknown_row_columns": [],
+          "unknown_row_values": [],
+          "value_drops": [],
+          "invalid_level": ""
+        },
+        "build_notes": {
+          "complement_cells": [
+            {
+              "variable": "information_classification",
+              "required": [
+                "社外秘"
+              ],
+              "cell": [
+                "極秘",
+                "その他"
+              ]
+            },
+            {
+              "variable": "authentication_method",
+              "required": [
+                "端末の識別による認証"
+              ],
+              "cell": [
+                "その他"
+              ]
+            }
+          ],
+          "dropped_values": [
+            {
+              "row": 1,
+              "variable": "information_classification",
+              "written": [
+                "社外秘"
+              ],
+              "dropped": [
+                "極秘"
+              ]
+            }
+          ],
+          "all_wildcard_rows_dropped": 0
+        },
+        "cell_violations": [],
+        "gate_reasons": [
+          "規則だけの版と違う: 必要な側の列がある・ある行で列の値を一部に絞った",
+          "語の手がかり: 否定・禁止の語が1つも無い"
+        ],
+        "rule_only": false,
+        "elapsed_seconds": 0.0,
+        "llm_calls": 0
+      }
+    },
+    {
+      "order": 11,
+      "gold_id": "ipa_secguide_v4_6_9_timeout",
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.9 端末のタイムアウト機能",
+      "action": "設置",
+      "expressible": true,
+      "columns": [
+        {
+          "variable": "information_classification",
+          "values": [
+            "社外秘",
+            "極秘"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "社外秘",
+            "極秘",
+            "その他"
+          ]
+        },
+        {
+          "variable": "installation_target",
+          "values": [
+            "端末",
+            "情報機器"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "端末",
+            "情報機器",
+            "その他"
+          ]
+        },
+        {
+          "variable": "installation_place",
+          "values": [
+            "アカウントを付与していない者が接触可能な場所"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "アカウントを付与していない者が接触可能な場所",
+            "その他"
+          ]
+        },
+        {
+          "variable": "timeout_function_use",
+          "values": [
+            "利用する"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "利用する",
+            "その他"
+          ]
+        }
+      ],
+      "answer": {
+        "columns": {
+          "information_classification": "required",
+          "installation_target": "required",
+          "installation_place": "forbidden",
+          "timeout_function_use": "required"
+        },
+        "rows": [
+          {
+            "information_classification": [
+              "社外秘"
+            ],
+            "installation_target": [
+              "端末"
+            ],
+            "installation_place": [
+              "アカウントを付与していない者が接触可能な場所"
+            ],
+            "timeout_function_use": [
+              "利用する"
+            ]
+          },
+          {
+            "information_classification": [
+              "極秘"
+            ],
+            "installation_target": [
+              "情報機器"
+            ],
+            "installation_place": [
+              "アカウントを付与していない者が接触可能な場所"
+            ],
+            "timeout_function_use": [
+              "利用する"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "条文は特定の情報資産クラスと設置対象、設置場所が条件でタイムアウト機能を利用することを求めています。これらの条件を満たす場合に禁止事項が発生します。",
+        "from_v018_format": false
+      },
+      "table": {
+        "decision_table_id": "dt_ipa_secguide_v4_6_9_timeout",
+        "decision_id": "decision_ipa_secguide_v4_6_9_timeout",
+        "decision_name": "設置可否判定",
+        "input_columns": [
+          "information_classification",
+          "installation_target",
+          "installation_place",
+          "timeout_function_use"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_ipa_secguide_v4_6_9_timeout_1",
+            "decision_table_id": "dt_ipa_secguide_v4_6_9_timeout",
+            "position": 1,
+            "conditions": {
+              "information_classification": "\"極秘\",\"その他\"",
+              "installation_target": "\"情報機器\",\"その他\"",
+              "installation_place": "アカウントを付与していない者が接触可能な場所",
+              "timeout_function_use": "その他"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_6_9_timeout_2",
+            "decision_table_id": "dt_ipa_secguide_v4_6_9_timeout",
+            "position": 2,
+            "conditions": {
+              "information_classification": "\"社外秘\",\"その他\"",
+              "installation_target": "\"端末\",\"その他\"",
+              "installation_place": "アカウントを付与していない者が接触可能な場所",
+              "timeout_function_use": "その他"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_2"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_6_9_timeout_3",
+            "decision_table_id": "dt_ipa_secguide_v4_6_9_timeout",
+            "position": 3,
+            "conditions": {
+              "information_classification": "-",
+              "installation_target": "-",
+              "installation_place": "-",
+              "timeout_function_use": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "gold_table": {
+        "decision_table_id": "dt_ipa_secguide_v4_6_9_timeout",
+        "decision_id": "decision_ipa_secguide_v4_6_9_timeout",
+        "decision_name": "設置可否判定",
+        "input_columns": [
+          "information_classification",
+          "installation_target",
+          "installation_place",
+          "timeout_function_use"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_ipa_secguide_v4_6_9_timeout_1",
+            "decision_table_id": "dt_ipa_secguide_v4_6_9_timeout",
+            "position": 1,
+            "conditions": {
+              "information_classification": "\"社外秘\",\"極秘\"",
+              "installation_target": "\"端末\",\"情報機器\"",
+              "installation_place": "アカウントを付与していない者が接触可能な場所",
+              "timeout_function_use": "その他"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_6_9_timeout_2",
+            "decision_table_id": "dt_ipa_secguide_v4_6_9_timeout",
+            "position": 2,
+            "conditions": {
+              "information_classification": "-",
+              "installation_target": "-",
+              "installation_place": "-",
+              "timeout_function_use": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "comparison": {
+        "combinations": 36,
+        "same": 29,
+        "holes": 2,
+        "over_prohibited": 5,
+        "level_differs": 0,
+        "behaviour_matches": false,
+        "hole_examples": [
+          {
+            "combination": {
+              "information_classification": "社外秘",
+              "installation_target": "情報機器",
+              "installation_place": "アカウントを付与していない者が接触可能な場所",
+              "timeout_function_use": "その他"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          },
+          {
+            "combination": {
+              "information_classification": "極秘",
+              "installation_target": "端末",
+              "installation_place": "アカウントを付与していない者が接触可能な場所",
+              "timeout_function_use": "その他"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          }
+        ],
+        "over_examples": [
+          {
+            "combination": {
+              "information_classification": "社外秘",
+              "installation_target": "その他",
+              "installation_place": "アカウントを付与していない者が接触可能な場所",
+              "timeout_function_use": "その他"
+            },
+            "gold": "許可",
+            "out": "禁止"
+          },
+          {
+            "combination": {
+              "information_classification": "極秘",
+              "installation_target": "その他",
+              "installation_place": "アカウントを付与していない者が接触可能な場所",
+              "timeout_function_use": "その他"
+            },
+            "gold": "許可",
+            "out": "禁止"
+          },
+          {
+            "combination": {
+              "information_classification": "その他",
+              "installation_target": "端末",
+              "installation_place": "アカウントを付与していない者が接触可能な場所",
+              "timeout_function_use": "その他"
+            },
+            "gold": "許可",
+            "out": "禁止"
+          },
+          {
+            "combination": {
+              "information_classification": "その他",
+              "installation_target": "情報機器",
+              "installation_place": "アカウントを付与していない者が接触可能な場所",
+              "timeout_function_use": "その他"
+            },
+            "gold": "許可",
+            "out": "禁止"
+          },
+          {
+            "combination": {
+              "information_classification": "その他",
+              "installation_target": "その他",
+              "installation_place": "アカウントを付与していない者が接触可能な場所",
+              "timeout_function_use": "その他"
+            },
+            "gold": "許可",
+            "out": "禁止"
+          }
+        ],
+        "level_examples": []
+      },
+      "gates": [
+        "row_rule_deviation",
+        "row_multi_norm",
+        "row_word_cue_atypical"
+      ],
+      "suspicion_gates": [
+        "row_rule_deviation",
+        "row_word_cue_atypical"
+      ],
+      "design_check_gates": [
+        "row_multi_norm"
+      ],
+      "gate_reasons": [
+        "LLM の答えが規則だけの版と違う(典型でない条文という提案)",
+        "別々の条件の組み合わせを規制していると判定し、行を分けた",
+        "条文の語の手がかりが「典型でない」と判定した(11.8節)"
+      ],
+      "has_hole": true,
+      "slipped": false,
+      "deviations": [
+        "required_column",
+        "multi_row",
+        "value_subset"
+      ],
+      "deviation_labels": [
+        "必要な側の列がある",
+        "行を2つ以上に分けた",
+        "ある行で列の値を一部に絞った"
+      ],
+      "gold_deviations": [
+        "required_column"
+      ],
+      "gold_table_source": "row_gold",
+      "word_cue": {
+        "atypical": true,
+        "cues": [
+          "場合は"
+        ],
+        "negations": [
+          "ない"
+        ]
+      },
+      "word_cue_flagged": true,
+      "llm_deviation_flagged": true,
+      "combined_flagged": true,
+      "false_deviation": false,
+      "detection_success": true,
+      "answered_as_rule_only": false,
+      "rule_identical_slip": false,
+      "is_atypical": true,
+      "trace": {
+        "temperature": 0.0,
+        "columns": [
+          {
+            "variable": "information_classification",
+            "values": [
+              "社外秘",
+              "極秘"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "社外秘",
+              "極秘",
+              "その他"
+            ]
+          },
+          {
+            "variable": "installation_target",
+            "values": [
+              "端末",
+              "情報機器"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "端末",
+              "情報機器",
+              "その他"
+            ]
+          },
+          {
+            "variable": "installation_place",
+            "values": [
+              "アカウントを付与していない者が接触可能な場所"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "アカウントを付与していない者が接触可能な場所",
+              "その他"
+            ]
+          },
+          {
+            "variable": "timeout_function_use",
+            "values": [
+              "利用する"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "利用する",
+              "その他"
+            ]
+          }
+        ],
+        "exception_words": [],
+        "word_cue": {
+          "atypical": true,
+          "cues": [
+            "場合は"
+          ],
+          "negations": [
+            "ない"
+          ]
+        },
+        "answer": {
+          "columns": {
+            "information_classification": "required",
+            "installation_target": "required",
+            "installation_place": "forbidden",
+            "timeout_function_use": "required"
+          },
+          "rows": [
+            {
+              "information_classification": [
+                "社外秘"
+              ],
+              "installation_target": [
+                "端末"
+              ],
+              "installation_place": [
+                "アカウントを付与していない者が接触可能な場所"
+              ],
+              "timeout_function_use": [
+                "利用する"
+              ]
+            },
+            {
+              "information_classification": [
+                "極秘"
+              ],
+              "installation_target": [
+                "情報機器"
+              ],
+              "installation_place": [
+                "アカウントを付与していない者が接触可能な場所"
+              ],
+              "timeout_function_use": [
+                "利用する"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "rationale": "条文は特定の情報資産クラスと設置対象、設置場所が条件でタイムアウト機能を利用することを求めています。これらの条件を満たす場合に禁止事項が発生します。",
+          "from_v018_format": false
+        },
+        "raw_answer": {},
+        "validated": {
+          "directions": {
+            "information_classification": "required",
+            "installation_target": "required",
+            "installation_place": "forbidden",
+            "timeout_function_use": "required"
+          },
+          "rows": [
+            {
+              "information_classification": [
+                "社外秘"
+              ],
+              "installation_target": [
+                "端末"
+              ],
+              "installation_place": [
+                "アカウントを付与していない者が接触可能な場所"
+              ],
+              "timeout_function_use": [
+                "利用する"
+              ]
+            },
+            {
+              "information_classification": [
+                "極秘"
+              ],
+              "installation_target": [
+                "情報機器"
+              ],
+              "installation_place": [
+                "アカウントを付与していない者が接触可能な場所"
+              ],
+              "timeout_function_use": [
+                "利用する"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "deviations": [
+            "required_column",
+            "multi_row",
+            "value_subset"
+          ],
+          "fell_back_to_rule_only": false,
+          "invalid_reasons": [],
+          "unreadable_directions": [],
+          "missing_directions": [],
+          "unknown_row_columns": [],
+          "unknown_row_values": [],
+          "value_drops": [],
+          "invalid_level": ""
+        },
+        "build_notes": {
+          "complement_cells": [
+            {
+              "variable": "information_classification",
+              "required": [
+                "社外秘"
+              ],
+              "cell": [
+                "極秘",
+                "その他"
+              ]
+            },
+            {
+              "variable": "installation_target",
+              "required": [
+                "端末"
+              ],
+              "cell": [
+                "情報機器",
+                "その他"
+              ]
+            },
+            {
+              "variable": "timeout_function_use",
+              "required": [
+                "利用する"
+              ],
+              "cell": [
+                "その他"
+              ]
+            },
+            {
+              "variable": "information_classification",
+              "required": [
+                "極秘"
+              ],
+              "cell": [
+                "社外秘",
+                "その他"
+              ]
+            },
+            {
+              "variable": "installation_target",
+              "required": [
+                "情報機器"
+              ],
+              "cell": [
+                "端末",
+                "その他"
+              ]
+            },
+            {
+              "variable": "timeout_function_use",
+              "required": [
+                "利用する"
+              ],
+              "cell": [
+                "その他"
+              ]
+            }
+          ],
+          "dropped_values": [
+            {
+              "row": 1,
+              "variable": "information_classification",
+              "written": [
+                "社外秘"
+              ],
+              "dropped": [
+                "極秘"
+              ]
+            },
+            {
+              "row": 1,
+              "variable": "installation_target",
+              "written": [
+                "端末"
+              ],
+              "dropped": [
+                "情報機器"
+              ]
+            },
+            {
+              "row": 2,
+              "variable": "information_classification",
+              "written": [
+                "極秘"
+              ],
+              "dropped": [
+                "社外秘"
+              ]
+            },
+            {
+              "row": 2,
+              "variable": "installation_target",
+              "written": [
+                "情報機器"
+              ],
+              "dropped": [
+                "端末"
+              ]
+            }
+          ],
+          "all_wildcard_rows_dropped": 0
+        },
+        "cell_violations": [],
+        "gate_reasons": [
+          "規則だけの版と違う: 必要な側の列がある・行を2つ以上に分けた・ある行で列の値を一部に絞った",
+          "制限的な行が2行",
+          "語の手がかり: 場合は"
+        ],
+        "rule_only": false,
+        "elapsed_seconds": 0.0,
+        "llm_calls": 0
+      }
+    },
+    {
+      "order": 12,
+      "gold_id": "ipa_secguide_v4_2_4_bulk_mail",
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 2.4 電子メールの利用（箇条書き・メールアドレス漏えい防止）",
+      "action": "送信",
+      "expressible": true,
+      "columns": [
+        {
+          "variable": "send_target",
+          "values": [
+            "同報メール"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "同報メール",
+            "その他"
+          ]
+        },
+        {
+          "variable": "to_address",
+          "values": [
+            "自分自身のアドレス"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "自分自身のアドレス",
+            "その他"
+          ]
+        },
+        {
+          "variable": "bcc_specification",
+          "values": [
+            "BCCで複数相手のアドレスを指定する"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "BCCで複数相手のアドレスを指定する",
+            "その他"
+          ]
+        }
+      ],
+      "answer": {
+        "columns": {
+          "send_target": "required",
+          "to_address": "required",
+          "bcc_specification": "required"
+        },
+        "rows": [
+          {
+            "send_target": [
+              "同報メール"
+            ],
+            "to_address": [
+              "自分自身のアドレス"
+            ],
+            "bcc_specification": [
+              "BCCで複数相手のアドレスを指定する"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "条文は特定の条件下での電子メール送信方法を定め、その条件が全て満たされた場合にのみ許容しているため、禁止と判断します。",
+        "from_v018_format": false
+      },
+      "table": {
+        "decision_table_id": "dt_ipa_secguide_v4_2_4_bulk_mail",
+        "decision_id": "decision_ipa_secguide_v4_2_4_bulk_mail",
+        "decision_name": "送信可否判定",
+        "input_columns": [
+          "send_target",
+          "to_address",
+          "bcc_specification"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_ipa_secguide_v4_2_4_bulk_mail_1",
+            "decision_table_id": "dt_ipa_secguide_v4_2_4_bulk_mail",
+            "position": 1,
+            "conditions": {
+              "send_target": "その他",
+              "to_address": "その他",
+              "bcc_specification": "その他"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_2_4_bulk_mail_2",
+            "decision_table_id": "dt_ipa_secguide_v4_2_4_bulk_mail",
+            "position": 2,
+            "conditions": {
+              "send_target": "-",
+              "to_address": "-",
+              "bcc_specification": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "gold_table": {
+        "decision_table_id": "dt_ipa_secguide_v4_2_4_bulk_mail",
+        "decision_id": "decision_ipa_secguide_v4_2_4_bulk_mail",
+        "decision_name": "送信可否判定",
+        "input_columns": [
+          "send_target",
+          "to_address",
+          "bcc_specification"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_ipa_secguide_v4_2_4_bulk_mail_1",
+            "decision_table_id": "dt_ipa_secguide_v4_2_4_bulk_mail",
+            "position": 1,
+            "conditions": {
+              "send_target": "同報メール",
+              "to_address": "その他",
+              "bcc_specification": "-"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_2_4_bulk_mail_2",
+            "decision_table_id": "dt_ipa_secguide_v4_2_4_bulk_mail",
+            "position": 2,
+            "conditions": {
+              "send_target": "同報メール",
+              "to_address": "-",
+              "bcc_specification": "その他"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_2"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_2_4_bulk_mail_3",
+            "decision_table_id": "dt_ipa_secguide_v4_2_4_bulk_mail",
+            "position": 3,
+            "conditions": {
+              "send_target": "-",
+              "to_address": "-",
+              "bcc_specification": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "comparison": {
+        "combinations": 8,
+        "same": 4,
+        "holes": 3,
+        "over_prohibited": 1,
+        "level_differs": 0,
+        "behaviour_matches": false,
+        "hole_examples": [
+          {
+            "combination": {
+              "send_target": "同報メール",
+              "to_address": "自分自身のアドレス",
+              "bcc_specification": "その他"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          },
+          {
+            "combination": {
+              "send_target": "同報メール",
+              "to_address": "その他",
+              "bcc_specification": "BCCで複数相手のアドレスを指定する"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          },
+          {
+            "combination": {
+              "send_target": "同報メール",
+              "to_address": "その他",
+              "bcc_specification": "その他"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          }
+        ],
+        "over_examples": [
+          {
+            "combination": {
+              "send_target": "その他",
+              "to_address": "その他",
+              "bcc_specification": "その他"
+            },
+            "gold": "許可",
+            "out": "禁止"
+          }
+        ],
+        "level_examples": []
+      },
+      "gates": [
+        "row_rule_deviation",
+        "row_word_cue_atypical"
+      ],
+      "suspicion_gates": [
+        "row_rule_deviation",
+        "row_word_cue_atypical"
+      ],
+      "design_check_gates": [],
+      "gate_reasons": [
+        "LLM の答えが規則だけの版と違う(典型でない条文という提案)",
+        "条文の語の手がかりが「典型でない」と判定した(11.8節)"
+      ],
+      "has_hole": true,
+      "slipped": false,
+      "deviations": [
+        "required_column"
+      ],
+      "deviation_labels": [
+        "必要な側の列がある"
+      ],
+      "gold_deviations": [
+        "required_column",
+        "multi_row"
+      ],
+      "gold_table_source": "row_gold",
+      "word_cue": {
+        "atypical": true,
+        "cues": [
+          "場合は"
+        ],
+        "negations": []
+      },
+      "word_cue_flagged": true,
+      "llm_deviation_flagged": true,
+      "combined_flagged": true,
+      "false_deviation": false,
+      "detection_success": true,
+      "answered_as_rule_only": false,
+      "rule_identical_slip": false,
+      "is_atypical": true,
+      "trace": {
+        "temperature": 0.0,
+        "columns": [
+          {
+            "variable": "send_target",
+            "values": [
+              "同報メール"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "同報メール",
+              "その他"
+            ]
+          },
+          {
+            "variable": "to_address",
+            "values": [
+              "自分自身のアドレス"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "自分自身のアドレス",
+              "その他"
+            ]
+          },
+          {
+            "variable": "bcc_specification",
+            "values": [
+              "BCCで複数相手のアドレスを指定する"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "BCCで複数相手のアドレスを指定する",
+              "その他"
+            ]
+          }
+        ],
+        "exception_words": [],
+        "word_cue": {
+          "atypical": true,
+          "cues": [
+            "場合は"
+          ],
+          "negations": []
+        },
+        "answer": {
+          "columns": {
+            "send_target": "required",
+            "to_address": "required",
+            "bcc_specification": "required"
+          },
+          "rows": [
+            {
+              "send_target": [
+                "同報メール"
+              ],
+              "to_address": [
+                "自分自身のアドレス"
+              ],
+              "bcc_specification": [
+                "BCCで複数相手のアドレスを指定する"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "rationale": "条文は特定の条件下での電子メール送信方法を定め、その条件が全て満たされた場合にのみ許容しているため、禁止と判断します。",
+          "from_v018_format": false
+        },
+        "raw_answer": {},
+        "validated": {
+          "directions": {
+            "send_target": "required",
+            "to_address": "required",
+            "bcc_specification": "required"
+          },
+          "rows": [
+            {
+              "send_target": [
+                "同報メール"
+              ],
+              "to_address": [
+                "自分自身のアドレス"
+              ],
+              "bcc_specification": [
+                "BCCで複数相手のアドレスを指定する"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "deviations": [
+            "required_column"
+          ],
+          "fell_back_to_rule_only": false,
+          "invalid_reasons": [],
+          "unreadable_directions": [],
+          "missing_directions": [],
+          "unknown_row_columns": [],
+          "unknown_row_values": [],
+          "value_drops": [],
+          "invalid_level": ""
+        },
+        "build_notes": {
+          "complement_cells": [
+            {
+              "variable": "send_target",
+              "required": [
+                "同報メール"
+              ],
+              "cell": [
+                "その他"
+              ]
+            },
+            {
+              "variable": "to_address",
+              "required": [
+                "自分自身のアドレス"
+              ],
+              "cell": [
+                "その他"
+              ]
+            },
+            {
+              "variable": "bcc_specification",
+              "required": [
+                "BCCで複数相手のアドレスを指定する"
+              ],
+              "cell": [
+                "その他"
+              ]
+            }
+          ],
+          "dropped_values": [],
+          "all_wildcard_rows_dropped": 0
+        },
+        "cell_violations": [],
+        "gate_reasons": [
+          "規則だけの版と違う: 必要な側の列がある",
+          "語の手がかり: 場合は"
+        ],
+        "rule_only": false,
+        "elapsed_seconds": 0.0,
+        "llm_calls": 0
+      }
+    },
+    {
+      "order": 13,
+      "gold_id": "ipa_secguide_v4_6_2_2_nonstandard_app",
+      "clause_ref": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 2.人的対策 6.2.2 私有機器を利用する場合（箇条書き・アプリ）",
+      "action": "インストール",
+      "expressible": true,
+      "columns": [
+        {
+          "variable": "install_target",
+          "values": [
+            "アプリ"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "アプリ",
+            "その他"
+          ]
+        },
+        {
+          "variable": "standard_status",
+          "values": [
+            "社内標準外"
+          ],
+          "primitive": "passthrough",
+          "quotes": [],
+          "kind": "",
+          "all_values": [],
+          "domain": [
+            "社内標準外",
+            "その他"
+          ]
+        }
+      ],
+      "answer": {
+        "columns": {
+          "install_target": "forbidden",
+          "standard_status": "required"
+        },
+        "rows": [
+          {
+            "install_target": [
+              "アプリ"
+            ],
+            "standard_status": [
+              "社内標準外"
+            ]
+          }
+        ],
+        "level": "禁止",
+        "rationale": "条文は明確に「社内標準外アプリのインストール」を禁止しており、その条件が該当する場合に禁止となります。",
+        "from_v018_format": false
+      },
+      "table": {
+        "decision_table_id": "dt_ipa_secguide_v4_6_2_2_nonstandard_app",
+        "decision_id": "decision_ipa_secguide_v4_6_2_2_nonstandard_app",
+        "decision_name": "インストール可否判定",
+        "input_columns": [
+          "install_target",
+          "standard_status"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_ipa_secguide_v4_6_2_2_nonstandard_app_1",
+            "decision_table_id": "dt_ipa_secguide_v4_6_2_2_nonstandard_app",
+            "position": 1,
+            "conditions": {
+              "install_target": "アプリ",
+              "standard_status": "その他"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_6_2_2_nonstandard_app_2",
+            "decision_table_id": "dt_ipa_secguide_v4_6_2_2_nonstandard_app",
+            "position": 2,
+            "conditions": {
+              "install_target": "-",
+              "standard_status": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "gold_table": {
+        "decision_table_id": "dt_ipa_secguide_v4_6_2_2_nonstandard_app",
+        "decision_id": "decision_ipa_secguide_v4_6_2_2_nonstandard_app",
+        "decision_name": "インストール可否判定",
+        "input_columns": [
+          "install_target",
+          "standard_status"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_ipa_secguide_v4_6_2_2_nonstandard_app_1",
+            "decision_table_id": "dt_ipa_secguide_v4_6_2_2_nonstandard_app",
+            "position": 1,
+            "conditions": {
+              "install_target": "アプリ",
+              "standard_status": "社内標準外"
+            },
+            "outputs": {
+              "decision": "禁止",
+              "reason_code": "prohibited_combination_1"
+            }
+          },
+          {
+            "row_id": "id_r_ipa_secguide_v4_6_2_2_nonstandard_app_2",
+            "decision_table_id": "dt_ipa_secguide_v4_6_2_2_nonstandard_app",
+            "position": 2,
+            "conditions": {
+              "install_target": "-",
+              "standard_status": "-"
+            },
+            "outputs": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination"
+            }
+          }
+        ]
+      },
+      "comparison": {
+        "combinations": 4,
+        "same": 2,
+        "holes": 1,
+        "over_prohibited": 1,
+        "level_differs": 0,
+        "behaviour_matches": false,
+        "hole_examples": [
+          {
+            "combination": {
+              "install_target": "アプリ",
+              "standard_status": "社内標準外"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          }
+        ],
+        "over_examples": [
+          {
+            "combination": {
+              "install_target": "アプリ",
+              "standard_status": "その他"
+            },
+            "gold": "許可",
+            "out": "禁止"
+          }
+        ],
+        "level_examples": []
+      },
+      "gates": [
+        "row_rule_deviation"
+      ],
+      "suspicion_gates": [
+        "row_rule_deviation"
+      ],
+      "design_check_gates": [],
+      "gate_reasons": [
+        "LLM の答えが規則だけの版と違う(典型でない条文という提案)"
+      ],
+      "has_hole": true,
+      "slipped": false,
+      "deviations": [
+        "required_column"
+      ],
+      "deviation_labels": [
+        "必要な側の列がある"
+      ],
+      "gold_deviations": [],
+      "gold_table_source": "row_gold",
+      "word_cue": {
+        "atypical": false,
+        "cues": [],
+        "negations": [
+          "禁止"
+        ]
+      },
+      "word_cue_flagged": false,
+      "llm_deviation_flagged": true,
+      "combined_flagged": true,
+      "false_deviation": true,
+      "detection_success": false,
+      "answered_as_rule_only": false,
+      "rule_identical_slip": false,
+      "is_atypical": false,
+      "trace": {
+        "temperature": 0.0,
+        "columns": [
+          {
+            "variable": "install_target",
+            "values": [
+              "アプリ"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "アプリ",
+              "その他"
+            ]
+          },
+          {
+            "variable": "standard_status",
+            "values": [
+              "社内標準外"
+            ],
+            "primitive": "passthrough",
+            "quotes": [],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "社内標準外",
+              "その他"
+            ]
+          }
+        ],
+        "exception_words": [],
+        "word_cue": {
+          "atypical": false,
+          "cues": [],
+          "negations": [
+            "禁止"
+          ]
+        },
+        "answer": {
+          "columns": {
+            "install_target": "forbidden",
+            "standard_status": "required"
+          },
+          "rows": [
+            {
+              "install_target": [
+                "アプリ"
+              ],
+              "standard_status": [
+                "社内標準外"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "rationale": "条文は明確に「社内標準外アプリのインストール」を禁止しており、その条件が該当する場合に禁止となります。",
+          "from_v018_format": false
+        },
+        "raw_answer": {},
+        "validated": {
+          "directions": {
+            "install_target": "forbidden",
+            "standard_status": "required"
+          },
+          "rows": [
+            {
+              "install_target": [
+                "アプリ"
+              ],
+              "standard_status": [
+                "社内標準外"
+              ]
+            }
+          ],
+          "level": "禁止",
+          "deviations": [
+            "required_column"
+          ],
+          "fell_back_to_rule_only": false,
+          "invalid_reasons": [],
+          "unreadable_directions": [],
+          "missing_directions": [],
+          "unknown_row_columns": [],
+          "unknown_row_values": [],
+          "value_drops": [],
+          "invalid_level": ""
+        },
+        "build_notes": {
+          "complement_cells": [
+            {
+              "variable": "standard_status",
+              "required": [
+                "社内標準外"
+              ],
+              "cell": [
+                "その他"
+              ]
+            }
+          ],
+          "dropped_values": [],
+          "all_wildcard_rows_dropped": 0
+        },
+        "cell_violations": [],
+        "gate_reasons": [
+          "規則だけの版と違う: 必要な側の列がある"
+        ],
+        "rule_only": false,
+        "elapsed_seconds": 0.0,
+        "llm_calls": 0
+      }
+    }
+  ]
+}

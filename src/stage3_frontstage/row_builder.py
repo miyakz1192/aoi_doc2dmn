@@ -1,4 +1,4 @@
-"""行の構成(前段設計書11章 v0.22)。③a 前段の第3要素。
+"""行の構成(前段設計書11章 v0.23)。③a 前段の第3要素。
 
 条文・確定した Action・確定した facts(列と値)から、決定表の**行**(条件の
 組み合わせ → 結論)を作り、IR の `new_decision_tables` の表1枚(最終判定)を埋める
@@ -715,8 +715,14 @@ def raise_gates(
     columns: list[FactColumn],
     validated: ValidatedAnswer,
     exception_words: list[str],
+    word_cue: Optional[dict] = None,
 ) -> tuple[ReviewGates, list[str]]:
-    """P53 の5つのゲートを立てる。立てた理由の記録も返す。"""
+    """P53 の6つのゲートを立てる。立てた理由の記録も返す。
+
+    `word_cue` は `word_cue_atypical()` の返り値(11.8節)。渡すと
+    `row_word_cue_atypical` を **LLM の答えとは独立に**立てる(P53 再改訂【v0.23】。
+    第80回の判断(C)=併用)。渡さなければ立てない(過去の記録を読み直すときのため)。
+    """
     gates = ReviewGates()
     why: list[str] = []
     used = {name for row in rows if row.kind == "restrictive" for name in row.used_columns}
@@ -742,6 +748,14 @@ def raise_gates(
     if validated.level == DECISION_ESCALATE:
         gates.row_escalation = True
         why.append("結論の段をエスカレーションにした")
+    # P53 再改訂【v0.23】: 語の手がかり(11.8節)。LLM の答えとは独立に立てる
+    if word_cue and word_cue.get("atypical"):
+        gates.row_word_cue_atypical = True
+        cues = word_cue.get("cues") or []
+        if cues:
+            why.append(f"語の手がかり: {'・'.join(cues)}")
+        else:
+            why.append("語の手がかり: 否定・禁止の語が1つも無い")
     return gates, why
 
 
@@ -757,6 +771,7 @@ class RowBuildTrace:
     temperature: float = TEMPERATURE
     columns: list[FactColumn] = field(default_factory=list)
     exception_words: list[str] = field(default_factory=list)
+    word_cue: dict = field(default_factory=dict)
     answer: RowAnswer = field(default_factory=RowAnswer)
     raw_answer: dict = field(default_factory=dict)
     validated: ValidatedAnswer = field(default_factory=ValidatedAnswer)
@@ -772,6 +787,7 @@ class RowBuildTrace:
             "temperature": self.temperature,
             "columns": [c.to_json() for c in self.columns],
             "exception_words": list(self.exception_words),
+            "word_cue": dict(self.word_cue),
             "answer": self.answer.to_json(),
             "raw_answer": dict(self.raw_answer),
             "validated": self.validated.to_json(),
@@ -974,6 +990,8 @@ class RowBuilder:
         raw: dict = {}
         # 手順1
         exception_words = find_exception_words(clause_text, context)
+        # 語の手がかり(11.8節)。条文本文だけを見る。LLM を呼ぶかどうかに関わらず計算する
+        word_cue = word_cue_atypical(clause_text)
         if rule_only:
             given = rule_only_answer(columns)
         elif answer is not None:
@@ -995,13 +1013,14 @@ class RowBuilder:
         rows, notes = build_rows(validated, columns)
         # 手順5
         violations = check_cells(rows, columns)
-        gates, why = raise_gates(rows, columns, validated, exception_words)
+        gates, why = raise_gates(rows, columns, validated, exception_words, word_cue)
         identity = table_identity(key, action_name)
         table = to_decision_table(rows, columns, identity)
         trace = RowBuildTrace(
             temperature=self.temperature,
             columns=list(columns),
             exception_words=exception_words,
+            word_cue=word_cue,
             answer=given,
             raw_answer=raw,
             validated=validated,

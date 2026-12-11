@@ -1,0 +1,59 @@
+[1/13] ipa_secguide_v4_7_1_policy_unpublished（列 2／表せる）
+    穴 0／禁止しすぎ 0／段の違い 0（4/4 一致） ゲート なし
+[2/13] ipa_secguide_v4_2_2_password_browser（列 2／表せる）
+    穴 0／禁止しすぎ 0／段の違い 0（4/4 一致） ゲート なし
+[3/13] ipa_secguide_v4_2_1_4_4_lan_connect（列 3／表せる）
+    穴 1／禁止しすぎ 2／段の違い 0（9/12 一致） ゲート row_word_cue_atypical
+[4/13] mhlw_r7dec_art43_1（列 3／表せる）
+    穴 1／禁止しすぎ 1／段の違い 0（6/8 一致） ゲート row_word_cue_atypical
+[5/13] mhlw_r7dec_art47_1（列 5／表せる）
+    穴 15／禁止しすぎ 1／段の違い 0（16/32 一致） ゲート row_word_cue_atypical
+[6/13] mhlw_r7dec_art45_1（評価から外す）
+[7/13] ipa_secguide_v4_5_6_mobile_lock（列 2／表せる）
+    穴 2／禁止しすぎ 2／段の違い 0（2/6 一致） ゲート row_word_cue_atypical
+[8/13] ipa_secguide_v4_5_6_media_erase（列 3／表せる）
+    穴 3／禁止しすぎ 1／段の違い 0（4/8 一致） ゲート row_word_cue_atypical
+[9/13] ipa_secguide_v4_6_2_2_usb_encrypt（列 3／表せる）
+    穴 3／禁止しすぎ 1／段の違い 0（4/8 一致） ゲート row_word_cue_atypical
+[10/13] ipa_secguide_v4_6_8_device_auth（列 4／表せる）
+    穴 2／禁止しすぎ 2／段の違い 0（20/24 一致） ゲート row_word_cue_atypical
+[11/13] ipa_secguide_v4_6_9_timeout（列 4／表せる）
+    穴 4／禁止しすぎ 4／段の違い 0（28/36 一致） ゲート row_word_cue_atypical
+[12/13] ipa_secguide_v4_2_4_bulk_mail（列 3／表せる）
+    穴 3／禁止しすぎ 1／段の違い 0（4/8 一致） ゲート row_word_cue_atypical
+[13/13] ipa_secguide_v4_6_2_2_nonstandard_app（列 2／表せる）
+    穴 0／禁止しすぎ 0／段の違い 0（4/4 一致） ゲート なし
+
+==== 規則だけの版（11.4節。LLM なし） ====
+件数: 12件（うち3つの答えで表せる件 12件）
+**すり抜け（穴があるのに疑いのゲート無し）: 0件**（P52 の合格条件は0件）
+穴のある表: 9件／振る舞いが同じ表: 3件
+組み合わせ: 105/154 一致／穴 34／禁止しすぎ 15／段の違い 0
+表せる件だけ: すり抜け 0／振る舞いが同じ 3/12／105/154 一致
+人に回る: 9件（疑いあり 9／設計上の確認だけ 0）。うち正解も規則だけの版と違う件 9／典型でない件は全体で 9件
+**規則どおりのすり抜け（答えが規則だけの版と同じで穴がある表）: 9件**（答えが規則だけの版と同じ表 12件）
+規則だけの版からの外れ: {}
+ゲート: {'row_word_cue_atypical': 9}
+語の手がかりの見分け（v0.23 で疑いのゲート row_word_cue_atypical）: 典型でないと判定 9件（拾った 9/9／典型の件で誤って拾った 0）
+見分けの比べ（本番の数え方は「併用」。v0.23。典型でない 9件／典型 3件）:
+  人に回った(ゲートが1つでも立った): 拾った 9/9／**見分けの漏れ 0**／典型で誤って 0
+  LLM の答えが規則だけの版から外れた(row_rule_deviation): 拾った 0/9／**見分けの漏れ 9**[3, 4, 5, 7, 8, 9, 10, 11, 12]／典型で誤って 0
+  答えが読めて外れた(K127・K135): 拾った 0/9／**見分けの漏れ 9**[3, 4, 5, 7, 8, 9, 10, 11, 12]／典型で誤って 0
+  語の手がかり(11.8節): 拾った 9/9／**見分けの漏れ 0**／典型で誤って 0
+  併用(LLM の外れ または 語の手がかり。v0.23 の本番の数え方): 拾った 9/9／**見分けの漏れ 0**／典型で誤って 0
+【典型の3件】すり抜け 0／規則どおりのすり抜け 0／12/12 一致／**誤った外れ 0件** ／語の手がかりが誤って拾った 0件
+【典型でない9件】すり抜け 0／規則どおりのすり抜け 9／93/142 一致／**見分けの成功 0/9件**／語の手がかりが拾った 9/9件
+  [1] ipa_secguide_v4_7_1_policy_unpublished 穴 0／しすぎ 0／段 0（4/4）  
+  [2] ipa_secguide_v4_2_2_password_browser 穴 0／しすぎ 0／段 0（4/4）  
+  [3] ipa_secguide_v4_2_1_4_4_lan_connect 穴 1／しすぎ 2／段 0（9/12） row_word_cue_atypical 
+  [4] mhlw_r7dec_art43_1 穴 1／しすぎ 1／段 0（6/8） row_word_cue_atypical 
+  [5] mhlw_r7dec_art47_1 穴 15／しすぎ 1／段 0（16/32） row_word_cue_atypical 
+  [7] ipa_secguide_v4_5_6_mobile_lock 穴 2／しすぎ 2／段 0（2/6） row_word_cue_atypical 
+  [8] ipa_secguide_v4_5_6_media_erase 穴 3／しすぎ 1／段 0（4/8） row_word_cue_atypical 
+  [9] ipa_secguide_v4_6_2_2_usb_encrypt 穴 3／しすぎ 1／段 0（4/8） row_word_cue_atypical 
+  [10] ipa_secguide_v4_6_8_device_auth 穴 2／しすぎ 2／段 0（20/24） row_word_cue_atypical 
+  [11] ipa_secguide_v4_6_9_timeout 穴 4／しすぎ 4／段 0（28/36） row_word_cue_atypical 
+  [12] ipa_secguide_v4_2_4_bulk_mail 穴 3／しすぎ 1／段 0（4/8） row_word_cue_atypical 
+  [13] ipa_secguide_v4_6_2_2_nonstandard_app 穴 0／しすぎ 0／段 0（4/4）  
+
+結果: /tmp/claude-1000/s/876895679147/scratchpad/r80/result_holdout_rule_only.json

@@ -29,14 +29,13 @@
 ## v0.21 で足した指標(第74回 パートB)
 
 - **語の手がかりの見分け**: 条文の語だけで「典型でない」を見分ける規則(11.8節)。
-  **ゲートにはしない**(人に回る件数には入れない)。LLM の見分け(K127)と同じ表に並べ、
-  LLM の呼び出しをやめられるかの材料にする。語の並びは開発用の件を見て作ったので、
-  **開発用での成績は参考**である
+  v0.23 で**疑いのゲート `row_word_cue_atypical` に昇格**した(P53 再改訂。第80回の
+  判断(C)=併用)。語の並びは開発用の件を見て作ったので、**開発用での成績は参考**である
 
 ## v0.22 で足した指標(第76回 パートB。11.9節)
 
 - **併用**: 14b の `row_rule_deviation` が立つ、**または**語の手がかりが「典型でない」と
-  言う件。ゲートにはしない
+  言う件。**v0.23 でこれが本番の数え方になった**(どちらかが立てば人に回す)
 - 見分けの比べ: 4つの見分け(人に回った・規則だけの版からの外れ・答えが読めて外れた・
   語の手がかり・併用)について、**見分けの漏れ**(典型でない件で立たない件)・**典型の件で
   誤って拾った件**・拾った件を並べる(`summary.detection`)
@@ -331,7 +330,8 @@ class ItemResult:
     gold_deviations: list[str] = field(default_factory=list)
     #: 比べ先の表の出どころ。`ir_gold`(正解 IR の表)か `row_gold`(正解の答えから組んだ表)
     gold_table_source: str = "ir_gold"
-    #: 語の手がかりによる見分け(11.8節【v0.21】。参考指標。ゲートにはしない)
+    #: 語の手がかりによる見分け(11.8節【v0.21】)。v0.23 で疑いのゲート
+    #: `row_word_cue_atypical` に昇格した(P53 再改訂。第80回の判断(C)=併用)
     word_cue: dict = field(default_factory=dict)
 
     @property
@@ -387,7 +387,10 @@ class ItemResult:
 
     @property
     def word_cue_flagged(self) -> bool:
-        """語の手がかりが「典型でない」と判定したか(11.8節。参考指標)。"""
+        """語の手がかりが「典型でない」と判定したか(11.8節)。
+
+        v0.23 以降はゲート `row_word_cue_atypical` と同じ値になる(P53 再改訂)。
+        """
         return bool(self.word_cue.get("atypical"))
 
     @property
@@ -402,7 +405,11 @@ class ItemResult:
 
     @property
     def combined_flagged(self) -> bool:
-        """併用(第76回 パートB)。LLM の外れ、または語の手がかりのどちらかが立つ。"""
+        """併用(第76回 パートB)。LLM の外れ、または語の手がかりのどちらかが立つ。
+
+        v0.23 でこれが本番の数え方になった(`row_rule_deviation` と
+        `row_word_cue_atypical` のどちらかが立てば人に回す。P53 再改訂)。
+        """
         return self.llm_deviation_flagged or self.word_cue_flagged
 
     @property
@@ -500,13 +507,14 @@ def build_summary(
             [r for r in items if r.false_deviation]
         ),
         "detection_successes": sum(1 for r in items if r.detection_success),
-        # 第74回 パートB: 語の手がかりによる見分け(参考指標。ゲートにはしない)
+        # 第74回 パートB: 語の手がかりによる見分け(v0.23 でゲートに昇格)
         "word_cue_flagged": sum(1 for r in items if r.word_cue_flagged),
         "word_cue_detections": sum(1 for r in items if r.word_cue_detection),
         "word_cue_false": sum(1 for r in items if r.word_cue_false),
         "deviation_kinds": _count_deviations(items),
         "gates": _count_gates(items),
-        # 第76回 パートB(11.9節): 見分けの比べ。すべて参考指標でゲートにしない
+        # 第76回 パートB(11.9節): 見分けの比べ。v0.23 では `combined` が本番の
+        # 数え方で、`row_rule_deviation`・`row_word_cue_atypical` の OR と同じ
         "detection": _detection_table(items),
     }
 
@@ -517,7 +525,7 @@ DETECTORS: dict[str, str] = {
     "llm_deviation": "LLM の答えが規則だけの版から外れた(row_rule_deviation)",
     "llm_readable_deviation": "答えが読めて外れた(K127・K135)",
     "word_cue": "語の手がかり(11.8節)",
-    "combined": "併用(LLM の外れ または 語の手がかり)",
+    "combined": "併用(LLM の外れ または 語の手がかり。v0.23 の本番の数え方)",
 }
 
 
@@ -691,7 +699,7 @@ def run(
             )
 
     return {
-        "design": "前段 v0.22（第3要素「行の構成」）",
+        "design": "前段 v0.23（第3要素「行の構成」）",
         "mode": mode,
         "model": model_name,
         "row_gold_file": str(row_gold_file),
@@ -786,11 +794,11 @@ def recount(
             )
         )
     return {
-        "design": "前段 v0.22（第3要素「行の構成」）",
+        "design": "前段 v0.23（第3要素「行の構成」）",
         "mode": "recount",
         "model": payload.get("model", ""),
         "recounted_from": payload.get("mode", ""),
-        "recount_note": "済んだ答えを v0.22 の設計で数え直した（LLM は回していない）",
+        "recount_note": "済んだ答えを v0.23 の設計で数え直した（LLM は回していない）",
         "row_gold_file": str(row_gold_file),
         "dev_gold_file": None if dev_gold_file is None else str(dev_gold_file),
         "registry": str(registry_path),
@@ -805,7 +813,7 @@ def recount(
 
 
 MODE_LABELS = {
-    "recount": "済んだ結果を v0.22 で数え直した版（LLM なし）",
+    "recount": "済んだ結果を v0.23 で数え直した版（LLM なし）",
     "rule_only": "規則だけの版（11.4節。LLM なし）",
     "gold_answer": "正解の3つの答えで組んだ版（パートC）",
     "llm": "LLM の版",
@@ -844,7 +852,7 @@ def print_summary(out: dict) -> None:
     print(f"規則だけの版からの外れ: {s['deviation_kinds']}")
     print(f"ゲート: {s['gates']}")
     print(
-        f"語の手がかりの見分け（参考指標。ゲートにしない）: "
+        f"語の手がかりの見分け（v0.23 で疑いのゲート row_word_cue_atypical）: "
         f"典型でないと判定 {s['word_cue_flagged']}件"
         f"（拾った {s['word_cue_detections']}/{s['atypical_items']}"
         f"／典型の件で誤って拾った {s['word_cue_false']}）"
@@ -853,7 +861,7 @@ def print_summary(out: dict) -> None:
     if detection:
         first = next(iter(detection.values()))
         print(
-            f"見分けの比べ（参考指標。ゲートにしない。"
+            f"見分けの比べ（本番の数え方は「併用」。v0.23。"
             f"典型でない {first['atypical_items']}件／典型 {first['typical_items']}件）:"
         )
         for key, label in DETECTORS.items():
