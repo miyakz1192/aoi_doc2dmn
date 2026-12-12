@@ -876,9 +876,11 @@ def test_the_ledger_start_comes_from_the_initial_registry(action_gold):
     # P18: 承認の状態は名前と定義で分かれている
     assert entry.name_status == "provisional"
     assert entry.definition_status == "provisional"
-    # タスクA2: 初期登録では親を付けない(評価の中で付く)
     assert entry.kind == "concrete"
-    assert entry.parent is None
+    # 2026-12-13(第83回 Q3。Kazuhiro さん判断): 親は承認済みの台帳どおり「提供」。
+    # v1.10 までは「親は評価の中で付く」として None にしていた(タスクA2)が、本番では
+    # 評価の中の上書き(K147)が走らず、提供(抽象)の禁止が送信に継承されない(D74〜D76)
+    assert entry.parent == "提供"
     registry = Registry.load(REGISTRY_PATH)
     assert registry.find_action("送信") is not None
     assert registry.action_kind("送信") == "concrete"

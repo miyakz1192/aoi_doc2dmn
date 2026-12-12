@@ -83,16 +83,27 @@ OUT_DIR = "out/level_eval"
 def load_registry(
     registry_path: str | Path = REGISTRY_PATH,
     ledger_path: str | Path = ACTION_LEDGER_FILE,
+    *,
+    override_existing: bool = True,
 ) -> Registry:
     """初期登録の登録簿に、正解 IR の Action 台帳をマージする(run_ir_gold と同じ)。
 
     マージは `run_ir_gold.merge_action_ledger` をそのまま使う。**すでにある Action
-    (初期登録の「送信」)の段・親も上書きする**のが要点で、上書きしないと「送信」の親
-    (提供)が初期登録の `null` のままになり、継承(D74〜D76)が1件も効かない。
+    (初期登録の「送信」)の段・親も上書きする**のが K147 の要点だった。
+
+    `override_existing=False`(上書きなし)は、初期登録の登録簿の側が正しい親を
+    持っているかを確かめるための流し方である(2026-12-13 の第83回 Q3)。初期登録の
+    「送信」の親が `null` のままなら、この流し方では継承(D74〜D76)が1件も効かない。
     台帳は語彙そのもので、`registry/` には反映しない(U8)。
     """
     entries = json.loads(Path(ledger_path).read_text(encoding="utf-8"))["entries"]
-    return merge_action_ledger(Registry.load(registry_path), entries)
+    registry = Registry.load(registry_path)
+    if override_existing:
+        return merge_action_ledger(registry, entries)
+    # 上書きなし: 台帳に無い Action だけを足す。すでにある Action の段・親は
+    # 初期登録の登録簿の値をそのまま使う
+    missing = [e for e in entries if registry.find_action(e["name"]) is None]
+    return merge_action_ledger(registry, missing)
 
 
 def teach_table(registry: Registry, gold: dict) -> list[str]:
@@ -355,9 +366,10 @@ def run_compose(
     sets=COMPOSE_SETS,
     root: Optional[str | Path] = None,
     verbose: bool = True,
+    override_existing: bool = True,
 ) -> dict:
     """合成の確かめ(P62 (2))。穴0件が完了の条件。"""
-    registry = load_registry(registry_path)
+    registry = load_registry(registry_path, override_existing=override_existing)
     entries = load_compose_entries(registry, sets, root=root)
     ledger = compose_ledger(registry, entries)
     parents = {a["name"]: a.get("parent") for a in ledger}
@@ -556,8 +568,9 @@ def run_compose(
         "strictness": dict(DECISION_STRICTNESS),
     }
     return {
-        "design": "前段 v0.24（第4要素「レベル判定」）",
+        "design": "前段 v0.25（第4要素「レベル判定」）",
         "mode": "compose",
+        "ledger_override": override_existing,
         "llm_calls": 0,
         "registry": str(registry_path),
         "sets": [{"name": n, "fact_gold": f, "row_gold": r} for n, f, r in sets],
@@ -667,6 +680,12 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument(
         "--compose", action="store_true", help="合成の確かめ（P62 (2)）"
     )
+    parser.add_argument(
+        "--no-ledger-override",
+        action="store_true",
+        help="Action 台帳のマージで、すでにある Action の段・親を上書きしない"
+        "（初期登録の登録簿の親で継承が効くかを確かめる。第83回 Q3）",
+    )
     args = parser.parse_args(argv)
     if not args.ir_gold and not args.compose:
         parser.error("--ir-gold か --compose のどちらかを指定する")
@@ -683,9 +702,15 @@ def main(argv: Optional[list[str]] = None) -> int:
         if out["summary"]["agrees"] != out["summary"]["items"]:
             status = 1
     if args.compose:
-        out = run_compose(args.registry)
+        out = run_compose(
+            args.registry, override_existing=not args.no_ledger_override
+        )
         print_compose(out)
-        path = out_dir / "result_compose.json"
+        path = out_dir / (
+            "result_compose_no_override.json"
+            if args.no_ledger_override
+            else "result_compose.json"
+        )
         path.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"\n結果: {path}")
         # 完了の条件: 穴0件

@@ -33,7 +33,7 @@ from src.stage3_generate.ir_schema import (  # noqa: E402
     ReviewGates,
     gate_kind,
 )
-from src.stage3_generate.registry import Registry  # noqa: E402
+from src.stage3_generate.registry import Registry, action_ancestors  # noqa: E402
 from src.stage3_frontstage.level_builder import (  # noqa: E402
     REGISTERED_PRIMITIVES,
     build_level,
@@ -441,3 +441,47 @@ def test_the_over_prohibition_of_the_composition_is_recorded_here():
         ("ipa_secguide_v4_2_3_3_send", "ipa_secguide_v4_2_3_3_forward"),
         ("mhlw_r7dec_art21_4", "mhlw_r7dec_art21_3"),
     ]
+
+
+# --------------------------------------------------------------------------
+# 第84回 パートA（第83回 Q3）: 初期登録の「送信」の親
+# --------------------------------------------------------------------------
+
+
+def test_the_initial_registry_gives_the_transmission_action_its_approved_parent():
+    """第83回 Q3: 初期登録の「送信」の親は、承認済みの台帳どおり「提供」。"""
+    registry = Registry.load(ROOT / "registry" / "registry.json")
+    entry = registry.find_action("送信")
+    assert entry is not None
+    assert (entry["kind"], entry["parent"]) == ("concrete", "提供")
+    # 親の「提供」そのものは初期登録には無い（承認済みの Action 正解を覆さないため）。
+    # たどる先が無くても祖先の名前は返り、止まるだけで害は無い
+    assert registry.find_action("提供") is None
+    assert action_ancestors(registry.action_ledger, "送信") == ["提供"]
+    # 直した記録は review.history に残る
+    history = (registry.review or {}).get("history") or []
+    assert [h["scope"] for h in history] == ["action_ledger"]
+    assert history[0]["changed_at"] == "2026-12-13"
+    assert history[0]["approved_by"] == "Kazuhiro"
+
+
+def test_the_inheritance_works_without_overriding_the_ledger():
+    """パートA の完了の条件: 上書きなしでも継承8件・穴0件（K147 の上書きに頼らない）。"""
+    registry = load_registry(
+        ROOT / "registry" / "registry.json",
+        ROOT / "testdata" / "ir_gold" / "action_ledger.json",
+        override_existing=False,
+    )
+    entry = registry.find_action("送信")
+    assert entry is not None and entry["parent"] == "提供"
+    out = run_compose(
+        ROOT / "registry" / "registry.json",
+        root=ROOT,
+        verbose=False,
+        override_existing=False,
+    )
+    s = out["summary"]
+    assert out["ledger_override"] is False
+    assert s["items"] == 37
+    assert s["holes"] == 0
+    assert s["items_with_inheritance"] == 8

@@ -2207,7 +2207,9 @@ def _build_updated_registry(
         merged = sorted(set(list(entry.get("used_by", [])) + tables))
         entry["used_by"] = merged
 
-    # review: ゲート名の一覧(gates)と説明文(gate_reasons)の両方を持たせる
+    # review: ゲート名の一覧(gates)と説明文(gate_reasons)の両方を持たせる。
+    # `history`(登録簿そのものを直した記録。初期登録の Action 台帳の親の訂正など)は
+    # IR を当てても消さずに引き継ぐ
     updated.review = {
         "clause_ref": ir.clause_ref,
         "human_review_status": ir.human_review_status,
@@ -2215,6 +2217,9 @@ def _build_updated_registry(
         "gates": ir.review_gates.gate_names(),
         "gate_reasons": ir.review_gates.reasons(),
     }
+    carried = list((registry.review or {}).get("history", []))
+    if carried:
+        updated.review["history"] = carried
     return updated
 
 

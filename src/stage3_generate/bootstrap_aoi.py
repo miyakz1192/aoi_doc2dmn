@@ -140,8 +140,20 @@ ENTRY_POINTS_SOURCE = (
 #   - registry/dmn/aoi_transmission.dmn 送信可否判定の行の reason_code「外部送信対象外」
 #
 # 段(kind)と親(parent)は v1.9 の D73 で足した欄である。送信は、あおいが実行時に
-# 要求する具体的な行為なので concrete。親(提供)は、正解 IR の評価の中で台帳に
-# 入るので、初期登録では None のままにする(第31回 HANDOFF 2章 タスクA2)。
+# 要求する具体的な行為なので concrete。
+#
+# **2026-12-13(第83回 Q3。Kazuhiro さん判断)**: 親を「提供」に直した。v1.10 までは
+# 「親は正解 IR の評価の中で台帳に入る」として None のままにしていた(第31回 HANDOFF
+# 2章 タスクA2)が、本番では評価の中の上書き(K147)が走らないため、提供(抽象)の禁止が
+# 送信に継承されないままになる(D74・D76)。段と親は人が承認する欄なので(D73)、
+# 承認済みの台帳 `testdata/ir_gold/action_ledger.json`(2026-11-08 Kazuhiro 承認)と
+# 同じ値を入れる。
+#
+# 親にする「提供」そのものは、初期登録の台帳には**足さない**。足すと、承認済みの
+# Action 正規化の正解(action_gold_v4 の項目3。提供を is_new=True の新規として選ぶ)が
+# 覆り、正解の再承認が要る(S1)。台帳に無い親の名前はたどっても止まるだけで害が無く
+# (`action_ancestors`)、提供は人的対策-2 の条文を通した時点で台帳に入る。
+# **この点は第85回の報告で要判断に上げている。**
 #
 # 定義は第33回追補のタスクE1 の表(Kazuhiro 承認 2026-11-20)の文を使う。v1.10 までの
 # 定義(「あおいが、患者に関する情報を、患者や代理人に電子的に送ること」)は、主体・
@@ -153,7 +165,7 @@ ACTION_LEDGER_SEED: list[dict] = [
         "name": "送信",
         "definition": "データや情報を、電子的に宛先へ送ること（転送を含む）",
         "kind": ACTION_CONCRETE,
-        "parent": None,
+        "parent": "提供",
         "excludes": [],
         "surfaces": [],
         "actors": ["あおい"],
@@ -170,6 +182,25 @@ ACTION_LEDGER_SOURCE = (
     "(Kazuhiro 承認 2026-11-20)。定義の文そのものは DMN にも登録簿にも無いので "
     "definition_status=provisional(PU4)"
 )
+# Action 台帳の出発点を直した記録(review.history)。登録簿の中の、どの層にも属さない
+# 変更なので、層1・層2の history と同じ形で review に残す。
+ACTION_LEDGER_HISTORY: list[dict] = [
+    {
+        "changed_at": "2026-12-13",
+        "scope": "action_ledger",
+        "change": (
+            "初期登録の「送信」の親を None から「提供」に直した"
+            "(親の「提供」そのものは、承認済みの Action 正解を覆さないよう"
+            "初期登録には足していない。第85回 要判断1)"
+        ),
+        "reason": (
+            "2026-12-13 Kazuhiro さんの判断(第83回 Q3)。親が None のままだと、"
+            "本番で提供(抽象)の禁止が送信に継承されない(D74・D76)"
+        ),
+        "basis": "testdata/ir_gold/action_ledger.json(2026-11-08 Kazuhiro 承認)",
+        "approved_by": "Kazuhiro",
+    }
+]
 
 # 層3の sources(一致プリミティブの引数の取得元)は DMN XML に書かれていない。
 # 補うと「どのマスタのどの項目と比べたか」を実装者が創作することになるため、
@@ -620,6 +651,7 @@ def build_registry(
         rule_rows=layer2,
         fact_registry=layer3,
         action_ledger=action_ledger,
+        review={"history": [dict(r) for r in ACTION_LEDGER_HISTORY]},
     )
     _record_fixes(registry, applied)
     # D34: 修正後の登録簿に C5・C11 を当てる。元の DMN の矛盾を抱えたまま

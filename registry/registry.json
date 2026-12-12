@@ -737,7 +737,7 @@
       "name": "送信",
       "definition": "データや情報を、電子的に宛先へ送ること（転送を含む）",
       "kind": "concrete",
-      "parent": null,
+      "parent": "提供",
       "excludes": [],
       "surfaces": [],
       "actors": [
@@ -754,5 +754,17 @@
         "note": "名前の出典: registry/dmn/aoi_transmission.dmn 送信可否判定の reason_code「外部送信対象外」と、層1 dt_transmission の entry_points(出典の語は「外部送信」)。v1.11 の D82 で名前を「送信」に改めた(外部送信とデータ送信を1つにまとめる)。定義の文は第33回追補のタスクE1 の表(Kazuhiro 承認 2026-11-20)。定義の文そのものは DMN にも登録簿にも無いので definition_status=provisional(PU4)"
       }
     }
-  ]
+  ],
+  "review": {
+    "history": [
+      {
+        "changed_at": "2026-12-13",
+        "scope": "action_ledger",
+        "change": "初期登録の「送信」の親を None から「提供」に直した(親の「提供」そのものは、承認済みの Action 正解を覆さないよう初期登録には足していない。第85回 要判断1)",
+        "reason": "2026-12-13 Kazuhiro さんの判断(第83回 Q3)。親が None のままだと、本番で提供(抽象)の禁止が送信に継承されない(D74・D76)",
+        "basis": "testdata/ir_gold/action_ledger.json(2026-11-08 Kazuhiro 承認)",
+        "approved_by": "Kazuhiro"
+      }
+    ]
+  }
 }

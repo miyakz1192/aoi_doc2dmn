@@ -333,10 +333,16 @@ class ActionNormalizationResult:
             "action": {
                 "surface": self.action.surface,
                 "normalized": self.action.normalized,
-                "parent": self.action.parent,
                 "is_new": self.action.is_new,
                 "approved_by": self.action.approved_by,
             },
+            # 親の案は Trace の新規候補が持つ(IR の action.parent は v1.10 の D78 で
+            # 廃止。P6。ここで読むと落ちるので欄ごと外した。第84回 K154)
+            "parent_proposal": (
+                self.trace.new_action_proposal.parent_suggestion
+                if self.trace.new_action_proposal is not None
+                else None
+            ),
             "kind": self.chosen_kind,
             "trace": self.trace.to_json(),
             "gates": self.gates.gate_names(),
@@ -385,7 +391,14 @@ def _context_block(context: Optional[list[dict]]) -> str:
     """
     if not context:
         return ""
-    lines = [f"- {c['text']}（出典: {c.get('where', '不明')}）" for c in context]
+    # 欄の名前は正解ファイルによって違う(`text`/`where` と `item`/`value`/`source`)。
+    # 第2要素・第3要素と同じ読み方にそろえる(第84回 K154。`text` がある件では
+    # 出す文字列は v0.24 までと同じ)
+    lines = []
+    for entry in context:
+        text = entry.get("text") or entry.get("value") or entry.get("item", "")
+        where = entry.get("where") or entry.get("source", "不明")
+        lines.append(f"- {text}（出典: {where}）")
     return (
         "\n出典付きの補足情報(条文がどこに書かれているかを示すもの。"
         "行為の語句はここからではなく、条文本文から抜き出すこと):\n"

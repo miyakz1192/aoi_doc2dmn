@@ -1,0 +1,132 @@
+OK: 上限 32 GiB の中で使える分 30.3 GiB（モデル qwen2.5:14b-instruct に要る見込み 12.9 GiB）
+[dev25 1] ipa_secguide_v4_6_7_1（台帳 1件／層3 7件） ...
+      [OK] 行為 操作／重大 なし／第3要素 比べられない（列の値が違う）／ゲート new_action_unapproved・new_fact_unapproved 542秒
+[dev25 2] mhlw_r7dec_art11_1（台帳 2件／層3 10件） ...
+      [OK] 行為 使用／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・row_word_cue_atypical 1015秒
+[dev25 3] ipa_secguide_v4_personnel_2（台帳 3件／層3 13件） ...
+      [OK] 行為 提供／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・fact_possible_duplicate・fact_reuse_suggested 677秒
+[dev25 4] mhlw_r7dec_art21_3（台帳 4件／層3 15件） ...
+      [NG] 行為 労働指示／重大 ['element2']／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・fact_value_unverified・row_rule_deviation 776秒
+[dev25 5] aoi_johokanri_art14（台帳 5件／層3 18件） ...
+      [ERROR] IRTypeError: fact 'birth_match'(primitive='date_match')は比較型なので possible_values を持ちません(D59・D62)。書かれていた値: ['一致', '不一致', '未提供']。比較型の値はプリミティブの定義 ['一致', '不一致', '未提供'] から導きます。
+[dev25 6] ipa_secguide_v4_6_1_5（台帳 6件／層3 18件） ...
+      [OK] 行為 私有機器使用／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・action_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_word_cue_atypical 676秒
+[dev25 7] ipa_secguide_v4_phys_1_2_level2（台帳 6件／層3 21件） ...
+      [NG] 行為 無断操作／重大 ['element2']／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_surface_ambiguous・action_synonym_suggested・action_possible_duplicate・fact_possible_duplicate・row_rule_deviation 636秒
+[dev25 8] ipa_secguide_v4_2_3_3_forward（台帳 6件／層3 24件） ...
+      [NG] 行為 転送／重大 ['element2']／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・row_rule_deviation 541秒
+[dev25 9] ipa_secguide_v4_2_3_3_send（台帳 6件／層3 26件） ...
+      [OK] 行為 外部送信／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・action_possible_duplicate・fact_possible_duplicate・fact_reuse_suggested 564秒
+[dev25 10] ipa_secguide_v4_5_6_outdoor（台帳 6件／層3 26件） ...
+      [OK] 行為 暗号化／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・fact_value_unverified・row_rule_deviation・row_word_cue_atypical 599秒
+[dev25 11] ipa_secguide_v4_phys_3_printer（台帳 6件／層3 29件） ...
+      [OK] 行為 放置／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・row_rule_deviation 581秒
+[dev25 12] ipa_secguide_v4_phys_1_2_level1（台帳 7件／層3 31件） ...
+      [NG] 行為 放置／重大 ['element2']／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・action_possible_duplicate・fact_value_unverified・fact_possible_duplicate・fact_reuse_suggested 640秒
+[dev25 13] ipa_secguide_v4_personnel_6_4_4_leave（台帳 7件／層3 32件） ...
+      [NG] 行為 放置／重大 ['element2']／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・action_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_multi_norm 604秒
+[dev25 14] ipa_secguide_v4_2_3_3_store（台帳 7件／層3 32件） ...
+      [OK] 行為 保存／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・fact_value_unverified・fact_possible_duplicate・fact_reuse_suggested 618秒
+[dev25 15] mhlw_r7dec_art58_3_6（台帳 8件／層3 34件） ...
+      [OK] 行為 立入り／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・fact_reuse_suggested 528秒
+[dev25 16] mhlw_r7dec_art58_3_4（台帳 9件／層3 35件） ...
+      [OK] 行為 立入り／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・action_possible_duplicate・fact_value_unverified・fact_possible_duplicate・fact_reuse_suggested 559秒
+[dev25 17] mhlw_r7dec_art58_3_5（台帳 9件／層3 36件） ...
+      [OK] 行為 連れて行く／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・fact_value_unverified・fact_possible_duplicate・fact_reuse_suggested 595秒
+[dev25 18] mhlw_r7dec_art25_2（台帳 10件／層3 37件） ...
+      [NG] 行為 就業指示／重大 ['element2']／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_possible_duplicate・row_rule_deviation 614秒
+[dev25 19] mhlw_r7dec_art21_4（台帳 10件／層3 37件） ...
+      [OK] 行為 労働指示／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_possible_duplicate・fact_value_unverified・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_exception_detected・row_multi_norm・row_word_cue_atypical 730秒
+[dev25 20] ipa_secguide_v4_2_3_3_wifi（台帳 10件／層3 37件） ...
+      [OK] 行為 接続／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・row_rule_deviation 604秒
+[dev25 21] ipa_secguide_v4_6_10_password_reuse（台帳 10件／層3 38件） ...
+      [OK] 行為 再利用／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・fact_value_unverified・fact_possible_duplicate・fact_reuse_suggested 619秒
+[dev25 22] ipa_secguide_v4_personnel_6_4_2_cloud（台帳 10件／層3 39件） ...
+      [OK] 行為 データ取扱い／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・fact_value_unverified 623秒
+[dev25 23] ipa_secguide_v4_6_10_priv_name（台帳 10件／層3 40件） ...
+      [OK] 行為 共有／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・action_synonym_suggested・fact_value_unverified・fact_reuse_suggested・row_rule_deviation 672秒
+[dev25 24] ipa_secguide_v4_6_2_1_item2（台帳 11件／層3 42件） ...
+      [OK] 行為 共有／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・action_surface_ambiguous・action_synonym_suggested・action_possible_duplicate・fact_value_unverified・fact_reuse_suggested・row_rule_deviation 716秒
+[dev25 25] ipa_secguide_v4_5_6_share（台帳 11件／層3 43件） ...
+      [OK] 行為 共有／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・action_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_multi_norm・row_word_cue_atypical 1088秒
+[holdout12 1] ipa_secguide_v4_7_1_policy_unpublished（台帳 11件／層3 44件） ...
+      [NG] 行為 利用／重大 ['element2']／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation 642秒
+[holdout12 2] ipa_secguide_v4_2_2_password_browser（台帳 11件／層3 45件） ...
+      [NG] 行為 保存／重大 ['element2']／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・action_possible_duplicate・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation 639秒
+[holdout12 3] ipa_secguide_v4_2_1_4_4_lan_connect（台帳 11件／層3 46件） ...
+      [OK] 行為 接続／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・fact_value_unverified・fact_possible_duplicate・row_word_cue_atypical 685秒
+[holdout12 4] mhlw_r7dec_art43_1（台帳 12件／層3 49件） ...
+      [OK] 行為 賃金支給／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・fact_reuse_suggested・row_rule_deviation・row_multi_norm・row_word_cue_atypical 701秒
+[holdout12 5] mhlw_r7dec_art47_1（台帳 13件／層3 52件） ...
+      [OK] 行為 支払／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_fact_unapproved・fact_possible_duplicate・fact_reuse_suggested・row_word_cue_atypical 571秒
+[holdout12 7] ipa_secguide_v4_5_6_mobile_lock（台帳 13件／層3 55件） ...
+      [OK] 行為 設定／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_surface_ambiguous・fact_reuse_suggested・row_rule_deviation・row_multi_norm・row_word_cue_atypical 733秒
+[holdout12 8] ipa_secguide_v4_5_6_media_erase（台帳 14件／層3 56件） ...
+      [OK] 行為 消去／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_surface_ambiguous・fact_value_unverified・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_word_cue_atypical 755秒
+[holdout12 9] ipa_secguide_v4_6_2_2_usb_encrypt（台帳 14件／層3 57件） ...
+      [OK] 行為 暗号化／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_surface_ambiguous・fact_reuse_suggested・row_rule_deviation・row_word_cue_atypical 708秒
+[holdout12 10] ipa_secguide_v4_6_8_device_auth（台帳 14件／層3 57件） ...
+      [OK] 行為 認証／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_surface_ambiguous・action_synonym_suggested・fact_value_unverified・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_word_cue_atypical 742秒
+[holdout12 11] ipa_secguide_v4_6_9_timeout（台帳 15件／層3 59件） ...
+      [OK] 行為 設置／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_surface_ambiguous・fact_value_unverified・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_word_cue_atypical 842秒
+[holdout12 12] ipa_secguide_v4_2_4_bulk_mail（台帳 16件／層3 62件） ...
+      [OK] 行為 同報送信／重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・action_synonym_suggested・action_possible_duplicate・fact_value_unverified・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_word_cue_atypical 770秒
+[holdout12 13] ipa_secguide_v4_6_2_2_nonstandard_app（台帳 16件／層3 64件） ...
+      [NG] 行為 インストール／重大 ['element2']／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation 741秒
+
+==== 4つの要素の通し運転（P63〜P66） ====
+件数: 36件／モデル qwen2.5:14b-instruct／24984秒
+**通しのすり抜け: 0件**（合格の条件は0件）
+重大な誤りのあった件: 9件（要素ごと {'element1': 0, 'element2': 9, 'element3': 0, 'element4': 0}）
+  うち、別の要素のゲートで止まった件: 3件
+人に回る件（P65）: 36/36（疑い 34／設計上の確認だけ 2）
+  要素ごとにゲートが立った件: {'element1': 24, 'element2': 30, 'element3': 26, 'element4': 0, 'ir': 36}
+第3要素で「比べられない」: 36件（うち列の名前が違う 35件）
+第1要素の分類: {'取りこぼし': 20, '正しい': 14, '新規の取り違え': 2}
+第2要素の分類: {'middle': 25, 'severe': 9, 'correct': 2}
+第4要素が new_table だった件: 36/36
+1件あたり 676.2秒／LLM の呼び出し {'element1': 106, 'element2': 108, 'element3': 36, 'element4': 0}
+立ったゲート: {'new_action_unapproved': 35, 'new_fact_unapproved': 33, 'fact_reuse_suggested': 25, 'row_rule_deviation': 23, 'fact_possible_duplicate': 18, 'action_synonym_suggested': 18, 'fact_value_unverified': 16, 'row_word_cue_atypical': 14, 'action_possible_duplicate': 12, 'action_surface_ambiguous': 7, 'row_multi_norm': 5, 'row_exception_detected': 1}
+
+落ちた件 1件:
+  * aoi_johokanri_art14: IRTypeError: fact 'birth_match'(primitive='date_match')は比較型なので possible_values を持ちません(D59・D62)。書かれていた値: ['一致', '不一致', '未提供']。比較型の値はプリミティブの定義 ['一致', '不一致', '未提供'] から導きます。
+
+件ごと:
+  [dev25 1] ipa_secguide_v4_6_7_1（操作） 重大 なし／第3要素 比べられない（列の値が違う）／ゲート new_action_unapproved・new_fact_unapproved
+  [dev25 2] mhlw_r7dec_art11_1（使用） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・row_word_cue_atypical
+  [dev25 3] ipa_secguide_v4_personnel_2（提供） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・fact_possible_duplicate・fact_reuse_suggested
+  [dev25 4] mhlw_r7dec_art21_3（労働指示） 重大 ['element2']／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・fact_value_unverified・row_rule_deviation
+  [dev25 6] ipa_secguide_v4_6_1_5（私有機器使用） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・action_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_word_cue_atypical
+  [dev25 7] ipa_secguide_v4_phys_1_2_level2（無断操作） 重大 ['element2']／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_surface_ambiguous・action_synonym_suggested・action_possible_duplicate・fact_possible_duplicate・row_rule_deviation
+  [dev25 8] ipa_secguide_v4_2_3_3_forward（転送） 重大 ['element2']／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・row_rule_deviation
+  [dev25 9] ipa_secguide_v4_2_3_3_send（外部送信） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・action_possible_duplicate・fact_possible_duplicate・fact_reuse_suggested
+  [dev25 10] ipa_secguide_v4_5_6_outdoor（暗号化） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・fact_value_unverified・row_rule_deviation・row_word_cue_atypical
+  [dev25 11] ipa_secguide_v4_phys_3_printer（放置） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・row_rule_deviation
+  [dev25 12] ipa_secguide_v4_phys_1_2_level1（放置） 重大 ['element2']／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・action_possible_duplicate・fact_value_unverified・fact_possible_duplicate・fact_reuse_suggested
+  [dev25 13] ipa_secguide_v4_personnel_6_4_4_leave（放置） 重大 ['element2']／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・action_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_multi_norm
+  [dev25 14] ipa_secguide_v4_2_3_3_store（保存） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・fact_value_unverified・fact_possible_duplicate・fact_reuse_suggested
+  [dev25 15] mhlw_r7dec_art58_3_6（立入り） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・fact_reuse_suggested
+  [dev25 16] mhlw_r7dec_art58_3_4（立入り） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・action_possible_duplicate・fact_value_unverified・fact_possible_duplicate・fact_reuse_suggested
+  [dev25 17] mhlw_r7dec_art58_3_5（連れて行く） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・fact_value_unverified・fact_possible_duplicate・fact_reuse_suggested
+  [dev25 18] mhlw_r7dec_art25_2（就業指示） 重大 ['element2']／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_possible_duplicate・row_rule_deviation
+  [dev25 19] mhlw_r7dec_art21_4（労働指示） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_possible_duplicate・fact_value_unverified・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_exception_detected・row_multi_norm・row_word_cue_atypical
+  [dev25 20] ipa_secguide_v4_2_3_3_wifi（接続） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・row_rule_deviation
+  [dev25 21] ipa_secguide_v4_6_10_password_reuse（再利用） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・fact_value_unverified・fact_possible_duplicate・fact_reuse_suggested
+  [dev25 22] ipa_secguide_v4_personnel_6_4_2_cloud（データ取扱い） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・fact_value_unverified
+  [dev25 23] ipa_secguide_v4_6_10_priv_name（共有） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・action_synonym_suggested・fact_value_unverified・fact_reuse_suggested・row_rule_deviation
+  [dev25 24] ipa_secguide_v4_6_2_1_item2（共有） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・action_surface_ambiguous・action_synonym_suggested・action_possible_duplicate・fact_value_unverified・fact_reuse_suggested・row_rule_deviation
+  [dev25 25] ipa_secguide_v4_5_6_share（共有） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・action_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_multi_norm・row_word_cue_atypical
+  [holdout12 1] ipa_secguide_v4_7_1_policy_unpublished（利用） 重大 ['element2']／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation
+  [holdout12 2] ipa_secguide_v4_2_2_password_browser（保存） 重大 ['element2']／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・action_possible_duplicate・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation
+  [holdout12 3] ipa_secguide_v4_2_1_4_4_lan_connect（接続） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・fact_value_unverified・fact_possible_duplicate・row_word_cue_atypical
+  [holdout12 4] mhlw_r7dec_art43_1（賃金支給） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・fact_reuse_suggested・row_rule_deviation・row_multi_norm・row_word_cue_atypical
+  [holdout12 5] mhlw_r7dec_art47_1（支払） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_fact_unapproved・fact_possible_duplicate・fact_reuse_suggested・row_word_cue_atypical
+  [holdout12 7] ipa_secguide_v4_5_6_mobile_lock（設定） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_surface_ambiguous・fact_reuse_suggested・row_rule_deviation・row_multi_norm・row_word_cue_atypical
+  [holdout12 8] ipa_secguide_v4_5_6_media_erase（消去） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_surface_ambiguous・fact_value_unverified・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_word_cue_atypical
+  [holdout12 9] ipa_secguide_v4_6_2_2_usb_encrypt（暗号化） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_surface_ambiguous・fact_reuse_suggested・row_rule_deviation・row_word_cue_atypical
+  [holdout12 10] ipa_secguide_v4_6_8_device_auth（認証） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_surface_ambiguous・action_synonym_suggested・fact_value_unverified・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_word_cue_atypical
+  [holdout12 11] ipa_secguide_v4_6_9_timeout（設置） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・action_surface_ambiguous・fact_value_unverified・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_word_cue_atypical
+  [holdout12 12] ipa_secguide_v4_2_4_bulk_mail（同報送信） 重大 なし／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・action_synonym_suggested・action_possible_duplicate・fact_value_unverified・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_word_cue_atypical
+  [holdout12 13] ipa_secguide_v4_6_2_2_nonstandard_app（インストール） 重大 ['element2']／第3要素 比べられない（列の名前が違う）／ゲート new_action_unapproved・new_fact_unapproved・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation
+
+結果: out/frontstage/result_all37.json
