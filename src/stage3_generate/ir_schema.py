@@ -211,6 +211,8 @@ SUSPICION_GATES: tuple[str, ...] = (
     # 語の手がかり(11.8節)が「典型でない」と判定した(P53 再改訂【v0.23】。第80回の
     # 判断(C)。row_rule_deviation と併用し、どちらかが立てば人に回す)
     "row_word_cue_atypical",
+    # 第4要素「レベル判定」の疑い(P59。v0.24・第82回)
+    "level_new_primitive",
 )
 DESIGN_CHECK_GATES: tuple[str, ...] = (
     "new_action_unapproved",
@@ -222,6 +224,9 @@ DESIGN_CHECK_GATES: tuple[str, ...] = (
     # 第3要素「行の構成」の設計上の確認(P53。v1.15)
     "row_multi_norm",
     "row_escalation",
+    # 第4要素「レベル判定」の設計上の確認(P58・P60。v0.24・第82回)
+    "level_merge_candidate",
+    "level_intermediate_candidate",
 )
 
 # 廃止したゲート(P30・P7)。立つことはないが、過去の評価の記録(第32回・第37回の
@@ -945,6 +950,16 @@ class ReviewGates:
     # 第80回の判断(C)=併用: どちらかが「典型でない」と言えば人に回す。14b の見分けの
     # 漏れ(語の手がかりが拾えない条文)と、語の手がかりの漏れを互いに埋める。
     row_word_cue_atypical: bool = False
+    # ここから下の3つは前段の第4要素「レベル判定」が立てる(前段設計書12.3節 P55〜P61)。
+    # 比べた既存の表と列集合が完全一致した(P58。設計上の確認)。出力は new_table の
+    # ままで、「既存の表 X に行として足せる」という提案だけを添える(P33 と同じ)。
+    level_merge_candidate: bool = False
+    # facts の比較型のプリミティブに未登録のものがある(P59。疑い)。
+    # atomic_fact.covered=False と new_primitives に対応する。
+    level_new_primitive: bool = False
+    # facts が、既存の中間判定の入力に使われている fact を含む(P60。設計上の確認)。
+    # 中間判定は自動では変えない(D49)ので、候補を人に回すだけ。
+    level_intermediate_candidate: bool = False
 
     @property
     def should_review(self) -> bool:
@@ -976,6 +991,9 @@ class ReviewGates:
             "row_multi_norm",
             "row_escalation",
             "row_word_cue_atypical",
+            "level_merge_candidate",
+            "level_new_primitive",
+            "level_intermediate_candidate",
         ]
         return [n for n in names if getattr(self, n)]
 
@@ -1036,6 +1054,12 @@ class ReviewGates:
             out.append("結論の段をエスカレーションにした(禁止ではない)")
         if self.row_word_cue_atypical:
             out.append("条文の語の手がかりが「典型でない」と判定した(11.8節)")
+        if self.level_merge_candidate:
+            out.append("比べた既存の表と列集合が完全一致した(行として足せるかもしれない)")
+        if self.level_new_primitive:
+            out.append("facts の比較型のプリミティブに未登録のものがある")
+        if self.level_intermediate_candidate:
+            out.append("既存の中間判定の入力に使われている fact を含む(中間判定は変えない)")
         return out
 
 

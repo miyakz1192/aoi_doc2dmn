@@ -1,0 +1,17 @@
+[1/5] ipa_secguide_v4_6_7_1（操作） 一致 compared=None／None ゲート なし
+[2/5] mhlw_r7dec_art11_1（使用） 一致 compared=None／None ゲート なし
+[3/5] ipa_secguide_v4_personnel_2（提供） 一致 compared=None／None ゲート なし
+[4/5] mhlw_r7dec_art21_3（労働指示） 一致 compared=None／None ゲート なし
+[5/5] aoi_johokanri_art14（伝達） 一致 compared=None／None ゲート level_intermediate_candidate
+
+==== 正解 IR 5件との一致（P62 (1)。LLM なし） ====
+件数: 5件／**一致 5件**（final.action 5／atomic_fact 5／intermediate 5）
+参考（記録の欄）: compared_table_id 4／relation 4
+ゲート: {'level_intermediate_candidate': 1}
+  [1] ipa_secguide_v4_6_7_1（操作） 出力 new_table／compared None・None ｜ 正解 new_table／compared None・None
+  [2] mhlw_r7dec_art11_1（使用） 出力 new_table／compared None・None ｜ 正解 new_table／compared None・None
+  [3] ipa_secguide_v4_personnel_2（提供） 出力 new_table／compared None・None ｜ 正解 new_table／compared None・None
+  [4] mhlw_r7dec_art21_3（労働指示） 出力 new_table／compared None・None ｜ 正解 new_table／compared None・None
+  [5] aoi_johokanri_art14（伝達） 出力 new_table／compared None・None ｜ 正解 new_table／compared dt_transmission・disjoint
+
+結果: /tmp/claude-1000/s/876895679147/scratchpad/r82/result_ir_gold.json
