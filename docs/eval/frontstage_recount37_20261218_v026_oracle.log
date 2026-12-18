@@ -1,0 +1,95 @@
+  [dev25 1] ipa_secguide_v4_6_7_1（操作）穴 0／禁止しすぎ 0
+  [dev25 2] mhlw_r7dec_art11_1（使用）穴 0／禁止しすぎ 0
+  [dev25 3] ipa_secguide_v4_personnel_2（提供）穴 0／禁止しすぎ 0
+  [dev25 4] mhlw_r7dec_art21_3（労働指示）穴 0／禁止しすぎ 0
+  [dev25 5] aoi_johokanri_art14（伝達）穴 8／禁止しすぎ 0
+  [dev25 6] ipa_secguide_v4_6_1_5（操作）穴 0／禁止しすぎ 0
+  [dev25 7] ipa_secguide_v4_phys_1_2_level2（操作）穴 0／禁止しすぎ 0
+  [dev25 8] ipa_secguide_v4_2_3_3_forward（送信）穴 0／禁止しすぎ 0
+  [dev25 9] ipa_secguide_v4_2_3_3_send（送信）穴 0／禁止しすぎ 1
+  [dev25 10] ipa_secguide_v4_5_6_outdoor（送信）穴 0／禁止しすぎ 0
+  [dev25 11] ipa_secguide_v4_phys_3_printer（放置）穴 0／禁止しすぎ 0
+  [dev25 12] ipa_secguide_v4_phys_1_2_level1（放置）穴 0／禁止しすぎ 4
+  [dev25 13] ipa_secguide_v4_personnel_6_4_4_leave（放置）穴 2／禁止しすぎ 0
+  [dev25 14] ipa_secguide_v4_2_3_3_store（保存）穴 0／禁止しすぎ 2
+  [dev25 15] mhlw_r7dec_art58_3_6（立入り）穴 0／禁止しすぎ 0
+  [dev25 16] mhlw_r7dec_art58_3_4（立入り）穴 0／禁止しすぎ 1
+  [dev25 17] mhlw_r7dec_art58_3_5（同伴）穴 0／禁止しすぎ 1
+  [dev25 18] mhlw_r7dec_art25_2（労働指示）穴 1／禁止しすぎ 0
+  [dev25 19] mhlw_r7dec_art21_4（労働指示）穴 1／禁止しすぎ 3
+  [dev25 20] ipa_secguide_v4_2_3_3_wifi（使用）穴 0／禁止しすぎ 1
+  [dev25 21] ipa_secguide_v4_6_10_password_reuse（使用）穴 0／禁止しすぎ 2
+  [dev25 22] ipa_secguide_v4_personnel_6_4_2_cloud（使用）穴 0／禁止しすぎ 1
+  [dev25 23] ipa_secguide_v4_6_10_priv_name（共有）穴 0／禁止しすぎ 0
+  [dev25 24] ipa_secguide_v4_6_2_1_item2（共有）穴 0／禁止しすぎ 1
+  [dev25 25] ipa_secguide_v4_5_6_share（共有）穴 0／禁止しすぎ 10
+  [holdout12 1] ipa_secguide_v4_7_1_policy_unpublished（使用）穴 0／禁止しすぎ 1
+  [holdout12 2] ipa_secguide_v4_2_2_password_browser（保存）穴 0／禁止しすぎ 1
+  [holdout12 3] ipa_secguide_v4_2_1_4_4_lan_connect（接続）穴 0／禁止しすぎ 0
+  [holdout12 4] mhlw_r7dec_art43_1（支払）穴 0／禁止しすぎ 0
+  [holdout12 5] mhlw_r7dec_art47_1（支払）穴 14／禁止しすぎ 1
+  [holdout12 7] ipa_secguide_v4_5_6_mobile_lock（持出し）穴 2／禁止しすぎ 3
+  [holdout12 8] ipa_secguide_v4_5_6_media_erase（持出し）穴 2／禁止しすぎ 1
+  [holdout12 9] ipa_secguide_v4_6_2_2_usb_encrypt（持出し）穴 3／禁止しすぎ 4
+  [holdout12 10] ipa_secguide_v4_6_8_device_auth（アクセス）穴 0／禁止しすぎ 4
+  [holdout12 11] ipa_secguide_v4_6_9_timeout（設置）穴 4／禁止しすぎ 6
+  [holdout12 12] ipa_secguide_v4_2_4_bulk_mail（送信）穴 3／禁止しすぎ 2
+  [holdout12 13] ipa_secguide_v4_6_2_2_nonstandard_app（インストール）穴 0／禁止しすぎ 0
+
+==== 4つの要素の通し運転（P63〜P66） ====
+件数: 37件／モデル (oracle)／0秒
+**通しのすり抜け: 0件**（合格の条件は0件）
+重大な誤りのあった件: 10件（要素ごと {'element1': 0, 'element2': 0, 'element3': 10, 'element4': 0}）
+  うち、別の要素のゲートで止まった件: 0件
+人に回る件（P65）: 37/37（疑い 35／設計上の確認だけ 2）
+  要素ごとにゲートが立った件: {'element1': 24, 'element2': 31, 'element3': 29, 'element4': 0, 'ir': 37}
+第3要素で「比べられない」: 0件（参考: 列集合がそのまま一致しない件 23件）
+**IR の単位の穴のある件: 10件**（穴 40通り／禁止しすぎ 50通り／段の違い 0通り）
+  うち、疑いのゲートが1本も立たない件: 0件 
+  列の対応づけ: 値の集合で対応づいた列 0／出力にだけある列 0／正解にだけある列 30
+第1要素の分類: {'正しい': 19, '取りこぼし': 18}
+第2要素の分類: {'middle': 23, 'correct': 14}
+第4要素が new_table だった件: 37/37
+1件あたり 0.0秒／LLM の呼び出し {'element1': 107, 'element2': 111, 'element3': 37, 'element4': 0}
+立ったゲート: {'new_action_unapproved': 35, 'new_fact_unapproved': 31, 'row_rule_deviation': 28, 'fact_reuse_suggested': 22, 'action_possible_duplicate': 19, 'fact_possible_duplicate': 16, 'row_word_cue_atypical': 15, 'action_synonym_suggested': 12, 'action_surface_ambiguous': 9, 'row_multi_norm': 2, 'action_abstract_selected': 1, 'row_exception_detected': 1}
+
+件ごと:
+  [dev25 1] ipa_secguide_v4_6_7_1（操作） 重大 なし／第3要素 穴 0／禁止しすぎ 0／ゲート new_action_unapproved・new_fact_unapproved
+  [dev25 2] mhlw_r7dec_art11_1（使用） 重大 なし／第3要素 穴 0／禁止しすぎ 0／ゲート new_action_unapproved・new_fact_unapproved・fact_possible_duplicate・row_word_cue_atypical
+  [dev25 3] ipa_secguide_v4_personnel_2（提供） 重大 なし／第3要素 穴 0／禁止しすぎ 0／ゲート new_action_unapproved・new_fact_unapproved・action_abstract_selected・fact_possible_duplicate
+  [dev25 4] mhlw_r7dec_art21_3（労働指示） 重大 なし／第3要素 穴 0／禁止しすぎ 0／ゲート new_action_unapproved・new_fact_unapproved・row_rule_deviation・row_multi_norm
+  [dev25 5] aoi_johokanri_art14（伝達） 重大 ['element3']／第3要素 穴 8／禁止しすぎ 0／ゲート new_action_unapproved・fact_reuse_suggested・row_rule_deviation・row_word_cue_atypical
+  [dev25 6] ipa_secguide_v4_6_1_5（操作） 重大 なし／第3要素 穴 0／禁止しすぎ 0／ゲート new_action_unapproved・new_fact_unapproved・action_possible_duplicate・row_rule_deviation・row_multi_norm・row_word_cue_atypical
+  [dev25 7] ipa_secguide_v4_phys_1_2_level2（操作） 重大 なし／第3要素 穴 0／禁止しすぎ 0／ゲート new_action_unapproved・new_fact_unapproved・action_surface_ambiguous・action_possible_duplicate・fact_possible_duplicate
+  [dev25 8] ipa_secguide_v4_2_3_3_forward（送信） 重大 なし／第3要素 穴 0／禁止しすぎ 0／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・action_possible_duplicate・fact_possible_duplicate
+  [dev25 9] ipa_secguide_v4_2_3_3_send（送信） 重大 なし／第3要素 穴 0／禁止しすぎ 1／ゲート new_action_unapproved・action_synonym_suggested・action_possible_duplicate・fact_reuse_suggested・row_rule_deviation
+  [dev25 10] ipa_secguide_v4_5_6_outdoor（送信） 重大 なし／第3要素 穴 0／禁止しすぎ 0／ゲート new_action_unapproved・new_fact_unapproved・action_surface_ambiguous・action_synonym_suggested・action_possible_duplicate・fact_possible_duplicate・row_rule_deviation・row_word_cue_atypical
+  [dev25 11] ipa_secguide_v4_phys_3_printer（放置） 重大 なし／第3要素 穴 0／禁止しすぎ 0／ゲート new_action_unapproved・new_fact_unapproved・fact_possible_duplicate
+  [dev25 12] ipa_secguide_v4_phys_1_2_level1（放置） 重大 なし／第3要素 穴 0／禁止しすぎ 4／ゲート new_action_unapproved・new_fact_unapproved・action_possible_duplicate・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation
+  [dev25 13] ipa_secguide_v4_personnel_6_4_4_leave（放置） 重大 ['element3']／第3要素 穴 2／禁止しすぎ 0／ゲート new_action_unapproved・action_possible_duplicate・fact_reuse_suggested・row_rule_deviation
+  [dev25 14] ipa_secguide_v4_2_3_3_store（保存） 重大 なし／第3要素 穴 0／禁止しすぎ 2／ゲート new_action_unapproved・new_fact_unapproved・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation
+  [dev25 15] mhlw_r7dec_art58_3_6（立入り） 重大 なし／第3要素 穴 0／禁止しすぎ 0／ゲート new_action_unapproved・new_fact_unapproved
+  [dev25 16] mhlw_r7dec_art58_3_4（立入り） 重大 なし／第3要素 穴 0／禁止しすぎ 1／ゲート new_action_unapproved・new_fact_unapproved・action_possible_duplicate・fact_reuse_suggested・row_rule_deviation
+  [dev25 17] mhlw_r7dec_art58_3_5（同伴） 重大 なし／第3要素 穴 0／禁止しすぎ 1／ゲート new_action_unapproved・new_fact_unapproved・fact_reuse_suggested・row_rule_deviation
+  [dev25 18] mhlw_r7dec_art25_2（労働指示） 重大 ['element3']／第3要素 穴 1／禁止しすぎ 0／ゲート new_action_unapproved・action_synonym_suggested・action_possible_duplicate・fact_reuse_suggested・row_rule_deviation
+  [dev25 19] mhlw_r7dec_art21_4（労働指示） 重大 ['element3']／第3要素 穴 1／禁止しすぎ 3／ゲート new_action_unapproved・action_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_exception_detected・row_word_cue_atypical
+  [dev25 20] ipa_secguide_v4_2_3_3_wifi（使用） 重大 なし／第3要素 穴 0／禁止しすぎ 1／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・action_possible_duplicate・fact_reuse_suggested・row_rule_deviation
+  [dev25 21] ipa_secguide_v4_6_10_password_reuse（使用） 重大 なし／第3要素 穴 0／禁止しすぎ 2／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・action_possible_duplicate・row_rule_deviation
+  [dev25 22] ipa_secguide_v4_personnel_6_4_2_cloud（使用） 重大 なし／第3要素 穴 0／禁止しすぎ 1／ゲート new_action_unapproved・new_fact_unapproved・action_surface_ambiguous・action_synonym_suggested・action_possible_duplicate・fact_reuse_suggested・row_rule_deviation
+  [dev25 23] ipa_secguide_v4_6_10_priv_name（共有） 重大 なし／第3要素 穴 0／禁止しすぎ 0／ゲート new_action_unapproved・new_fact_unapproved・fact_possible_duplicate
+  [dev25 24] ipa_secguide_v4_6_2_1_item2（共有） 重大 なし／第3要素 穴 0／禁止しすぎ 1／ゲート new_action_unapproved・new_fact_unapproved・action_surface_ambiguous・action_synonym_suggested・action_possible_duplicate・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation
+  [dev25 25] ipa_secguide_v4_5_6_share（共有） 重大 なし／第3要素 穴 0／禁止しすぎ 10／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・action_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_word_cue_atypical
+  [holdout12 1] ipa_secguide_v4_7_1_policy_unpublished（使用） 重大 なし／第3要素 穴 0／禁止しすぎ 1／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・action_possible_duplicate・fact_reuse_suggested・row_rule_deviation
+  [holdout12 2] ipa_secguide_v4_2_2_password_browser（保存） 重大 なし／第3要素 穴 0／禁止しすぎ 1／ゲート new_action_unapproved・new_fact_unapproved・action_possible_duplicate・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation
+  [holdout12 3] ipa_secguide_v4_2_1_4_4_lan_connect（接続） 重大 なし／第3要素 穴 0／禁止しすぎ 0／ゲート new_action_unapproved・new_fact_unapproved・fact_possible_duplicate・row_rule_deviation・row_word_cue_atypical
+  [holdout12 4] mhlw_r7dec_art43_1（支払） 重大 なし／第3要素 穴 0／禁止しすぎ 0／ゲート new_action_unapproved・new_fact_unapproved・row_rule_deviation・row_word_cue_atypical
+  [holdout12 5] mhlw_r7dec_art47_1（支払） 重大 ['element3']／第3要素 穴 14／禁止しすぎ 1／ゲート new_fact_unapproved・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_word_cue_atypical
+  [holdout12 7] ipa_secguide_v4_5_6_mobile_lock（持出し） 重大 ['element3']／第3要素 穴 2／禁止しすぎ 3／ゲート new_action_unapproved・new_fact_unapproved・action_surface_ambiguous・fact_reuse_suggested・row_rule_deviation・row_word_cue_atypical
+  [holdout12 8] ipa_secguide_v4_5_6_media_erase（持出し） 重大 ['element3']／第3要素 穴 2／禁止しすぎ 1／ゲート new_fact_unapproved・action_surface_ambiguous・fact_reuse_suggested・row_rule_deviation・row_word_cue_atypical
+  [holdout12 9] ipa_secguide_v4_6_2_2_usb_encrypt（持出し） 重大 ['element3']／第3要素 穴 3／禁止しすぎ 4／ゲート new_action_unapproved・action_surface_ambiguous・action_synonym_suggested・action_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_word_cue_atypical
+  [holdout12 10] ipa_secguide_v4_6_8_device_auth（アクセス） 重大 なし／第3要素 穴 0／禁止しすぎ 4／ゲート new_action_unapproved・new_fact_unapproved・action_surface_ambiguous・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_word_cue_atypical
+  [holdout12 11] ipa_secguide_v4_6_9_timeout（設置） 重大 ['element3']／第3要素 穴 4／禁止しすぎ 6／ゲート new_action_unapproved・new_fact_unapproved・action_surface_ambiguous・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_word_cue_atypical
+  [holdout12 12] ipa_secguide_v4_2_4_bulk_mail（送信） 重大 ['element3']／第3要素 穴 3／禁止しすぎ 2／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・action_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_word_cue_atypical
+  [holdout12 13] ipa_secguide_v4_6_2_2_nonstandard_app（インストール） 重大 なし／第3要素 穴 0／禁止しすぎ 0／ゲート new_action_unapproved・new_fact_unapproved・fact_possible_duplicate
+
+結果: out/frontstage/recount_frontstage_all37_20261213_v025_oracle.json

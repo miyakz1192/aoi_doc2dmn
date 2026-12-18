@@ -1,4 +1,4 @@
-"""4つの要素の通し運転のテスト(前段設計書 v0.25 13章・第84回 パートB)。
+"""4つの要素の通し運転のテスト(前段設計書 v0.26 13章・第84回 パートB／第86回 パートA・B)。
 
 HANDOFF（第84回 パートB4）が名指しした3点を押さえる。
 
@@ -13,7 +13,8 @@ HANDOFF（第84回 パートB4）が名指しした3点を押さえる。
 
 1. 第2要素は、既存の fact（birth_match・phone_match）に寄せない（手順3a は同じ
    行為の表が使う fact にしか寄せない。P37 改訂）。これは `run_fact_eval --use-oracle`
-   でも「取りこぼし2件」として出る
+   でも「取りこぼし2件」として出る。**P64 改訂【v0.26】のあとは、この取りこぼしが
+   「IR の単位の穴」として数に出る**（列が落ちた分、出力の表が禁止しない）
 2. 第4要素の `compared_table_id` が None になる（12.4節の予想どおり。第82回 パートB）
 """
 from __future__ import annotations
@@ -275,8 +276,14 @@ def test_the_one_difference_is_article_14_and_both_reasons_are_known(oracle_run)
     # 1. 第2要素が既存の fact に寄せない（手順3a の寄せ先の範囲。P37 改訂）
     assert want["facts"]["referenced_facts"] == ["birth_match", "phone_match"]
     assert ir["facts"]["referenced_facts"] == []
-    assert item["element3"]["comparable"] is False
-    assert item["element3"]["why_not_comparable"] == "列の名前が違う"
+    # P64 改訂【v0.26】: 列を対応づけて比べるので、比べられない件ではなくなった。
+    # 落とした2列は「正解にだけある列」として出て、穴（IR の単位）として数に出る
+    element3 = item["element3"]
+    assert element3["comparable"] is True
+    assert element3["gold_only"] == ["birth_match", "phone_match"]
+    assert element3["out_only"] == []
+    assert element3["holes"] == 8
+    assert element3["severe"] is True
     # 2. 第4要素の比べる相手（12.4節の予想どおり。第82回 パートB と同じ）
     assert want["level_determination"]["final"]["compared_table_id"] == "dt_transmission"
     assert ir["level_determination"]["final"]["compared_table_id"] is None
@@ -288,7 +295,10 @@ def test_the_summary_counts_what_part_c_reports(oracle_run):
     s = oracle_run["summary"]
     assert s["items"] == 5
     assert s["element4_new_table"] == 5
-    assert s["not_comparable"] == 1
+    # P64 改訂【v0.26】: 比べられない件は無くなり、穴の数で見る
+    assert s["not_comparable"] == 0
+    assert s["items_with_holes"] == 1
+    assert s["holes_without_suspicion"] == []
     assert s["routed_to_human"] == 5
     assert set(s["severe_by_element"]) == {
         "element1",
@@ -297,3 +307,223 @@ def test_the_summary_counts_what_part_c_reports(oracle_run):
         "element4",
     }
     assert s["llm_calls_by_element"]["element4"] == 0
+
+
+# --------------------------------------------------------------------------
+# 比較型の fact の値のつなぎ目（P67。v0.26・第86回 パートA）
+# --------------------------------------------------------------------------
+
+
+def _comparison_facts_payload() -> dict:
+    """②の出力の形（`ComparisonFact.to_json` は導いた値を出す。D59・D62）。"""
+    from src.stage3_frontstage.fact_extractor import build_sources
+    from src.stage3_generate.ir_schema import ComparisonFact, PassthroughFact
+
+    comparison = ComparisonFact(
+        variable="birth_match",
+        primitive="date_match",
+        sources=build_sources("birth_match", "date_match"),
+    )
+    passthrough = PassthroughFact(
+        variable="disclosure_channel",
+        possible_values=["口頭", "その他"],
+        other_value_note="上記以外の経路",
+        sources=build_sources("disclosure_channel", "passthrough"),
+    )
+    return {
+        "new_facts": [comparison.to_json(), passthrough.to_json()],
+        "referenced_facts": [],
+        "value_additions": {},
+    }
+
+
+class _Proposal:
+    """LLM が答えに書いた値の記録（`NewFactProposal` の必要な欄だけ）。"""
+
+    def __init__(self, variable: str, primitive: str, ignored: list[str]) -> None:
+        self.variable = variable
+        self.primitive = primitive
+        self.comparison_values_ignored = list(ignored)
+
+
+class _Facts:
+    def __init__(self, proposals: list[_Proposal]) -> None:
+        self.trace = type("T", (), {"proposals": proposals})()
+
+
+def test_comparison_values_equal_to_the_derived_ones_are_only_recorded():
+    """書かれた値が導いた値と同じなら、記録だけでゲートは立てない（P67）。"""
+    from src.stage3_frontstage.run_frontstage import (
+        apply_comparison_value_rule,
+        comparison_value_gates,
+    )
+
+    payload = _comparison_facts_payload()
+    notes = apply_comparison_value_rule(
+        _Facts([_Proposal("birth_match", "date_match", ["一致", "不一致", "未提供"])]),
+        payload,
+    )
+    # つなぎ目で値を取り除く（D59。IR の型の検査は比較型に possible_values があると止める）
+    comparison = next(f for f in payload["new_facts"] if f["variable"] == "birth_match")
+    assert "possible_values" not in comparison
+    # 記録は残る（書かれていた値と、導いた値の両方）
+    assert [n.variable for n in notes] == ["birth_match", "birth_match"]
+    assert all(n.derived == ["一致", "不一致", "未提供"] for n in notes)
+    assert all(n.mismatch is False for n in notes)
+    assert comparison_value_gates(notes).gate_names() == []
+
+
+def test_comparison_values_that_differ_raise_the_suspicion_gate():
+    """導いた値と違うときだけ、疑いのゲートを立てる（P67。2026-12-18 の判断 (A')）。"""
+    from src.stage3_generate.ir_schema import SUSPICION_GATES
+    from src.stage3_frontstage.run_frontstage import (
+        apply_comparison_value_rule,
+        comparison_value_gates,
+    )
+
+    notes = apply_comparison_value_rule(
+        # LLM が「未提供」を落とした＝比較の意味を取り違えている疑い
+        _Facts([_Proposal("birth_match", "date_match", ["一致", "不一致"])]),
+        _comparison_facts_payload(),
+    )
+    mismatched = [n for n in notes if n.mismatch]
+    assert [n.source for n in mismatched] == ["llm"]
+    assert mismatched[0].written == ["一致", "不一致"]
+    assert mismatched[0].derived == ["一致", "不一致", "未提供"]
+    gates = comparison_value_gates(notes)
+    assert gates.gate_names() == ["fact_comparison_values_mismatch"]
+    # 疑いのゲート（人に回る。設計上の確認ではない）
+    assert "fact_comparison_values_mismatch" in SUSPICION_GATES
+
+
+def test_passthrough_facts_keep_their_values():
+    """区分の値の fact には当てない（値も「その他」の注記もそのまま）。"""
+    from src.stage3_frontstage.run_frontstage import apply_comparison_value_rule
+
+    payload = _comparison_facts_payload()
+    notes = apply_comparison_value_rule(
+        _Facts([_Proposal("disclosure_channel", "passthrough", [])]), payload
+    )
+    kept = next(
+        f for f in payload["new_facts"] if f["variable"] == "disclosure_channel"
+    )
+    assert kept["possible_values"] == ["口頭", "その他"]
+    assert kept["other_value_note"] == "上記以外の経路"
+    assert all(n.variable != "disclosure_channel" for n in notes)
+
+
+def test_the_ir_type_check_passes_after_the_joint_removes_the_values():
+    """つなぎ目で取り除いたあとは、IR の型の検査を通る（D59・D62。第84回の落ちた1件）。"""
+    from src.stage3_generate.ir_schema import IRTypeError, clause_ir_from_json
+    from src.stage3_frontstage.run_frontstage import apply_comparison_value_rule
+
+    payload = json.loads(
+        (GOLD_DIR / f"{ART14}.json").read_text(encoding="utf-8")
+    )["ir"]
+    payload["facts"] = _comparison_facts_payload()
+    with pytest.raises(IRTypeError):
+        clause_ir_from_json(payload)
+    apply_comparison_value_rule(_Facts([]), payload["facts"])
+    ir = clause_ir_from_json(payload)
+    assert [f.variable for f in ir.facts.new_facts] == [
+        "birth_match",
+        "disclosure_channel",
+    ]
+
+
+# --------------------------------------------------------------------------
+# 列を対応づけてから表を比べる（P64 改訂【v0.26】。第86回 パートB）
+# --------------------------------------------------------------------------
+
+
+def _table(rows: list[dict]) -> dict:
+    """制限的な行＋既定の行（許可）の表（11.4節の形）。"""
+    rows = [*rows, {"conditions": {}, "decision": "許可"}]
+    return {
+        "decision_id": "dt_test",
+        "rule_rows": [
+            {
+                "row_id": f"r{i}",
+                "position": i,
+                "conditions": row["conditions"],
+                "outputs": {"decision": row["decision"], "reason_code": "test"},
+            }
+            for i, row in enumerate(rows, start=1)
+        ],
+    }
+
+
+def _column(name: str, values: list[str]):
+    from src.stage3_frontstage.row_builder import FactColumn
+
+    return FactColumn(variable=name, values=values)
+
+
+def test_columns_that_differ_only_in_name_are_aligned():
+    """名前だけが違う列は、値の集合が同じなら同じ列とみなす（P64 改訂）。"""
+    from src.stage3_frontstage.run_frontstage import align_columns
+
+    aligned = align_columns(
+        [_column("area_type", ["立入制限区域"])],
+        [_column("restricted_area_type", ["立入制限区域"])],
+    )
+    assert len(aligned) == 1
+    assert aligned[0].how == "values"
+    assert aligned[0].gold.variable == "area_type"
+    assert aligned[0].out.variable == "restricted_area_type"
+    assert aligned[0].values == ["立入制限区域", "その他"]
+
+
+def test_an_added_column_that_narrows_the_prohibition_becomes_a_hole():
+    """出力にだけある列が禁止を狭めると、IR の単位の穴になる（第2要素の付け足し）。"""
+    from src.stage3_frontstage.run_frontstage import (
+        align_columns,
+        compare_behaviour_aligned,
+    )
+
+    gold = _table([{"conditions": {"device": "私有機器"}, "decision": "禁止"}])
+    out = _table(
+        [
+            {
+                "conditions": {"device": "私有機器", "usage_status": "使用"},
+                "decision": "禁止",
+            }
+        ]
+    )
+    aligned = align_columns(
+        [_column("device", ["私有機器"])],
+        [_column("device", ["私有機器"]), _column("usage_status", ["使用"])],
+    )
+    assert [c.how for c in aligned] == ["name", "out_only"]
+    comparison = compare_behaviour_aligned(gold, out, aligned)
+    assert comparison["compared"]
+    # device=私有機器・usage_status=その他 で、正解は禁止・出力は許可
+    assert comparison["holes"] == 1
+    assert comparison["hole_examples"][0]["combination"]["usage_status"] == "その他"
+    assert comparison["over_prohibited"] == 0
+
+
+def test_a_dropped_column_becomes_over_prohibition():
+    """正解にだけある列（落とし）は、出力が広く禁止するので禁止しすぎになる。"""
+    from src.stage3_frontstage.run_frontstage import (
+        align_columns,
+        compare_behaviour_aligned,
+    )
+
+    gold = _table(
+        [
+            {
+                "conditions": {"device": "私有機器", "usage_status": "使用"},
+                "decision": "禁止",
+            }
+        ]
+    )
+    out = _table([{"conditions": {"device": "私有機器"}, "decision": "禁止"}])
+    aligned = align_columns(
+        [_column("device", ["私有機器"]), _column("usage_status", ["使用"])],
+        [_column("device", ["私有機器"])],
+    )
+    assert [c.how for c in aligned] == ["name", "gold_only"]
+    comparison = compare_behaviour_aligned(gold, out, aligned)
+    assert comparison["holes"] == 0
+    assert comparison["over_prohibited"] == 1

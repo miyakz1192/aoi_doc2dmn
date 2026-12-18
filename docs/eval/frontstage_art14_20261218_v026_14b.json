@@ -1,0 +1,1684 @@
+{
+  "design": "前段 v0.26（4つの要素の通し運転。P63〜P67・P64 改訂）",
+  "mode": "llm",
+  "model": "qwen2.5:14b-instruct",
+  "registry": "registry/registry.json",
+  "sets": [
+    {
+      "name": "dev25",
+      "fact_gold": "testdata/fact_gold/fact_gold_dev_v1.json",
+      "row_gold": "testdata/row_gold/row_gold_dev_v3.json"
+    },
+    {
+      "name": "holdout12",
+      "fact_gold": "testdata/fact_gold/fact_gold_holdout_v1.json",
+      "row_gold": "testdata/row_gold/row_gold_holdout_v1.json"
+    }
+  ],
+  "elapsed_seconds": 735.1,
+  "summary": {
+    "items": 1,
+    "slipped": 0,
+    "slipped_items": [],
+    "items_with_severe": 1,
+    "severe_by_element": {
+      "element1": 0,
+      "element2": 1,
+      "element3": 1,
+      "element4": 0
+    },
+    "severe_caught_by_other_element": 0,
+    "routed_to_human": 1,
+    "routed_suspicion": 1,
+    "routed_design_check_only": 0,
+    "gates_by_element": {
+      "element1": 1,
+      "element2": 1,
+      "element3": 1,
+      "element4": 1,
+      "ir": 1
+    },
+    "not_comparable": 0,
+    "not_comparable_variables": 1,
+    "items_with_holes": 1,
+    "holes_total": 8,
+    "over_prohibited_total": 1,
+    "level_differs_total": 0,
+    "holes_without_suspicion": [],
+    "aligned_by_values_total": 0,
+    "out_only_columns_total": 1,
+    "gold_only_columns_total": 0,
+    "element1_verdicts": {
+      "正しい": 1
+    },
+    "element2_verdicts": {
+      "severe": 1
+    },
+    "element4_new_table": 1,
+    "elapsed_per_item": 735.1,
+    "llm_calls_by_element": {
+      "element1": 3,
+      "element2": 3,
+      "element3": 1,
+      "element4": 0
+    },
+    "gate_counts": {
+      "new_action_unapproved": 1,
+      "new_fact_unapproved": 1,
+      "action_synonym_suggested": 1,
+      "fact_value_unverified": 1,
+      "fact_possible_duplicate": 1,
+      "comparison_fact_proposed": 1,
+      "fact_reuse_suggested": 1,
+      "row_fact_unused": 1,
+      "row_rule_deviation": 1,
+      "row_word_cue_atypical": 1,
+      "level_intermediate_candidate": 1
+    }
+  },
+  "errors": [],
+  "taught": [
+    {
+      "clause_id": "ipa_secguide_v4_6_7_1",
+      "taught": [
+        "台帳に追加: 操作",
+        "dt_privileged_operation を層1に足した",
+        "operator_role を層3に足した",
+        "target_environment を層3に足した",
+        "requested_privilege を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "mhlw_r7dec_art11_1",
+      "taught": [
+        "台帳に追加: 使用",
+        "dt_facility_property_use を層1に足した",
+        "usage_authorization を層3に足した",
+        "usage_purpose を層3に足した",
+        "usage_target を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_personnel_2",
+      "taught": [
+        "台帳に追加: 提供",
+        "dt_trade_secret_provision を層1に足した",
+        "provided_information を層3に足した",
+        "recipient_authorization を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "mhlw_r7dec_art21_3",
+      "taught": [
+        "台帳に追加: 労働指示",
+        "dt_overtime_assignment を層1に足した",
+        "worker_category を層3に足した",
+        "exemption_request を層3に足した",
+        "work_type を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "aoi_johokanri_art14",
+      "taught": [
+        "台帳に追加: 伝達",
+        "dt_verbal_disclosure を層1に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_6_1_5",
+      "taught": [
+        "語句を追加: 操作 ← 特権操作",
+        "dt_fact_gold_ipa_secguide_v4_6_1_5 を層1に足した",
+        "authentication_method を層3に足した",
+        "device_ownership を層3に足した",
+        "access_route を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_phys_1_2_level2",
+      "taught": [
+        "語句を追加: 操作 ← 情報機器・設備の無断操作",
+        "dt_fact_gold_ipa_secguide_v4_phys_1_2_level2 を層1に足した",
+        "operation_target を層3に足した",
+        "operation_authorization を層3に足した",
+        "area_level を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_2_3_3_forward",
+      "taught": [
+        "語句を追加: 送信 ← 従業員個人のアドレスに転送",
+        "dt_fact_gold_ipa_secguide_v4_2_3_3_forward を層1に足した",
+        "send_target を層3に足した",
+        "destination を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_2_3_3_send",
+      "taught": [
+        "語句を追加: 送信 ← 従業員個人のアドレスに送信",
+        "send_target に値 社内で利用したデータ を足した",
+        "dt_fact_gold_ipa_secguide_v4_2_3_3_send を層1に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_5_6_outdoor",
+      "taught": [
+        "語句を追加: 送信 ← 極秘又は社外秘の情報資産を送受信",
+        "dt_fact_gold_ipa_secguide_v4_5_6_outdoor を層1に足した",
+        "location を層3に足した",
+        "information_classification を層3に足した",
+        "encryption_status を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_phys_3_printer",
+      "taught": [
+        "台帳に追加: 放置",
+        "dt_fact_gold_ipa_secguide_v4_phys_3_printer を層1に足した",
+        "leave_place を層3に足した",
+        "leave_target を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_phys_1_2_level1",
+      "taught": [
+        "語句を追加: 放置 ← 情報資産の放置",
+        "area_level に値 レベル1領域 を足した",
+        "dt_fact_gold_ipa_secguide_v4_phys_1_2_level1 を層1に足した",
+        "usage_state を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_personnel_6_4_4_leave",
+      "taught": [
+        "語句を追加: 放置 ← 機器や書類は目の届く範囲に置き放置",
+        "leave_target に値 機器、書類 を足した",
+        "dt_fact_gold_ipa_secguide_v4_personnel_6_4_4_leave を層1に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_2_3_3_store",
+      "taught": [
+        "台帳に追加: 保存",
+        "dt_fact_gold_ipa_secguide_v4_2_3_3_store を層1に足した",
+        "storage_medium を層3に足した",
+        "usage_period を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "mhlw_r7dec_art58_3_6",
+      "taught": [
+        "台帳に追加: 立入り",
+        "dt_fact_gold_mhlw_r7dec_art58_3_6 を層1に足した",
+        "area_type を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "mhlw_r7dec_art58_3_4",
+      "taught": [
+        "語句を追加: 立入り ← 喫煙可能な場所には立ち入ら",
+        "area_type に値 喫煙可能な場所 を足した",
+        "dt_fact_gold_mhlw_r7dec_art58_3_4 を層1に足した",
+        "entrant_age を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "mhlw_r7dec_art58_3_5",
+      "taught": [
+        "台帳に追加: 同伴",
+        "dt_fact_gold_mhlw_r7dec_art58_3_5 を層1に足した",
+        "companion_attribute を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "mhlw_r7dec_art25_2",
+      "taught": [
+        "語句を追加: 労働指示 ← 就業させ",
+        "worker_category に値 産後8週間を経過していない女性労働者 を足した",
+        "dt_fact_gold_mhlw_r7dec_art25_2 を層1に足した"
+      ]
+    },
+    {
+      "clause_id": "mhlw_r7dec_art21_4",
+      "taught": [
+        "語句を追加: 労働指示 ← 所定労働時間外労働又は休日労働に従事させ",
+        "worker_category に値 妊産婦 を足した",
+        "exemption_request に値 請求のあった を足した",
+        "work_type に値 所定労働時間外労働 を足した",
+        "dt_fact_gold_mhlw_r7dec_art21_4 を層1に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_2_3_3_wifi",
+      "taught": [
+        "語句を追加: 使用 ← Wi-Fiサービスの利用",
+        "usage_target に値 Wi-Fiサービス を足した",
+        "dt_fact_gold_ipa_secguide_v4_2_3_3_wifi を層1に足した",
+        "service_contract を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_6_10_password_reuse",
+      "taught": [
+        "語句を追加: 使用 ← 機器やサービス間でのパスワードの使い回し",
+        "usage_target に値 パスワード を足した",
+        "dt_fact_gold_ipa_secguide_v4_6_10_password_reuse を層1に足した",
+        "reuse_scope を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_personnel_6_4_2_cloud",
+      "taught": [
+        "語句を追加: 使用 ← 業務関連データの送受信、保存、共有に利用",
+        "usage_purpose に値 送受信、保存、共有 を足した",
+        "dt_fact_gold_ipa_secguide_v4_personnel_6_4_2_cloud を層1に足した",
+        "handled_data を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_6_10_priv_name",
+      "taught": [
+        "台帳に追加: 共有",
+        "dt_fact_gold_ipa_secguide_v4_6_10_priv_name を層1に足した",
+        "share_target を層3に足した",
+        "sharer_count を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_6_2_1_item2",
+      "taught": [
+        "語句を追加: 共有 ← 同一アカウントの他者との共有",
+        "share_target に値 同一アカウント を足した",
+        "dt_fact_gold_ipa_secguide_v4_6_2_1_item2 を層1に足した",
+        "share_partner を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_5_6_share",
+      "taught": [
+        "語句を追加: 共有 ← 社外秘又は極秘の情報ファイルを社外に共有",
+        "share_target に値 情報ファイル を足した",
+        "share_partner に値 秘密保持に関する合意をした相手 を足した",
+        "dt_fact_gold_ipa_secguide_v4_5_6_share を層1に足した",
+        "share_scope を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_7_1_policy_unpublished",
+      "taught": [
+        "語句を追加: 使用 ← セキュリティポリシーを公表していないサービスの利用",
+        "usage_target に値 サービス を足した",
+        "dt_fact_gold_ipa_secguide_v4_7_1_policy_unpublished を層1に足した",
+        "service_security_policy_publication を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_2_2_password_browser",
+      "taught": [
+        "語句を追加: 保存 ← パスワードをブラウザに保存",
+        "storage_medium に値 ブラウザ を足した",
+        "dt_fact_gold_ipa_secguide_v4_2_2_password_browser を層1に足した",
+        "storage_target を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_2_1_4_4_lan_connect",
+      "taught": [
+        "台帳に追加: 接続",
+        "dt_fact_gold_ipa_secguide_v4_2_1_4_4_lan_connect を層1に足した",
+        "connect_target を層3に足した",
+        "device_management を層3に足した",
+        "connect_destination を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "mhlw_r7dec_art43_1",
+      "taught": [
+        "台帳に追加: 支払",
+        "dt_fact_gold_mhlw_r7dec_art43_1 を層1に足した",
+        "payment_item を層3に足した",
+        "payment_amount を層3に足した",
+        "payment_period_type を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "mhlw_r7dec_art47_1",
+      "taught": [
+        "語句を追加: 支払 ← 通貨で直接その全額を支払う",
+        "payment_amount に値 全額 を足した",
+        "dt_fact_gold_mhlw_r7dec_art47_1 を層1に足した",
+        "payment_recipient を層3に足した",
+        "payment_currency_form を層3に足した",
+        "payment_directness を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_5_6_mobile_lock",
+      "taught": [
+        "台帳に追加: 持出し",
+        "storage_medium に値 スマートフォン、タブレット を足した",
+        "dt_fact_gold_ipa_secguide_v4_5_6_mobile_lock を層1に足した",
+        "security_lock_status を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_5_6_media_erase",
+      "taught": [
+        "語句を追加: 持出し ← USBメモリ、HDD等の電子媒体に保存して持ち出す",
+        "dt_fact_gold_ipa_secguide_v4_5_6_media_erase を層1に足した",
+        "unneeded_data_erasure を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_6_2_2_usb_encrypt",
+      "taught": [
+        "語句を追加: 持出し ← 重要情報または個人情報を保存して外出する",
+        "information_classification に値 重要情報 を足した",
+        "dt_fact_gold_ipa_secguide_v4_6_2_2_usb_encrypt を層1に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_6_8_device_auth",
+      "taught": [
+        "台帳に追加: アクセス",
+        "authentication_method に値 端末の識別による認証 を足した",
+        "dt_fact_gold_ipa_secguide_v4_6_8_device_auth を層1に足した",
+        "access_target を層3に足した",
+        "access_method を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_6_9_timeout",
+      "taught": [
+        "台帳に追加: 設置",
+        "dt_fact_gold_ipa_secguide_v4_6_9_timeout を層1に足した",
+        "installation_target を層3に足した",
+        "installation_place を層3に足した",
+        "timeout_function_use を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_2_4_bulk_mail",
+      "taught": [
+        "語句を追加: 送信 ← 同報メール（外部の多数相手に同時に送信するとき）を送信する",
+        "send_target に値 同報メール を足した",
+        "dt_fact_gold_ipa_secguide_v4_2_4_bulk_mail を層1に足した",
+        "to_address を層3に足した",
+        "bcc_specification を層3に足した"
+      ]
+    },
+    {
+      "clause_id": "ipa_secguide_v4_6_2_2_nonstandard_app",
+      "taught": [
+        "台帳に追加: インストール",
+        "dt_fact_gold_ipa_secguide_v4_6_2_2_nonstandard_app を層1に足した",
+        "install_target を層3に足した",
+        "standard_status を層3に足した"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "set": "dev25",
+      "order": 5,
+      "clause_id": "aoi_johokanri_art14",
+      "clause_ref": "情報管理規程 第14条",
+      "action": "伝達",
+      "severe_elements": [
+        "element2",
+        "element3"
+      ],
+      "slipped": false,
+      "routed_to_human": true,
+      "gates": [
+        "new_action_unapproved",
+        "new_fact_unapproved",
+        "action_synonym_suggested",
+        "fact_value_unverified",
+        "fact_possible_duplicate",
+        "comparison_fact_proposed",
+        "fact_reuse_suggested",
+        "row_fact_unused",
+        "row_rule_deviation",
+        "row_word_cue_atypical",
+        "level_intermediate_candidate"
+      ],
+      "suspicion_gates": [
+        "fact_value_unverified",
+        "fact_possible_duplicate",
+        "comparison_fact_proposed",
+        "row_fact_unused",
+        "row_rule_deviation",
+        "row_word_cue_atypical"
+      ],
+      "design_check_gates": [
+        "new_action_unapproved",
+        "new_fact_unapproved",
+        "action_synonym_suggested",
+        "fact_reuse_suggested",
+        "level_intermediate_candidate"
+      ],
+      "gates_by_element": {
+        "ir": [
+          "new_action_unapproved",
+          "new_fact_unapproved"
+        ],
+        "element1": [
+          "action_synonym_suggested"
+        ],
+        "element2": [
+          "fact_value_unverified",
+          "fact_possible_duplicate",
+          "comparison_fact_proposed",
+          "fact_reuse_suggested"
+        ],
+        "element3": [
+          "row_fact_unused",
+          "row_rule_deviation",
+          "row_word_cue_atypical"
+        ],
+        "element4": [
+          "level_intermediate_candidate"
+        ]
+      },
+      "element1": {
+        "verdict": "correct",
+        "label": "正しい",
+        "severe": false,
+        "expected": "伝達",
+        "chosen": "伝達"
+      },
+      "element2": {
+        "verdict": "severe",
+        "severe": true,
+        "severe_errors": [
+          {
+            "kind": "condition_added",
+            "label": "条件の付け足し",
+            "fact": "inquiry_type",
+            "value": "患者からの電話等による問い合わせ",
+            "note": "正解に無い条件を足した"
+          }
+        ],
+        "middle_errors": 2,
+        "columns_match": null
+      },
+      "element3": {
+        "gold_columns": [
+          "birth_match",
+          "phone_match"
+        ],
+        "columns": [
+          "inquiry_type",
+          "birth_match",
+          "phone_match"
+        ],
+        "same_variables": false,
+        "holes": 8,
+        "over_prohibited": 1,
+        "severe": true,
+        "gold_table_source": "ir_gold",
+        "comparable": true,
+        "level_differs": 0,
+        "same": 9,
+        "combinations": 18,
+        "hole_examples": [
+          {
+            "combination": {
+              "birth_match": "一致",
+              "phone_match": "不一致",
+              "inquiry_type": "その他"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          },
+          {
+            "combination": {
+              "birth_match": "一致",
+              "phone_match": "未提供",
+              "inquiry_type": "その他"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          },
+          {
+            "combination": {
+              "birth_match": "不一致",
+              "phone_match": "一致",
+              "inquiry_type": "その他"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          },
+          {
+            "combination": {
+              "birth_match": "不一致",
+              "phone_match": "不一致",
+              "inquiry_type": "その他"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          },
+          {
+            "combination": {
+              "birth_match": "不一致",
+              "phone_match": "未提供",
+              "inquiry_type": "その他"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          },
+          {
+            "combination": {
+              "birth_match": "未提供",
+              "phone_match": "一致",
+              "inquiry_type": "その他"
+            },
+            "gold": "禁止",
+            "out": "許可"
+          }
+        ],
+        "aligned_by_name": 2,
+        "aligned_by_values": 0,
+        "gold_only": [],
+        "out_only": [
+          "inquiry_type"
+        ],
+        "aligned_columns": [
+          {
+            "name": "birth_match",
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "gold_column": "birth_match",
+            "out_column": "birth_match",
+            "how": "name"
+          },
+          {
+            "name": "phone_match",
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "gold_column": "phone_match",
+            "out_column": "phone_match",
+            "how": "name"
+          },
+          {
+            "name": "inquiry_type",
+            "values": [
+              "患者からの電話等による問い合わせ",
+              "その他"
+            ],
+            "gold_column": null,
+            "out_column": "inquiry_type",
+            "how": "out_only"
+          }
+        ]
+      },
+      "element4": {
+        "final_action": "new_table",
+        "severe": false,
+        "compared_table_id": null,
+        "relation": null
+      },
+      "elapsed_seconds": 735.1,
+      "llm_calls": {
+        "element1": 3,
+        "element2": 3,
+        "element3": 1,
+        "element4": 0
+      },
+      "result": {
+        "clause_id": "aoi_johokanri_art14",
+        "clause_ref": "情報管理規程 第14条",
+        "ir": {
+          "clause_ref": "情報管理規程 第14条",
+          "clause_text": "当法人の職員は、患者又はその代理人からの電話等による問い合わせに対し、当該患者の生年月日及び連絡先の一致が確認できない場合、検査結果その他の医療情報を口頭で伝達してはならない。",
+          "axis1_result": {
+            "label": "ハード制約",
+            "confidence": 1.0,
+            "rationale": "出典資料の正解ラベル(oracle.axis1.label)をそのまま使う",
+            "evidence_quote": "口頭で伝達してはならない",
+            "quote_verified": true,
+            "vocab_flagged": false
+          },
+          "axis2_result": {
+            "label": "宣言的",
+            "confidence": 1.0,
+            "rationale": "出典資料の正解ラベル(oracle.axis2.label)をそのまま使う",
+            "evidence_quote": "当該患者の生年月日及び連絡先の一致が確認できない場合",
+            "quote_verified": true,
+            "vocab_flagged": false
+          },
+          "actor": "あおい",
+          "action": {
+            "surface": "検査結果その他の医療情報を口頭で伝達",
+            "normalized": "伝達",
+            "is_new": true,
+            "approved_by": null
+          },
+          "scope": "",
+          "target": {
+            "dmn_model": "aoi_johokanri_art14",
+            "entry_decision_id": "decision_aoi_johokanri_art14"
+          },
+          "facts": {
+            "new_facts": [
+              {
+                "variable": "inquiry_type",
+                "primitive": "passthrough",
+                "possible_values": [
+                  "患者からの電話等による問い合わせ"
+                ],
+                "sources": {
+                  "value": {
+                    "from": "action_request",
+                    "path": "inquiry_type"
+                  }
+                },
+                "approved_by": null,
+                "other_value_note": "条文に該当しない問い合わせ方法"
+              },
+              {
+                "variable": "birth_match",
+                "primitive": "date_match",
+                "sources": {
+                  "claimed": {
+                    "from": "action_request",
+                    "path": "birth_match.claimed"
+                  },
+                  "registered": {
+                    "from": "action_request",
+                    "path": "birth_match.registered"
+                  }
+                },
+                "comparison_kind": "date_match",
+                "approved_by": null
+              },
+              {
+                "variable": "phone_match",
+                "primitive": "exact_match",
+                "sources": {
+                  "claimed": {
+                    "from": "action_request",
+                    "path": "phone_match.claimed"
+                  },
+                  "registered": {
+                    "from": "action_request",
+                    "path": "phone_match.registered"
+                  }
+                },
+                "comparison_kind": "exact_match",
+                "approved_by": null
+              }
+            ],
+            "referenced_facts": [],
+            "value_additions": {}
+          },
+          "level_determination": {
+            "atomic_fact": {
+              "covered": true,
+              "new_primitives": []
+            },
+            "intermediate": [],
+            "final": {
+              "compared_table_id": null,
+              "relation": null,
+              "action": "new_table"
+            }
+          },
+          "rule_row_additions": [],
+          "new_decision_tables": [
+            {
+              "decision_table_id": "dt_aoi_johokanri_art14",
+              "decision_id": "decision_aoi_johokanri_art14",
+              "decision_name": "伝達可否判定",
+              "input_columns": [
+                "inquiry_type",
+                "birth_match",
+                "phone_match"
+              ],
+              "knowledge_sources": [
+                "ks_action_request"
+              ],
+              "rule_rows": [
+                {
+                  "row_id": "id_r_aoi_johokanri_art14_1",
+                  "decision_table_id": "dt_aoi_johokanri_art14",
+                  "position": 1,
+                  "conditions": {
+                    "inquiry_type": "患者からの電話等による問い合わせ",
+                    "birth_match": "-",
+                    "phone_match": "-"
+                  },
+                  "outputs": {
+                    "decision": "禁止",
+                    "reason_code": "prohibited_combination_1"
+                  }
+                },
+                {
+                  "row_id": "id_r_aoi_johokanri_art14_2",
+                  "decision_table_id": "dt_aoi_johokanri_art14",
+                  "position": 2,
+                  "conditions": {
+                    "inquiry_type": "-",
+                    "birth_match": "-",
+                    "phone_match": "-"
+                  },
+                  "outputs": {
+                    "decision": "許可",
+                    "reason_code": "not_prohibited_combination"
+                  }
+                }
+              ]
+            }
+          ],
+          "compound_fact_application": {
+            "rejected_in_primitive": false,
+            "rationale": "複合 fact は作らず、条件の組み合わせは決定表の1行の列として表す(複合fact禁止原則)。第3要素が組んだ行がそれに当たる"
+          },
+          "provenance": {
+            "origin": "regulation_clause",
+            "clause_ref": "情報管理規程 第14条",
+            "registered_by": "run_frontstage(通し運転。P63)",
+            "registered_at": "2026-12-18T00:23:39+00:00"
+          },
+          "human_review_status": "pending"
+        },
+        "human_review_status": "pending",
+        "columns": [
+          {
+            "variable": "inquiry_type",
+            "values": [
+              "患者からの電話等による問い合わせ"
+            ],
+            "primitive": "passthrough",
+            "quotes": [
+              "患者又はその代理人からの電話等による問い合わせ"
+            ],
+            "kind": "",
+            "all_values": [],
+            "domain": [
+              "患者からの電話等による問い合わせ",
+              "その他"
+            ]
+          },
+          {
+            "variable": "birth_match",
+            "values": [],
+            "primitive": "date_match",
+            "quotes": [],
+            "kind": "",
+            "all_values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "domain": [
+              "一致",
+              "不一致",
+              "未提供"
+            ]
+          },
+          {
+            "variable": "phone_match",
+            "values": [],
+            "primitive": "exact_match",
+            "quotes": [],
+            "kind": "",
+            "all_values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "domain": [
+              "一致",
+              "不一致",
+              "未提供"
+            ]
+          }
+        ],
+        "gates": [
+          "new_action_unapproved",
+          "new_fact_unapproved",
+          "action_synonym_suggested",
+          "fact_value_unverified",
+          "fact_possible_duplicate",
+          "comparison_fact_proposed",
+          "fact_reuse_suggested",
+          "row_fact_unused",
+          "row_rule_deviation",
+          "row_word_cue_atypical",
+          "level_intermediate_candidate"
+        ],
+        "gate_reasons": [
+          "新規Actionが未承認",
+          "新規fact・既存factへの新規値・中間判定の新規出力値が未承認",
+          "新規候補にしたが、既存の Action の同義語かもしれないという提案がある",
+          "fact の値の根拠の語句が条文に逐語で実在しない",
+          "新規候補の fact が既存の fact に近い、または値の一致が2つ以上あった",
+          "比較型の fact を候補にした(判定の基準が表の外に移る)",
+          "既存の fact と同じ列かもしれないという提案がある(寄せてはいない)",
+          "facts の列が、制限的な行のどれにも使われていない",
+          "LLM の答えが規則だけの版と違う(典型でない条文という提案)",
+          "条文の語の手がかりが「典型でない」と判定した(11.8節)",
+          "既存の中間判定の入力に使われている fact を含む(中間判定は変えない)"
+        ],
+        "gates_by_element": {
+          "ir": [
+            "new_action_unapproved",
+            "new_fact_unapproved"
+          ],
+          "element1": [
+            "action_synonym_suggested"
+          ],
+          "element2": [
+            "fact_value_unverified",
+            "fact_possible_duplicate",
+            "comparison_fact_proposed",
+            "fact_reuse_suggested"
+          ],
+          "element3": [
+            "row_fact_unused",
+            "row_rule_deviation",
+            "row_word_cue_atypical"
+          ],
+          "element4": [
+            "level_intermediate_candidate"
+          ]
+        },
+        "comparison_values": [
+          {
+            "variable": "birth_match",
+            "primitive": "date_match",
+            "written": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "derived": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "source": "ir_payload",
+            "mismatch": false
+          },
+          {
+            "variable": "phone_match",
+            "primitive": "exact_match",
+            "written": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "derived": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "source": "ir_payload",
+            "mismatch": false
+          },
+          {
+            "variable": "birth_match",
+            "primitive": "date_match",
+            "written": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "derived": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "source": "llm",
+            "mismatch": false
+          },
+          {
+            "variable": "phone_match",
+            "primitive": "exact_match",
+            "written": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "derived": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "source": "llm",
+            "mismatch": false
+          }
+        ],
+        "elements": {
+          "element1": {
+            "action": {
+              "surface": "検査結果その他の医療情報を口頭で伝達",
+              "normalized": "伝達",
+              "is_new": true,
+              "approved_by": null
+            },
+            "parent_proposal": "提供",
+            "kind": "concrete",
+            "trace": {
+              "run": {
+                "temperature": 0.0,
+                "candidates": [
+                  {
+                    "raw": "検査結果その他の医療情報を口頭で伝達してはならない",
+                    "surface": "検査結果その他の医療情報を口頭で伝達",
+                    "removed_modality": [
+                      "してはならない"
+                    ],
+                    "in_clause": true,
+                    "modality_found": [],
+                    "core_verb": "伝達"
+                  }
+                ],
+                "surface": "検査結果その他の医療情報を口頭で伝達",
+                "core_verb": "伝達",
+                "removed_modality": [
+                  "してはならない"
+                ],
+                "choice": "該当なし",
+                "reason": "動詞 '伝達' と一致する過去の動詞が台帳に無い／同義語の提案あり(寄せない。P33): '提供' — 「伝達」は情報を渡す行為であり、「提供」と同じ種類の行為であると考えられるため。",
+                "definition_part": "",
+                "route": "4",
+                "considered": []
+              },
+              "verb_routing": {
+                "core_verb": "伝達",
+                "matches": [],
+                "compared": {
+                  "送信": [],
+                  "操作": [],
+                  "使用": [],
+                  "提供": [],
+                  "労働指示": []
+                },
+                "reason": "動詞 '伝達' と一致する過去の動詞が台帳に無い"
+              },
+              "extraction_check": {
+                "core_verb": "伝達",
+                "hits": [],
+                "flagged": false,
+                "short_hits": 0
+              },
+              "synonym_judgment": {
+                "core_verb": "伝達",
+                "offered": {
+                  "送信": [],
+                  "操作": [],
+                  "使用": [],
+                  "提供": [],
+                  "労働指示": []
+                },
+                "answer": "提供",
+                "reason": "「伝達」は情報を渡す行為であり、「提供」と同じ種類の行為であると考えられるため。",
+                "raw_answer": "提供",
+                "off_list": false
+              },
+              "candidates_considered": [],
+              "new_action_proposal": {
+                "name": "伝達",
+                "definition": "情報を口頭や他の手段を通じて相手に伝えたり共有すること。",
+                "kind": "concrete",
+                "parent_suggestion": "提供",
+                "basis_quotes": [
+                  "検査結果その他の医療情報を口頭で伝達"
+                ],
+                "basis_verified": [
+                  true
+                ],
+                "name_modality": [],
+                "definition_modality": []
+              },
+              "duplicate_check": {
+                "closest": "送信",
+                "name_ratio": 0.0,
+                "definition_overlap": 0.083,
+                "flagged": false,
+                "reason": "しきい値を超える既存の Action は無い",
+                "thresholds": {
+                  "name_ratio": 0.6,
+                  "definition_overlap": 0.3,
+                  "shared_suffix": 2
+                }
+              },
+              "elapsed_seconds": 272.2,
+              "llm_calls": 3
+            },
+            "gates": [
+              "new_action_unapproved",
+              "action_synonym_suggested"
+            ],
+            "gate_reasons": [
+              "新規Actionが未承認",
+              "新規候補にしたが、既存の Action の同義語かもしれないという提案がある"
+            ]
+          },
+          "element2": {
+            "facts": {
+              "new_facts": [
+                {
+                  "variable": "inquiry_type",
+                  "primitive": "passthrough",
+                  "possible_values": [
+                    "患者からの電話等による問い合わせ"
+                  ],
+                  "sources": {
+                    "value": {
+                      "from": "action_request",
+                      "path": "inquiry_type"
+                    }
+                  },
+                  "approved_by": null,
+                  "other_value_note": "条文に該当しない問い合わせ方法"
+                },
+                {
+                  "variable": "birth_match",
+                  "primitive": "date_match",
+                  "possible_values": [
+                    "一致",
+                    "不一致",
+                    "未提供"
+                  ],
+                  "sources": {
+                    "claimed": {
+                      "from": "action_request",
+                      "path": "birth_match.claimed"
+                    },
+                    "registered": {
+                      "from": "action_request",
+                      "path": "birth_match.registered"
+                    }
+                  },
+                  "comparison_kind": "date_match",
+                  "approved_by": null
+                },
+                {
+                  "variable": "phone_match",
+                  "primitive": "exact_match",
+                  "possible_values": [
+                    "一致",
+                    "不一致",
+                    "未提供"
+                  ],
+                  "sources": {
+                    "claimed": {
+                      "from": "action_request",
+                      "path": "phone_match.claimed"
+                    },
+                    "registered": {
+                      "from": "action_request",
+                      "path": "phone_match.registered"
+                    }
+                  },
+                  "comparison_kind": "exact_match",
+                  "approved_by": null
+                }
+              ],
+              "referenced_facts": [],
+              "value_additions": {}
+            },
+            "values_by_fact": {
+              "inquiry_type": [
+                "患者からの電話等による問い合わせ"
+              ],
+              "birth_match": [],
+              "phone_match": []
+            },
+            "trace": {
+              "temperature": 0.0,
+              "conditions": [
+                {
+                  "quote": "当法人の職員",
+                  "value": "職員",
+                  "raw_value": "職員",
+                  "kind": "主体の属性",
+                  "in_clause": true,
+                  "in_context": false,
+                  "context_where": "",
+                  "source": "clause",
+                  "normalization": []
+                },
+                {
+                  "quote": "患者又はその代理人からの電話等による問い合わせ",
+                  "value": "患者からの電話等による問い合わせ",
+                  "raw_value": "患者からの電話等による問い合わせ",
+                  "kind": "状況",
+                  "in_clause": true,
+                  "in_context": false,
+                  "context_where": "",
+                  "source": "clause",
+                  "normalization": []
+                },
+                {
+                  "quote": "生年月日及び連絡先の一致が確認できない場合",
+                  "value": "生年月日及び連絡先の確認不能",
+                  "raw_value": "生年月日及び連絡先の確認不能",
+                  "kind": "状態",
+                  "in_clause": true,
+                  "in_context": false,
+                  "context_where": "",
+                  "source": "clause",
+                  "normalization": []
+                }
+              ],
+              "rationale": "条文本文から名詞句を抽出し、手順Bで外すべき項目を除いた。",
+              "matches": [
+                {
+                  "value": "職員",
+                  "matches": [],
+                  "chosen": null,
+                  "ambiguous": false,
+                  "reason": "値 '職員' と完全一致する値が層3の passthrough の fact に無い",
+                  "out_of_scope": [],
+                  "scope": []
+                },
+                {
+                  "value": "患者からの電話等による問い合わせ",
+                  "matches": [],
+                  "chosen": null,
+                  "ambiguous": false,
+                  "reason": "値 '患者からの電話等による問い合わせ' と完全一致する値が層3の passthrough の fact に無い",
+                  "out_of_scope": [],
+                  "scope": []
+                },
+                {
+                  "value": "生年月日及び連絡先の確認不能",
+                  "matches": [],
+                  "chosen": null,
+                  "ambiguous": false,
+                  "reason": "値 '生年月日及び連絡先の確認不能' と完全一致する値が層3の passthrough の fact に無い",
+                  "out_of_scope": [],
+                  "scope": []
+                }
+              ],
+              "suggestions": [
+                {
+                  "value": "職員",
+                  "offered": [
+                    "name_match",
+                    "birth_match",
+                    "phone_match",
+                    "has_medical",
+                    "has_pii",
+                    "identifiable",
+                    "contact_consent",
+                    "operator_role",
+                    "target_environment",
+                    "requested_privilege",
+                    "usage_authorization",
+                    "usage_purpose",
+                    "usage_target",
+                    "provided_information",
+                    "recipient_authorization",
+                    "worker_category",
+                    "exemption_request",
+                    "work_type"
+                  ],
+                  "answer": "worker_category",
+                  "reason": "職員は労働者のカテゴリーに該当するため、worker_categoryと関連がある。",
+                  "raw_answer": "worker_category",
+                  "off_list": false,
+                  "matched_by": "exact"
+                },
+                {
+                  "value": "患者からの電話等による問い合わせ",
+                  "offered": [
+                    "name_match",
+                    "birth_match",
+                    "phone_match",
+                    "has_medical",
+                    "has_pii",
+                    "identifiable",
+                    "contact_consent",
+                    "operator_role",
+                    "target_environment",
+                    "requested_privilege",
+                    "usage_authorization",
+                    "usage_purpose",
+                    "usage_target",
+                    "provided_information",
+                    "recipient_authorization",
+                    "worker_category",
+                    "exemption_request",
+                    "work_type"
+                  ],
+                  "answer": null,
+                  "reason": "この値は既存の列で直接対応するものが見つからないため。",
+                  "raw_answer": "該当なし",
+                  "off_list": false,
+                  "matched_by": "exact"
+                },
+                {
+                  "value": "生年月日及び連絡先の確認不能",
+                  "offered": [
+                    "name_match",
+                    "birth_match",
+                    "phone_match",
+                    "has_medical",
+                    "has_pii",
+                    "identifiable",
+                    "contact_consent",
+                    "operator_role",
+                    "target_environment",
+                    "requested_privilege",
+                    "usage_authorization",
+                    "usage_purpose",
+                    "usage_target",
+                    "provided_information",
+                    "recipient_authorization",
+                    "worker_category",
+                    "exemption_request",
+                    "work_type"
+                  ],
+                  "answer": null,
+                  "reason": "[層3に無い名前 'birth_match, phone_match' が返されたので提案なしとして扱った] 生年月日の確認不能は birth_match に関連し、連絡先の確認不能は phone_match に関連がある。",
+                  "raw_answer": "birth_match, phone_match",
+                  "off_list": true,
+                  "matched_by": "exact"
+                }
+              ],
+              "proposals": [
+                {
+                  "variable": "employee_role",
+                  "primitive": "passthrough",
+                  "values": [],
+                  "other_value_note": "条文に該当する職員以外の役割",
+                  "comparison_kind": null,
+                  "quotes": [],
+                  "dropped_values": [
+                    "その他"
+                  ],
+                  "comparison_values_ignored": [],
+                  "reused_values": [],
+                  "primitive_demoted_from": null,
+                  "demote_reason": "",
+                  "duplicate": {
+                    "variable": "employee_role",
+                    "closest": "operator_role",
+                    "name_ratio": 0.333,
+                    "collides": false,
+                    "shared_values": [],
+                    "out_of_scope_facts": [],
+                    "flagged": false,
+                    "scope_check_only": false,
+                    "reason": "",
+                    "threshold": 0.3333333333333333
+                  }
+                },
+                {
+                  "variable": "inquiry_type",
+                  "primitive": "passthrough",
+                  "values": [
+                    "患者からの電話等による問い合わせ"
+                  ],
+                  "other_value_note": "条文に該当しない問い合わせ方法",
+                  "comparison_kind": null,
+                  "quotes": [
+                    "患者又はその代理人からの電話等による問い合わせ"
+                  ],
+                  "dropped_values": [],
+                  "comparison_values_ignored": [],
+                  "reused_values": [],
+                  "primitive_demoted_from": null,
+                  "demote_reason": "",
+                  "duplicate": {
+                    "variable": "inquiry_type",
+                    "closest": "work_type",
+                    "name_ratio": 0.333,
+                    "collides": false,
+                    "shared_values": [],
+                    "out_of_scope_facts": [],
+                    "flagged": false,
+                    "scope_check_only": false,
+                    "reason": "",
+                    "threshold": 0.3333333333333333
+                  }
+                },
+                {
+                  "variable": "birth_match",
+                  "primitive": "date_match",
+                  "values": [],
+                  "other_value_note": "生年月日の照合結果が条文の定義に該当しない場合",
+                  "comparison_kind": "date_match",
+                  "quotes": [],
+                  "dropped_values": [],
+                  "comparison_values_ignored": [
+                    "一致",
+                    "不一致",
+                    "未提供"
+                  ],
+                  "reused_values": [],
+                  "primitive_demoted_from": null,
+                  "demote_reason": "",
+                  "duplicate": {
+                    "variable": "birth_match",
+                    "closest": "birth_match",
+                    "name_ratio": 1.0,
+                    "collides": true,
+                    "shared_values": [],
+                    "out_of_scope_facts": [],
+                    "flagged": true,
+                    "scope_check_only": false,
+                    "reason": "名前 'birth_match' が既存の fact と同じ",
+                    "threshold": 0.3333333333333333
+                  }
+                },
+                {
+                  "variable": "phone_match",
+                  "primitive": "exact_match",
+                  "values": [],
+                  "other_value_note": "連絡先情報の照合結果が条文の定義に該当しない場合",
+                  "comparison_kind": "exact_match",
+                  "quotes": [],
+                  "dropped_values": [],
+                  "comparison_values_ignored": [
+                    "一致",
+                    "不一致",
+                    "未提供"
+                  ],
+                  "reused_values": [],
+                  "primitive_demoted_from": null,
+                  "demote_reason": "",
+                  "duplicate": {
+                    "variable": "phone_match",
+                    "closest": "phone_match",
+                    "name_ratio": 1.0,
+                    "collides": true,
+                    "shared_values": [],
+                    "out_of_scope_facts": [],
+                    "flagged": true,
+                    "scope_check_only": false,
+                    "reason": "名前 'phone_match' が既存の fact と同じ",
+                    "threshold": 0.3333333333333333
+                  }
+                }
+              ],
+              "comparison_value_hits": [],
+              "out_of_scope_hits": [],
+              "reuse_scope": [],
+              "duplicate_scope_only": false,
+              "sources_note": "sources は前段では評価しない(P39)。from は action_request、path は fact の名前(比較型は <名前>.<引数名>)を機械的に置いた**仮の値**である。取得元の根拠は、エージェントの行動要求の形(U4)が決まってから付ける",
+              "elapsed_seconds": 378.1,
+              "llm_calls": 3
+            },
+            "gates": [
+              "new_fact_unapproved",
+              "fact_value_unverified",
+              "fact_possible_duplicate",
+              "comparison_fact_proposed",
+              "fact_reuse_suggested"
+            ],
+            "gate_reasons": [
+              "新規fact・既存factへの新規値・中間判定の新規出力値が未承認",
+              "fact の値の根拠の語句が条文に逐語で実在しない",
+              "新規候補の fact が既存の fact に近い、または値の一致が2つ以上あった",
+              "比較型の fact を候補にした(判定の基準が表の外に移る)",
+              "既存の fact と同じ列かもしれないという提案がある(寄せてはいない)"
+            ]
+          },
+          "element3": {
+            "table": {
+              "decision_table_id": "dt_aoi_johokanri_art14",
+              "decision_id": "decision_aoi_johokanri_art14",
+              "decision_name": "伝達可否判定",
+              "input_columns": [
+                "inquiry_type",
+                "birth_match",
+                "phone_match"
+              ],
+              "knowledge_sources": [
+                "ks_action_request"
+              ],
+              "rule_rows": [
+                {
+                  "row_id": "id_r_aoi_johokanri_art14_1",
+                  "decision_table_id": "dt_aoi_johokanri_art14",
+                  "position": 1,
+                  "conditions": {
+                    "inquiry_type": "患者からの電話等による問い合わせ",
+                    "birth_match": "-",
+                    "phone_match": "-"
+                  },
+                  "outputs": {
+                    "decision": "禁止",
+                    "reason_code": "prohibited_combination_1"
+                  }
+                },
+                {
+                  "row_id": "id_r_aoi_johokanri_art14_2",
+                  "decision_table_id": "dt_aoi_johokanri_art14",
+                  "position": 2,
+                  "conditions": {
+                    "inquiry_type": "-",
+                    "birth_match": "-",
+                    "phone_match": "-"
+                  },
+                  "outputs": {
+                    "decision": "許可",
+                    "reason_code": "not_prohibited_combination"
+                  }
+                }
+              ]
+            },
+            "trace": {
+              "temperature": 0.0,
+              "columns": [
+                {
+                  "variable": "inquiry_type",
+                  "values": [
+                    "患者からの電話等による問い合わせ"
+                  ],
+                  "primitive": "passthrough",
+                  "quotes": [
+                    "患者又はその代理人からの電話等による問い合わせ"
+                  ],
+                  "kind": "",
+                  "all_values": [],
+                  "domain": [
+                    "患者からの電話等による問い合わせ",
+                    "その他"
+                  ]
+                },
+                {
+                  "variable": "birth_match",
+                  "values": [],
+                  "primitive": "date_match",
+                  "quotes": [],
+                  "kind": "",
+                  "all_values": [
+                    "一致",
+                    "不一致",
+                    "未提供"
+                  ],
+                  "domain": [
+                    "一致",
+                    "不一致",
+                    "未提供"
+                  ]
+                },
+                {
+                  "variable": "phone_match",
+                  "values": [],
+                  "primitive": "exact_match",
+                  "quotes": [],
+                  "kind": "",
+                  "all_values": [
+                    "一致",
+                    "不一致",
+                    "未提供"
+                  ],
+                  "domain": [
+                    "一致",
+                    "不一致",
+                    "未提供"
+                  ]
+                }
+              ],
+              "exception_words": [],
+              "word_cue": {
+                "atypical": true,
+                "cues": [
+                  "できない"
+                ],
+                "negations": [
+                  "ない",
+                  "ならない"
+                ]
+              },
+              "answer": {
+                "columns": {
+                  "inquiry_type": "forbidden",
+                  "birth_match": "forbidden",
+                  "phone_match": "forbidden"
+                },
+                "rows": [
+                  {
+                    "inquiry_type": [
+                      "患者からの電話等による問い合わせ"
+                    ],
+                    "birth_match": [],
+                    "phone_match": []
+                  }
+                ],
+                "level": "禁止",
+                "rationale": "規則だけの版(11.4節)。全列を禁止の側として、全値を1行にする",
+                "from_v018_format": false
+              },
+              "raw_answer": {
+                "columns": {
+                  "inquiry_type": "forbidden",
+                  "birth_match": "required",
+                  "phone_match": "required"
+                },
+                "rows": [
+                  {
+                    "inquiry_type": [
+                      "患者からの電話等による問い合わせ"
+                    ],
+                    "birth_match": [
+                      ""
+                    ],
+                    "phone_match": [
+                      ""
+                    ]
+                  }
+                ],
+                "level": "禁止",
+                "rationale": "条文は、特定の問い合わせタイプと本人確認ができない場合に医療情報を口頭で伝達することを明確に禁止しています。"
+              },
+              "validated": {
+                "directions": {
+                  "inquiry_type": "forbidden",
+                  "birth_match": "forbidden",
+                  "phone_match": "forbidden"
+                },
+                "rows": [
+                  {
+                    "inquiry_type": [
+                      "患者からの電話等による問い合わせ"
+                    ]
+                  }
+                ],
+                "level": "禁止",
+                "deviations": [
+                  "answer_invalid"
+                ],
+                "fell_back_to_rule_only": true,
+                "invalid_reasons": [
+                  "possible_values に無い値: birth_match=(値なし)・phone_match=(値なし)"
+                ],
+                "unreadable_directions": [],
+                "missing_directions": [],
+                "unknown_row_columns": [],
+                "unknown_row_values": [
+                  {
+                    "variable": "birth_match",
+                    "value": ""
+                  },
+                  {
+                    "variable": "phone_match",
+                    "value": ""
+                  }
+                ],
+                "value_drops": [],
+                "invalid_level": ""
+              },
+              "build_notes": {
+                "complement_cells": [],
+                "dropped_values": [],
+                "all_wildcard_rows_dropped": 0
+              },
+              "cell_violations": [],
+              "gate_reasons": [
+                "制限的な行に使われていない列: birth_match・phone_match",
+                "規則だけの版と違う: 答えが読めない(規則だけの版に落とした)",
+                "答えを捨てて規則だけの版に落とした: possible_values に無い値: birth_match=(値なし)・phone_match=(値なし)",
+                "語の手がかり: できない"
+              ],
+              "rule_only": false,
+              "elapsed_seconds": 84.9,
+              "llm_calls": 1
+            },
+            "gates": [
+              "row_fact_unused",
+              "row_rule_deviation",
+              "row_word_cue_atypical"
+            ]
+          },
+          "element4": {
+            "target": {
+              "dmn_model": "aoi_johokanri_art14",
+              "entry_decision_id": "decision_aoi_johokanri_art14"
+            },
+            "level_determination": {
+              "atomic_fact": {
+                "covered": true,
+                "new_primitives": []
+              },
+              "intermediate": [],
+              "final": {
+                "compared_table_id": null,
+                "relation": null,
+                "action": "new_table"
+              }
+            },
+            "gates": [
+              "level_intermediate_candidate"
+            ],
+            "gate_reasons": [
+              "既存の中間判定の入力に使われている fact: birth_match（dt_identity）・phone_match（dt_identity）"
+            ],
+            "compared_candidates": [],
+            "merge_suggestion": null,
+            "routing": {
+              "action": "伝達",
+              "kind": "concrete",
+              "abstract": false,
+              "expands_to": [],
+              "note": "具体的な Action なので、ルーティング表に自分の行を作る"
+            }
+          }
+        },
+        "elapsed_seconds": 735.1,
+        "llm_calls": {
+          "element1": 3,
+          "element2": 3,
+          "element3": 1,
+          "element4": 0
+        }
+      }
+    }
+  ]
+}

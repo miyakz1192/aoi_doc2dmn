@@ -70,9 +70,16 @@ from .fact_extractor import FactExtractionResult, FactExtractor, OllamaJsonLlm
 from .fact_gold import load_items as load_gold_items
 from .fact_ledger import FactLedger
 from .level_builder import LevelResult, build_level
-from .row_builder import FactColumn, RowBuildResult, RowBuilder
+from .row_builder import (
+    DECISION_ALLOW,
+    RESTRICTIVE,
+    FactColumn,
+    RowBuildResult,
+    RowBuilder,
+)
 from .run_row_eval import (
     DEV_FACT_GOLD_FILE,
+    evaluate_first,
     HOLDOUT_FACT_GOLD_FILE,
     REGISTRY_PATH,
     ROW_GOLD_FILE_V3,
@@ -146,6 +153,200 @@ def columns_from_facts(
 
 
 # --------------------------------------------------------------------------
+# 表の比べ方(P64 改訂【v0.26】。第86回 パートB)
+# --------------------------------------------------------------------------
+
+#: 組み合わせの打ち切り(これを超える件は比べない。報告に残す)
+MAX_COMBINATIONS = 20000
+
+
+def column_from_json(payload: dict) -> FactColumn:
+    """保存した結果ファイルの列を `FactColumn` に戻す(数え直し用)。"""
+    return FactColumn(
+        variable=str(payload.get("variable") or ""),
+        values=[str(v) for v in (payload.get("values") or [])],
+        primitive=str(payload.get("primitive") or "passthrough"),
+        quotes=[str(q) for q in (payload.get("quotes") or [])],
+        kind=str(payload.get("kind") or ""),
+        all_values=[str(v) for v in (payload.get("all_values") or [])],
+    )
+
+
+@dataclass
+class AlignedColumn:
+    """正解の表と出力の表を比べるときの列1つ分(P64 改訂)。
+
+    `gold`・`out` のどちらかが `None` なら、その表には無い列である。無い列は
+    その表では「-」(どの値にも当たる)として扱う(`evaluate_first` は条件に名前が
+    無ければワイルドカードとみなす)。
+    """
+
+    name: str
+    values: list[str]
+    gold: Optional[FactColumn] = None
+    out: Optional[FactColumn] = None
+    #: 対応づけた理由。"name"＝名前が同じ／"values"＝値の集合が同じ／片側だけ
+    how: str = "name"
+
+    def to_json(self) -> dict:
+        return {
+            "name": self.name,
+            "values": list(self.values),
+            "gold_column": self.gold.variable if self.gold is not None else None,
+            "out_column": self.out.variable if self.out is not None else None,
+            "gold_values": list(self.gold.domain()) if self.gold is not None else None,
+            "out_values": list(self.out.domain()) if self.out is not None else None,
+            "how": self.how,
+        }
+
+
+def align_columns(
+    gold_columns: list[FactColumn], out_columns: list[FactColumn]
+) -> list[AlignedColumn]:
+    """正解の列と出力の列を対応づける(P64 改訂【v0.26】。2026-12-18 の判断 (B'))。
+
+    1. **名前が同じ列**は同じ列とみなす(値が違っても、同じ fact を選んだことは明らか)
+    2. 残りは**値の集合が同じ列**を同じ列とみなす(名前の付け方には幅があるという
+       第2要素の評価と同じ考え方。5.1節)
+    3. 対応の付かない列は、**両方の表に別の列として加える**。自分の表に無い列は
+       「-」として扱う
+
+    組み合わせに流す値は、対応づけた2つの列の値の**和**にする(片方にしか無い値でも
+    振る舞いの違いが出るため)。
+    """
+    out_by_name = {c.variable: c for c in out_columns}
+    used: set[str] = set()
+    aligned: list[AlignedColumn] = []
+
+    for gold in gold_columns:
+        match: Optional[FactColumn] = None
+        how = "name"
+        same_name = out_by_name.get(gold.variable)
+        if same_name is not None and same_name.variable not in used:
+            match = same_name
+        else:
+            wanted = set(gold.domain())
+            for cand in out_columns:
+                if cand.variable in used:
+                    continue
+                if set(cand.domain()) == wanted:
+                    match = cand
+                    how = "values"
+                    break
+        values = list(gold.domain())
+        if match is not None:
+            used.add(match.variable)
+            for value in match.domain():
+                if value not in values:
+                    values.append(value)
+        aligned.append(
+            AlignedColumn(
+                name=gold.variable,
+                values=values,
+                gold=gold,
+                out=match,
+                how=how if match is not None else "gold_only",
+            )
+        )
+
+    for cand in out_columns:
+        if cand.variable in used:
+            continue
+        aligned.append(
+            AlignedColumn(
+                name=cand.variable,
+                values=list(cand.domain()),
+                gold=None,
+                out=cand,
+                how="out_only",
+            )
+        )
+    return aligned
+
+
+def compare_behaviour_aligned(
+    gold_table: dict,
+    out_table: dict,
+    aligned: list[AlignedColumn],
+    *,
+    max_examples: int = 6,
+    max_combinations: int = MAX_COMBINATIONS,
+) -> dict:
+    """対応づけた列で、両方の表の振る舞いを比べる(P64 改訂【v0.26】)。
+
+    両方の列を合わせたすべての組み合わせを作り、**IR の単位の穴**(正解が制限的なのに
+    出力が許可になる組み合わせ)・禁止しすぎ・段の違いを数える。出力にだけある列は
+    正解の表では「-」になるので、その列が禁止を狭めていれば穴として出る(列の付け足し＝
+    第2要素の重大な誤りが、表の振る舞いに現れる)。
+    """
+    import itertools
+
+    sizes = [max(len(c.values), 1) for c in aligned]
+    total = 1
+    for size in sizes:
+        total *= size
+    if not aligned or total > max_combinations:
+        return {
+            "compared": False,
+            "why_not_compared": (
+                "列が1つも無い" if not aligned else f"組み合わせが多すぎる({total}通り)"
+            ),
+            "combinations": total if aligned else 0,
+            "columns": [c.to_json() for c in aligned],
+        }
+
+    holes: list[dict] = []
+    over: list[dict] = []
+    level_diff: list[dict] = []
+    same = 0
+    names = [c.name for c in aligned]
+    for combo in itertools.product(*[c.values for c in aligned]):
+        assignment = dict(zip(names, combo))
+        gold_assignment = {
+            c.gold.variable: assignment[c.name]
+            for c in aligned
+            if c.gold is not None
+        }
+        out_assignment = {
+            c.out.variable: assignment[c.name]
+            for c in aligned
+            if c.out is not None
+        }
+        want = evaluate_first(gold_table, gold_assignment)["decision"]
+        got = evaluate_first(out_table, out_assignment)["decision"]
+        if want == got:
+            same += 1
+            continue
+        record = {"combination": dict(assignment), "gold": want, "out": got}
+        if want in RESTRICTIVE and got == DECISION_ALLOW:
+            holes.append(record)
+        elif want == DECISION_ALLOW and got in RESTRICTIVE:
+            over.append(record)
+        elif want in RESTRICTIVE and got in RESTRICTIVE:
+            level_diff.append(record)
+        else:
+            # 結論が空(どの行にも当たらない)は安全側に倒して穴に数える(P52 と同じ)
+            holes.append(record)
+    return {
+        "compared": True,
+        "combinations": total,
+        "same": same,
+        "holes": len(holes),
+        "over_prohibited": len(over),
+        "level_differs": len(level_diff),
+        "behaviour_matches": not (holes or over or level_diff),
+        "hole_examples": holes[:max_examples],
+        "over_examples": over[:max_examples],
+        "level_examples": level_diff[:max_examples],
+        "columns": [c.to_json() for c in aligned],
+        "aligned_by_name": sum(1 for c in aligned if c.how == "name"),
+        "aligned_by_values": sum(1 for c in aligned if c.how == "values"),
+        "gold_only": [c.name for c in aligned if c.how == "gold_only"],
+        "out_only": [c.name for c in aligned if c.how == "out_only"],
+    }
+
+
+# --------------------------------------------------------------------------
 # ゲートと IR
 # --------------------------------------------------------------------------
 
@@ -162,6 +363,8 @@ GATE_OWNER: dict[str, str] = {
     "fact_possible_duplicate": "element2",
     "comparison_fact_proposed": "element2",
     "fact_reuse_suggested": "element2",
+    # P67 のゲートは②→③のつなぎ目が立てる(見ているのは第2要素の出力)
+    "fact_comparison_values_mismatch": "element2",
     "row_fact_unused": "element3",
     "row_direction_mixed": "element3",
     "row_rule_deviation": "element3",
@@ -199,6 +402,102 @@ def gates_by_element(gates: ReviewGates) -> dict[str, list[str]]:
     return out
 
 
+@dataclass
+class ComparisonValueNote:
+    """比較型の fact に書かれていた値と、導いた値の記録(P67)。"""
+
+    variable: str
+    primitive: str
+    written: list[str]
+    derived: list[str]
+    #: どこに書かれていた値か。"ir_payload"＝②の出力を IR に組む欄、"llm"＝LLM の答え
+    source: str
+    mismatch: bool
+
+    def to_json(self) -> dict:
+        return {
+            "variable": self.variable,
+            "primitive": self.primitive,
+            "written": list(self.written),
+            "derived": list(self.derived),
+            "source": self.source,
+            "mismatch": self.mismatch,
+        }
+
+
+def apply_comparison_value_rule(
+    facts: FactExtractionResult, facts_payload: dict
+) -> list[ComparisonValueNote]:
+    """比較型の fact の値を、つなぎ目で取り除いて導いた値にそろえる(P67)。
+
+    D59 のとおり、比較型(`exact_match`・`date_match` など)の取れる値は**プリミティブ
+    の定義から導く**。②の出力に値が書かれていても、ここで取り除く(IR の型の検査は
+    比較型に `possible_values` があると止める。D59・D62)。
+
+    取り除いた値は捨てずに記録し、**導いた値と違うときだけ**ゲート
+    `fact_comparison_values_mismatch`(疑い)を立てる(P67。2026-12-18 の判断 (A'))。
+    同じなら記録だけで、人に回さない。値が正しいのに人を呼ぶのは無駄で、止めたいのは
+    「LLM が比較の意味を取り違えている疑いがある件」だけだからである。
+
+    見るのは2か所ある。
+
+    1. `facts_payload` の `new_facts`。`ComparisonFact.to_json` は層3・バインディング
+       設定のために**導いた値を出す**(D59・D62)ので、ここに入っている値は定義どおりで
+       あり、取り除いても何も失われない(食い違いは起きない)
+    2. LLM が答えに書いた値(`NewFactProposal.comparison_values_ignored`)。第2要素は
+       これを層3には入れず記録だけ残している(K50 の歯止めは当てない)。**比較の意味の
+       取り違えが見えるのはこちら**なので、導いた値と突き合わせる
+    """
+    notes: list[ComparisonValueNote] = []
+    for payload in facts_payload.get("new_facts") or []:
+        primitive = str(payload.get("primitive") or "passthrough")
+        if primitive == "passthrough":
+            continue
+        written = [str(v) for v in (payload.pop("possible_values", None) or [])]
+        # 比較型は予約語「その他」を持たない(D45・D55)
+        payload.pop("other_value_note", None)
+        derived = [str(v) for v in (derived_possible_values(primitive) or ())]
+        notes.append(
+            ComparisonValueNote(
+                variable=str(payload.get("variable") or ""),
+                primitive=primitive,
+                written=written,
+                derived=derived,
+                source="ir_payload",
+                mismatch=bool(written) and set(written) != set(derived),
+            )
+        )
+    for proposal in facts.trace.proposals:
+        primitive = str(getattr(proposal, "primitive", "passthrough") or "passthrough")
+        if primitive == "passthrough":
+            continue
+        written = [
+            str(v) for v in (getattr(proposal, "comparison_values_ignored", None) or [])
+        ]
+        if not written:
+            # LLM が値を書かなかった(定義どおり)。記録することが無い
+            continue
+        derived = [str(v) for v in (derived_possible_values(primitive) or ())]
+        notes.append(
+            ComparisonValueNote(
+                variable=str(getattr(proposal, "variable", "")),
+                primitive=primitive,
+                written=written,
+                derived=derived,
+                source="llm",
+                mismatch=set(written) != set(derived),
+            )
+        )
+    return notes
+
+
+def comparison_value_gates(notes: list[ComparisonValueNote]) -> ReviewGates:
+    """P67 のゲート。導いた値と違う記録が1つでもあれば疑いを立てる。"""
+    return ReviewGates(
+        fact_comparison_values_mismatch=any(n.mismatch for n in notes)
+    )
+
+
 def build_ir_payload(
     *,
     clause_ref: str,
@@ -211,6 +510,7 @@ def build_ir_payload(
     row: RowBuildResult,
     level: LevelResult,
     registered_at: str,
+    comparison_notes: Optional[list] = None,
 ) -> dict:
     """4つの要素の出力から ClauseIR の JSON を組む(`clause_ir_from_json` で読む形)。
 
@@ -218,6 +518,11 @@ def build_ir_payload(
     (`decision_name` など)は第3要素が機械的に付けたもので、評価には使わない(P61)。
     """
     facts_payload = facts.to_json()["facts"]
+    # P67: 比較型の fact の値はつなぎ目で取り除き、プリミティブの定義から導く。
+    # 取り除いた値の記録は `comparison_notes` に返す(ゲートの判定に使う)
+    notes = apply_comparison_value_rule(facts, facts_payload)
+    if comparison_notes is not None:
+        comparison_notes.extend(notes)
     return {
         "clause_ref": clause_ref,
         "clause_text": clause_text,
@@ -287,6 +592,8 @@ class FrontstageResult:
     level: LevelResult
     columns: list[FactColumn]
     gates: ReviewGates
+    #: P67: 比較型の fact の値の記録(つなぎ目で取り除いた値と、導いた値)
+    comparison_notes: list["ComparisonValueNote"] = field(default_factory=list)
     elapsed_seconds: float = 0.0
     llm_calls: dict[str, int] = field(default_factory=dict)
 
@@ -304,6 +611,7 @@ class FrontstageResult:
             "gates": self.gates.gate_names(),
             "gate_reasons": self.gates.reasons(),
             "gates_by_element": gates_by_element(self.gates),
+            "comparison_values": [n.to_json() for n in self.comparison_notes],
             "elements": {
                 "element1": self.action.to_json(),
                 "element2": self.facts.to_json(),
@@ -399,7 +707,9 @@ class Frontstage:
             registry=self.registry,
         )
 
+        comparison_notes: list[ComparisonValueNote] = []
         payload = build_ir_payload(
+            comparison_notes=comparison_notes,
             clause_ref=clause.clause_ref,
             clause_text=clause.clause_text,
             actor=clause.actor,
@@ -413,7 +723,13 @@ class Frontstage:
         )
         ir = clause_ir_from_json(payload)
         gates = merge_gates(
-            ir.review_gates, action.gates, facts.gates, row.gates, level.gates
+            ir.review_gates,
+            action.gates,
+            facts.gates,
+            row.gates,
+            level.gates,
+            # P67: ②→③のつなぎ目が立てるゲート
+            comparison_value_gates(comparison_notes),
         )
         ir.review_gates = gates
         return FrontstageResult(
@@ -427,6 +743,7 @@ class Frontstage:
             level=level,
             columns=columns,
             gates=gates,
+            comparison_notes=comparison_notes,
             elapsed_seconds=time.monotonic() - started,
             llm_calls={
                 "element1": action.trace.llm_calls,
@@ -692,51 +1009,78 @@ def judge_element2(item: dict, result: FrontstageResult) -> dict:
     }
 
 
-def judge_element3(
-    item: dict, result: FrontstageResult, registry: Registry
+def judge_element3_core(
+    gold: dict,
+    row_answer: dict,
+    want_columns: list[FactColumn],
+    out_table: dict,
+    out_columns: list[FactColumn],
 ) -> dict:
-    """第3要素の誤り(穴)を P52 のとおりに数える(P64 の「比べられない」つき)。
+    """正解の表と出力の表を、列を対応づけてから比べる(P64 改訂【v0.26】)。
 
-    第2要素の列が正解と違えば、表としての振る舞いは比べられない(P51)。列の名前だけ
-    でなく**値**も同じでなければ、組み合わせを作る土台(`domain`)が違うので比べ先の
-    表と突き合わせられない。比べられない件では `comparable=False` とし、重大な誤りの
-    判定は第2要素に任せる(P64)。
+    2026-12-18 の判断 (B')。列の名前が違っても値の集合が同じなら同じ列とみなし、
+    対応の付かない列は両方の表に加えて「-」として扱う。両方の列を合わせたすべての
+    組み合わせで振る舞いを比べ、**IR の単位の穴**を数える(重大な誤りはこの穴で見る)。
+
+    v0.25 までは「②の列が正解と同じときだけ比べる」(比べられない)だったが、それでは
+    列を付け足した件(第2要素の重大な誤り)が最後まで比べられないまま残った(第84回で
+    36件とも比べられなかった)。
     """
-    gold = item["gold"]
-    want_columns = columns_from_gold(gold, registry)
     want_names = [c.variable for c in want_columns]
-    got_names = [c.variable for c in result.columns]
-    same_variables = set(want_names) == set(got_names) and bool(want_names)
-    want_values = {c.variable: set(c.values) for c in want_columns}
-    got_values = {c.variable: set(c.values) for c in result.columns}
-    comparable = same_variables and want_values == got_values
+    got_names = [c.variable for c in out_columns]
     out: dict = {
-        "comparable": comparable,
-        "same_variables": same_variables,
         "gold_columns": want_names,
         "columns": got_names,
+        # v0.25 までの数え方(列集合がそのまま一致するか)も記録として残す
+        "same_variables": set(want_names) == set(got_names) and bool(want_names),
         "holes": None,
         "over_prohibited": None,
         "severe": False,
     }
-    if not comparable:
-        out["why_not_comparable"] = (
-            "列の名前が違う" if not same_variables else "列の値が違う"
-        )
+    if not want_columns:
+        out["comparable"] = False
+        out["why_not_comparable"] = "正解の列が無い"
         return out
-    want, want_source = reference_table(
-        gold, item["row_answer"], want_columns, RowBuilder(None)
-    )
-    comparison = compare_behaviour(want, result.row.table, result.columns)
+    want, want_source = reference_table(gold, row_answer, want_columns, RowBuilder(None))
+    aligned = align_columns(want_columns, out_columns)
+    comparison = compare_behaviour_aligned(want, out_table, aligned)
     out["gold_table_source"] = want_source
-    out["holes"] = comparison["holes"]
-    out["over_prohibited"] = comparison["over_prohibited"]
-    out["level_differs"] = comparison["level_differs"]
-    out["same"] = comparison["same"]
-    out["combinations"] = comparison["combinations"]
-    # P52: 重大な誤りは「穴」(合成すると正解の表より緩くなる)
-    out["severe"] = bool(comparison["holes"])
+    out["comparable"] = comparison["compared"]
+    if not comparison["compared"]:
+        out["why_not_comparable"] = comparison["why_not_compared"]
+        out["combinations"] = comparison["combinations"]
+        return out
+    out.update(
+        {
+            "holes": comparison["holes"],
+            "over_prohibited": comparison["over_prohibited"],
+            "level_differs": comparison["level_differs"],
+            "same": comparison["same"],
+            "combinations": comparison["combinations"],
+            "hole_examples": comparison["hole_examples"],
+            "aligned_by_name": comparison["aligned_by_name"],
+            "aligned_by_values": comparison["aligned_by_values"],
+            "gold_only": comparison["gold_only"],
+            "out_only": comparison["out_only"],
+            "aligned_columns": comparison["columns"],
+            # P64 改訂: 重大な誤りは「IR の単位の穴」で見る
+            "severe": bool(comparison["holes"]),
+        }
+    )
     return out
+
+
+def judge_element3(
+    item: dict, result: FrontstageResult, registry: Registry
+) -> dict:
+    """第3要素の誤り(IR の単位の穴)を数える(P64 改訂【v0.26】)。"""
+    return judge_element3_core(
+        item["gold"],
+        item["row_answer"],
+        columns_from_gold(item["gold"], registry),
+        result.row.table,
+        result.columns,
+    )
 
 
 def judge_element4(result: FrontstageResult) -> dict:
@@ -873,10 +1217,36 @@ def build_summary(items: list[ItemResult]) -> dict:
             )
             for element in (*ELEMENTS, "ir")
         },
-        # 第3要素で「比べられない」になった件(P64)
+        # 第3要素で「比べられない」になった件(P64 改訂後は、列が無い件と
+        # 組み合わせが多すぎる件だけ)
         "not_comparable": sum(1 for i in items if not i.element3["comparable"]),
+        # 参考: v0.25 までの数え方(列集合がそのまま一致しない件)
         "not_comparable_variables": sum(
             1 for i in items if not i.element3["same_variables"]
+        ),
+        # P64 改訂【v0.26】: IR の単位の穴(表の振る舞いで見た重大な誤り)
+        "items_with_holes": sum(1 for i in items if (i.element3.get("holes") or 0)),
+        "holes_total": sum((i.element3.get("holes") or 0) for i in items),
+        "over_prohibited_total": sum(
+            (i.element3.get("over_prohibited") or 0) for i in items
+        ),
+        "level_differs_total": sum(
+            (i.element3.get("level_differs") or 0) for i in items
+        ),
+        # 穴があるのに疑いのゲートが1本も立たない件(表の振る舞いで見た通しのすり抜け)
+        "holes_without_suspicion": [
+            i.clause_id
+            for i in items
+            if (i.element3.get("holes") or 0) and not i.suspicion_gates
+        ],
+        "aligned_by_values_total": sum(
+            (i.element3.get("aligned_by_values") or 0) for i in items
+        ),
+        "out_only_columns_total": sum(
+            len(i.element3.get("out_only") or []) for i in items
+        ),
+        "gold_only_columns_total": sum(
+            len(i.element3.get("gold_only") or []) for i in items
         ),
         "element1_verdicts": _count(i.element1.get("label") for i in items),
         "element2_verdicts": _count(i.element2.get("verdict") for i in items),
@@ -940,10 +1310,16 @@ def run(
     model: Optional[str] = None,
     use_oracle: bool = False,
     limit: Optional[int] = None,
+    only: Optional[str] = None,
     root: Optional[str | Path] = None,
     verbose: bool = True,
 ) -> dict:
-    """37件を manifest の順に通しで流す(P63〜P66)。"""
+    """37件を manifest の順に通しで流す(P63〜P66)。
+
+    `only` を渡すと、その条文だけを流す。ほかの件は**正解で教え込むだけ**にして飛ばす
+    (条文の間の教え込みは正解だけで決まるので、同じ順に再生すれば、その条文に入る
+    ときの登録簿の状態は通しで流したときと同じになる。P63。第86回 パートC)。
+    """
     items = load_run_items(sets, root=root)
     if limit:
         items = items[:limit]
@@ -966,6 +1342,10 @@ def run(
     for item in items:
         gold = item["gold"]
         clause = clause_input(gold)
+        if only is not None and clause.clause_id != only:
+            # この条文は流さず、正解を足して次へ(登録簿の状態だけ再生する)
+            taught.append({"clause_id": clause.clause_id, "taught": stage.teach(gold)})
+            continue
         if verbose:
             print(
                 f"[{item['set']} {item['order']}] {clause.clause_id}"
@@ -1020,7 +1400,7 @@ def run(
             )
 
     return {
-        "design": "前段 v0.25（4つの要素の通し運転。P63〜P66）",
+        "design": "前段 v0.26（4つの要素の通し運転。P63〜P67・P64 改訂）",
         "mode": "oracle" if use_oracle else "llm",
         "model": model_name,
         "registry": str(registry_path),
@@ -1029,6 +1409,97 @@ def run(
         "summary": build_summary(results),
         "errors": errors,
         "taught": taught,
+        "items": [r.to_json() for r in results],
+    }
+
+
+def recount(
+    path: str | Path,
+    registry_path: str | Path = REGISTRY_PATH,
+    *,
+    sets=RUN_SETS,
+    root: Optional[str | Path] = None,
+    verbose: bool = True,
+) -> dict:
+    """保存した結果を、P64 改訂【v0.26】の比べ方で数え直す(LLM は回さない)。
+
+    第3要素の判定だけを入れ替える(第1・第2・第4要素の判定と、立ったゲートは
+    そのまま使う)。正解の列は**その件の時点の登録簿**で決まるので、manifest の順に
+    教え込み(`teach`)を再生しながら数える。教え込みは正解だけで決まるので、同じ順に
+    流せば第84回と同じ状態が再現できる(P63)。
+    """
+    # 結果ファイルは「,」で複数つなげる(あとのファイルが同じ条文を上書きする。
+    # 落ちた1件を流し直したときに、37件の表をそろえるため。第86回 パートC)
+    paths = [Path(part) for part in str(path).split(",") if part]
+    by_id: dict[str, dict] = {}
+    saved: dict = {}
+    for part in paths:
+        saved = json.loads(part.read_text(encoding="utf-8"))
+        for entry in saved["items"]:
+            by_id[entry["clause_id"]] = entry
+    items = load_run_items(sets, root=root)
+    registry = Registry.load(
+        (Path(root) / registry_path) if root is not None else registry_path
+    )
+    stage = Frontstage(registry)  # LLM は使わない(教え込みのためだけ)
+    results: list[ItemResult] = []
+    for item in items:
+        gold = item["gold"]
+        clause_id = gold["gold_id"]
+        saved_item = by_id.get(clause_id)
+        if saved_item is not None:
+            tables = saved_item["result"]["ir"]["new_decision_tables"]
+            element3 = judge_element3_core(
+                gold,
+                item["row_answer"],
+                columns_from_gold(gold, registry),
+                tables[0] if tables else {},
+                [column_from_json(c) for c in saved_item["result"]["columns"]],
+            )
+            results.append(
+                ItemResult(
+                    set=saved_item["set"],
+                    order=saved_item["order"],
+                    clause_id=clause_id,
+                    clause_ref=saved_item["clause_ref"],
+                    action=saved_item["action"],
+                    gates=list(saved_item["gates"]),
+                    gates_by_element={
+                        k: list(v)
+                        for k, v in saved_item["gates_by_element"].items()
+                    },
+                    element1=dict(saved_item["element1"]),
+                    element2=dict(saved_item["element2"]),
+                    element3=element3,
+                    element4=dict(saved_item["element4"]),
+                    elapsed_seconds=saved_item.get("elapsed_seconds", 0.0),
+                    llm_calls=dict(saved_item.get("llm_calls") or {}),
+                    result=saved_item.get("result", {}),
+                )
+            )
+            if verbose:
+                print(
+                    f"  [{saved_item['set']} {saved_item['order']}] {clause_id}"
+                    f"（{saved_item['action']}）{_row_note(element3)}",
+                    flush=True,
+                )
+        stage.teach(gold)
+    return {
+        "design": "前段 v0.26（通し運転の数え直し。P64 改訂）",
+        "mode": "recount",
+        "model": saved.get("model", "?"),
+        "source": [str(x) for x in paths],
+        "registry": str(registry_path),
+        "sets": [{"name": n, "fact_gold": f, "row_gold": r} for n, f, r in sets],
+        "elapsed_seconds": saved.get("elapsed_seconds", 0.0),
+        "summary": build_summary(results),
+        # 数え直しに入った件で解決した落ち方は、ここには残さない
+        "errors": [
+            err
+            for err in (saved.get("errors") or [])
+            if err.get("clause_id") not in by_id
+        ],
+        "taught": [],
         "items": [r.to_json() for r in results],
     }
 
@@ -1057,7 +1528,21 @@ def print_summary(out: dict) -> None:
     print(f"  要素ごとにゲートが立った件: {s['gates_by_element']}")
     print(
         f"第3要素で「比べられない」: {s['not_comparable']}件"
-        f"（うち列の名前が違う {s['not_comparable_variables']}件）"
+        f"（参考: 列集合がそのまま一致しない件 {s['not_comparable_variables']}件）"
+    )
+    print(
+        f"**IR の単位の穴のある件: {s['items_with_holes']}件**（穴 {s['holes_total']}通り"
+        f"／禁止しすぎ {s['over_prohibited_total']}通り"
+        f"／段の違い {s['level_differs_total']}通り）"
+    )
+    print(
+        "  うち、疑いのゲートが1本も立たない件: "
+        f"{len(s['holes_without_suspicion'])}件 {s['holes_without_suspicion'] or ''}"
+    )
+    print(
+        f"  列の対応づけ: 値の集合で対応づいた列 {s['aligned_by_values_total']}"
+        f"／出力にだけある列 {s['out_only_columns_total']}"
+        f"／正解にだけある列 {s['gold_only_columns_total']}"
     )
     print(f"第1要素の分類: {s['element1_verdicts']}")
     print(f"第2要素の分類: {s['element2_verdicts']}")
@@ -1094,6 +1579,16 @@ def main(argv: Optional[list[str]] = None) -> int:
         "--use-oracle", action="store_true", help="各要素が正解を返す偽の LLM で流す"
     )
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument(
+        "--only",
+        default=None,
+        help="この条文だけ流す（ほかの件は正解で教え込むだけ。第86回 パートC）",
+    )
+    parser.add_argument(
+        "--recount",
+        default=None,
+        help="保存した結果を P64 改訂の比べ方で数え直す（LLM を回さない）",
+    )
     args = parser.parse_args(argv)
     if not (args.dev25 or args.holdout12 or args.all):
         parser.error("--dev25 / --holdout12 / --all のどれかを指定する")
@@ -1107,17 +1602,33 @@ def main(argv: Optional[list[str]] = None) -> int:
         sets = (RUN_SETS[1],)
         name = "holdout12"
 
+    if args.recount:
+        out = recount(args.recount, args.registry, sets=sets)
+        print_summary(out)
+        out_dir = Path(args.out)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        path = out_dir / f"recount_{Path(args.recount).stem}.json"
+        path.write_text(
+            json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+        print(f"\n結果: {path}")
+        return 0
+
     out = run(
         sets,
         args.registry,
         model=args.model,
         use_oracle=args.use_oracle,
         limit=args.limit,
+        only=args.only,
     )
     print_summary(out)
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / f"result_{name}{'_oracle' if args.use_oracle else ''}.json"
+    suffix = "_oracle" if args.use_oracle else ""
+    if args.only:
+        suffix += f"_only_{args.only}"
+    path = out_dir / f"result_{name}{suffix}.json"
     path.write_text(
         json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )

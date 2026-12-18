@@ -203,6 +203,9 @@ SUSPICION_GATES: tuple[str, ...] = (
     "fact_value_unverified",
     "fact_possible_duplicate",
     "comparison_fact_proposed",
+    # 比較型の fact に書かれていた値が、プリミティブの定義から導いた値と違った
+    # (P67。v0.26・第86回。②→③のつなぎ目が立てる)
+    "fact_comparison_values_mismatch",
     # 第3要素「行の構成」の疑い(P53。v1.15。v1.16 で row_direction_mixed を廃止し
     # row_rule_deviation に置き換えた。前段 v0.19・第70回の判断)
     "row_fact_unused",
@@ -925,6 +928,11 @@ class ReviewGates:
     # 手順3b が「既存の〇〇と同じ列かもしれない」と提案した(P37)。寄せてはいない
     # ので出力の誤りではない。人が受け入れれば値を value_additions として足す。
     fact_reuse_suggested: bool = False
+    # 比較型の fact に値が書かれていて、それがプリミティブの定義から導いた値と
+    # **違った**(P67。v0.26・第86回)。値そのものはつなぎ目で取り除き、D59 のとおり
+    # 導いた値を使う。同じなら記録だけでゲートは立てない(立てるのは、LLM が比較の
+    # 意味を取り違えている疑いがある件だけ)。②→③のつなぎ目が立てる。
+    fact_comparison_values_mismatch: bool = False
     # ここから下の5つは前段の第3要素「行の構成」が立てる(前段設計書11.2節 P53)。
     # facts の列のどれかが、制限的な行(禁止・エスカレーション)のどれにも使われて
     # いない(P53)。穴の多くは「列を使い忘れる」で生じる見込みなので直接見る。
@@ -985,6 +993,7 @@ class ReviewGates:
             "fact_possible_duplicate",
             "comparison_fact_proposed",
             "fact_reuse_suggested",
+            "fact_comparison_values_mismatch",
             "row_fact_unused",
             "row_rule_deviation",
             "row_exception_detected",
@@ -1041,6 +1050,10 @@ class ReviewGates:
         if self.fact_reuse_suggested:
             out.append(
                 "既存の fact と同じ列かもしれないという提案がある(寄せてはいない)"
+            )
+        if self.fact_comparison_values_mismatch:
+            out.append(
+                "比較型の fact に書かれた値が、プリミティブの定義から導いた値と違う"
             )
         if self.row_fact_unused:
             out.append("facts の列が、制限的な行のどれにも使われていない")

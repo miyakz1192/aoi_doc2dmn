@@ -1,0 +1,25 @@
+OK: 空きメモリ 22.1 GiB（モデル qwen2.5:14b-instruct に要る見込み 12.9 GiB）
+[dev25 5] aoi_johokanri_art14（台帳 5件／層3 18件） ...
+      [NG] 行為 伝達／重大 ['element2', 'element3']／第3要素 穴 8／禁止しすぎ 1／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・fact_value_unverified・fact_possible_duplicate・comparison_fact_proposed・fact_reuse_suggested・row_fact_unused・row_rule_deviation・row_word_cue_atypical・level_intermediate_candidate 735秒
+
+==== 4つの要素の通し運転（P63〜P66） ====
+件数: 1件／モデル qwen2.5:14b-instruct／735秒
+**通しのすり抜け: 0件**（合格の条件は0件）
+重大な誤りのあった件: 1件（要素ごと {'element1': 0, 'element2': 1, 'element3': 1, 'element4': 0}）
+  うち、別の要素のゲートで止まった件: 0件
+人に回る件（P65）: 1/1（疑い 1／設計上の確認だけ 0）
+  要素ごとにゲートが立った件: {'element1': 1, 'element2': 1, 'element3': 1, 'element4': 1, 'ir': 1}
+第3要素で「比べられない」: 0件（参考: 列集合がそのまま一致しない件 1件）
+**IR の単位の穴のある件: 1件**（穴 8通り／禁止しすぎ 1通り／段の違い 0通り）
+  うち、疑いのゲートが1本も立たない件: 0件 
+  列の対応づけ: 値の集合で対応づいた列 0／出力にだけある列 1／正解にだけある列 0
+第1要素の分類: {'正しい': 1}
+第2要素の分類: {'severe': 1}
+第4要素が new_table だった件: 1/1
+1件あたり 735.1秒／LLM の呼び出し {'element1': 3, 'element2': 3, 'element3': 1, 'element4': 0}
+立ったゲート: {'new_action_unapproved': 1, 'new_fact_unapproved': 1, 'action_synonym_suggested': 1, 'fact_value_unverified': 1, 'fact_possible_duplicate': 1, 'comparison_fact_proposed': 1, 'fact_reuse_suggested': 1, 'row_fact_unused': 1, 'row_rule_deviation': 1, 'row_word_cue_atypical': 1, 'level_intermediate_candidate': 1}
+
+件ごと:
+  [dev25 5] aoi_johokanri_art14（伝達） 重大 ['element2', 'element3']／第3要素 穴 8／禁止しすぎ 1／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・fact_value_unverified・fact_possible_duplicate・comparison_fact_proposed・fact_reuse_suggested・row_fact_unused・row_rule_deviation・row_word_cue_atypical・level_intermediate_candidate
+
+結果: out/frontstage/result_all37_only_aoi_johokanri_art14.json
