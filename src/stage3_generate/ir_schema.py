@@ -457,6 +457,44 @@ class SourceRef:
     value: Optional[str] = None  # literal のとき
 
 
+@dataclass
+class ValueAlias:
+    """値の同義語(R3。実行時の設計書 v0.1)。
+
+    実行時に、あおいの要求が送ってきた語(`alias`)を表の値(`value`)に直すための
+    対応である。**人が承認した同義語だけ**を使う(`approved_by` が無いものは
+    照合に使わない)。自動で足す処理は作らない。
+    """
+
+    alias: str
+    value: str
+    approved_by: Optional[str] = None
+
+    def to_json(self) -> dict:
+        return {
+            "alias": self.alias,
+            "value": self.value,
+            "approved_by": self.approved_by,
+        }
+
+
+def value_alias_from_json(payload: dict) -> ValueAlias:
+    return ValueAlias(
+        alias=payload["alias"],
+        value=payload["value"],
+        approved_by=payload.get("approved_by"),
+    )
+
+
+def approved_aliases(fact) -> dict[str, str]:
+    """承認済みの同義語だけを「語 -> 表の値」にして返す(R3)。"""
+    return {
+        a.alias: a.value
+        for a in getattr(fact, "value_aliases", []) or []
+        if a.approved_by
+    }
+
+
 def source_ref_to_json(ref: SourceRef) -> dict:
     """`SourceRef` を JSON 表現(`from` キー)に変換する。"""
     out: dict = {"from": ref.from_}
@@ -497,6 +535,8 @@ class PassthroughFact:
     sources: dict[str, SourceRef]
     # この fact の追加を承認した人。未承認なら None(D14)
     approved_by: Optional[str] = None
+    # R3: 承認済みの値の同義語(任意。無ければ空)
+    value_aliases: list[ValueAlias] = field(default_factory=list)
     # 型が primitive を決める。JSON の読み書きのために欄としても持つ
     primitive: Literal["passthrough"] = "passthrough"
 
@@ -506,7 +546,7 @@ class PassthroughFact:
         出す欄は v1.6 と同じ。`possible_values` は条文が挙げた値のままで、
         予約語「その他」を足すのは呼び出し側(`effective_values_of`)の役目。
         """
-        return {
+        out = {
             "variable": self.variable,
             "primitive": "passthrough",
             "possible_values": list(self.possible_values),
@@ -514,6 +554,10 @@ class PassthroughFact:
             "approved_by": self.approved_by,
             "other_value_note": self.other_value_note,
         }
+        # R3: 同義語は任意の欄なので、あるときだけ出す(無い fact の形は変えない)
+        if self.value_aliases:
+            out["value_aliases"] = [a.to_json() for a in self.value_aliases]
+        return out
 
 
 @dataclass
@@ -530,6 +574,8 @@ class ComparisonFact:
     # 語彙登録時に人が付ける比較の種類の注釈(任意)
     comparison_kind: Optional[str] = None
     approved_by: Optional[str] = None
+    # R3: 承認済みの値の同義語(任意。無ければ空)
+    value_aliases: list[ValueAlias] = field(default_factory=list)
 
     def to_json(self) -> dict:
         """層3・バインディング設定に出す形(設計書4.3・4.5)。
@@ -547,6 +593,9 @@ class ComparisonFact:
         if self.comparison_kind is not None:
             out["comparison_kind"] = self.comparison_kind
         out["approved_by"] = self.approved_by
+        # R3: 同義語は任意の欄なので、あるときだけ出す
+        if self.value_aliases:
+            out["value_aliases"] = [a.to_json() for a in self.value_aliases]
         return out
 
 
@@ -601,6 +650,9 @@ def fact_def_from_json(payload: dict, *, origin: str = "ir") -> FactDef:
             other_value_note=payload.get("other_value_note"),
             sources=sources,
             approved_by=payload.get("approved_by"),
+            value_aliases=[
+                value_alias_from_json(a) for a in payload.get("value_aliases") or []
+            ],
         )
     if origin == "registry":
         # D70: 層3の比較型の値が、プリミティブの定義から導いた値と一致するかを
@@ -636,6 +688,9 @@ def fact_def_from_json(payload: dict, *, origin: str = "ir") -> FactDef:
         sources=sources,
         comparison_kind=payload.get("comparison_kind"),
         approved_by=payload.get("approved_by"),
+        value_aliases=[
+            value_alias_from_json(a) for a in payload.get("value_aliases") or []
+        ],
     )
 
 

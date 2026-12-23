@@ -681,3 +681,33 @@ def test_the_bundle_keeps_separate_rows_and_c8_covers_both(simple_ir, child_regi
     bindings["facts"] = [f for f in bundle.bindings["facts"] if f["variable"] != "phone_match"]
     with pytest.raises(SchemaWiringError, match="C8検証失敗"):
         _check_c8_routing_matches_bindings(bundle.routing_table, bindings)
+
+
+def test_a_fact_only_the_parent_decision_reads_escalates_when_missing(tmp_path):
+    """P70（第91回 Q1）: 親の判定だけが読む列を欠けにしても、入口が人に回す。
+
+    第14条（口頭伝達）の継承のシナリオは、自分の判定が `birth_match`・`phone_match` を、
+    **継承する提供の判定が `provided_information`・`recipient_authorization` を**読む。
+    親だけが読む列を1つ落とすと、継承する判定の入口が `missing_fact_value` で
+    人に回り、合成の結論も escalate（D77）になる。
+    """
+    import json
+    import shutil
+
+    from src.stage3_generate.run_ir_gold import GOLD_DIR_DEFAULT, run_all
+
+    gold_dir = tmp_path / "ir_gold"
+    shutil.copytree(GOLD_DIR_DEFAULT, gold_dir)
+    path = gold_dir / "aoi_johokanri_art14.json"
+    gold = json.loads(path.read_text(encoding="utf-8"))
+    scenario = next(s for s in gold["scenarios"] if s.get("composition"))
+    assert "provided_information" in scenario["facts"]
+    del scenario["facts"]["provided_information"]  # 親だけが読む列を欠けにする
+    path.write_text(json.dumps(gold, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    results = {r.gold_id: r for r in run_all(gold_dir=gold_dir, verbose=False)}
+    problems = results["aoi_johokanri_art14"].problems
+    assert problems, "欠けが素通りして禁止のままになっている"
+    assert any("escalate" in p for p in problems), problems
+    # ほかの正解IR は通ったまま
+    assert not results["ipa_secguide_v4_6_7_1"].problems

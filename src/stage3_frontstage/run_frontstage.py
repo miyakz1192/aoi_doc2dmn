@@ -878,6 +878,18 @@ class Frontstage:
         log.extend(self._teach_tables(gold))
         return log or ["足すものは無かった"]
 
+    def teach_vocabulary(self, gold: dict) -> list[str]:
+        """正解の語彙(Action・fact)だけを足す(表は足さない)。
+
+        実行時の配線を組むとき(`src/runtime/scenarios.py`)に使う。そこでは表を
+        **配線ジェネレータが更新した登録簿**から引き継ぐので、正解の表をここで足すと
+        同じ表が2つ(正解の ID と、生成した ID)入ってしまう。
+        """
+        log: list[str] = []
+        log.extend(self._teach_action(gold))
+        log.extend(self._teach_facts(gold))
+        return log or ["足すものは無かった"]
+
     def _teach_action(self, gold: dict) -> list[str]:
         ir = gold["ir"]
         name = ir["action"]["normalized"]
