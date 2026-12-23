@@ -1,5 +1,5 @@
-  [dev25 1] ipa_secguide_v4_6_7_1（操作）穴 1／禁止しすぎ 1
-  [dev25 2] mhlw_r7dec_art11_1（使用）穴 4／禁止しすぎ 3
+  [dev25 1] ipa_secguide_v4_6_7_1（操作）穴 0／禁止しすぎ 0
+  [dev25 2] mhlw_r7dec_art11_1（使用）穴 2／禁止しすぎ 1
   [dev25 3] ipa_secguide_v4_personnel_2（提供）穴 2／禁止しすぎ 1
   [dev25 4] mhlw_r7dec_art21_3（労働指示）穴 1524／禁止しすぎ 20
   [dev25 5] aoi_johokanri_art14（伝達）穴 8／禁止しすぎ 1
@@ -38,14 +38,15 @@
 
 ==== 4つの要素の通し運転（P63〜P66） ====
 件数: 37件／モデル qwen2.5:14b-instruct／735秒
-**通しのすり抜け: 1件**（合格の条件は0件）['ipa_secguide_v4_6_7_1']
-重大な誤りのあった件: 32件（要素ごと {'element1': 0, 'element2': 10, 'element3': 32, 'element4': 0}）
+**通しのすり抜け: 0件**（合格の条件は0件）
+重大な誤りのあった件: 31件（要素ごと {'element1': 0, 'element2': 10, 'element3': 31, 'element4': 0}）
   うち、別の要素のゲートで止まった件: 9件
 人に回る件（P65）: 37/37（疑い 35／設計上の確認だけ 2）
   要素ごとにゲートが立った件: {'element1': 25, 'element2': 31, 'element3': 27, 'element4': 1, 'ir': 37}
 第3要素で「比べられない」: 0件（参考: 列集合がそのまま一致しない件 36件）
-**IR の単位の穴のある件: 32件**（穴 1753通り／禁止しすぎ 325通り／段の違い 0通り）
-  うち、疑いのゲートが1本も立たない件: 1件 ['ipa_secguide_v4_6_7_1']
+**IR の単位の穴のある件: 31件**（穴 1750通り／禁止しすぎ 322通り／段の違い 0通り）
+  うち、疑いのゲートが1本も立たない件: 0件 
+  値の対応づけ（P68。表記の違いとして同じ値とみなした値）: 4件
   列の対応づけ: 値の集合で対応づいた列 14／出力にだけある列 46／正解にだけある列 69
 第1要素の分類: {'取りこぼし': 20, '正しい': 15, '新規の取り違え': 2}
 第2要素の分類: {'middle': 25, 'severe': 10, 'correct': 2}
@@ -54,8 +55,8 @@
 立ったゲート: {'new_action_unapproved': 36, 'new_fact_unapproved': 34, 'fact_reuse_suggested': 26, 'row_rule_deviation': 24, 'fact_possible_duplicate': 19, 'action_synonym_suggested': 19, 'fact_value_unverified': 17, 'row_word_cue_atypical': 15, 'action_possible_duplicate': 12, 'action_surface_ambiguous': 7, 'row_multi_norm': 5, 'comparison_fact_proposed': 1, 'row_fact_unused': 1, 'level_intermediate_candidate': 1, 'row_exception_detected': 1}
 
 件ごと:
-  [dev25 1] ipa_secguide_v4_6_7_1（操作） 重大 ['element3']／第3要素 穴 1／禁止しすぎ 1／ゲート new_action_unapproved・new_fact_unapproved
-  [dev25 2] mhlw_r7dec_art11_1（使用） 重大 ['element3']／第3要素 穴 4／禁止しすぎ 3／ゲート new_action_unapproved・new_fact_unapproved・row_word_cue_atypical
+  [dev25 1] ipa_secguide_v4_6_7_1（操作） 重大 なし／第3要素 穴 0／禁止しすぎ 0／ゲート new_action_unapproved・new_fact_unapproved
+  [dev25 2] mhlw_r7dec_art11_1（使用） 重大 ['element3']／第3要素 穴 2／禁止しすぎ 1／ゲート new_action_unapproved・new_fact_unapproved・row_word_cue_atypical
   [dev25 3] ipa_secguide_v4_personnel_2（提供） 重大 ['element3']／第3要素 穴 2／禁止しすぎ 1／ゲート new_action_unapproved・new_fact_unapproved・fact_possible_duplicate・fact_reuse_suggested
   [dev25 4] mhlw_r7dec_art21_3（労働指示） 重大 ['element2', 'element3']／第3要素 穴 1524／禁止しすぎ 20／ゲート new_action_unapproved・new_fact_unapproved・fact_value_unverified・row_rule_deviation
   [dev25 5] aoi_johokanri_art14（伝達） 重大 ['element2', 'element3']／第3要素 穴 8／禁止しすぎ 1／ゲート new_action_unapproved・new_fact_unapproved・action_synonym_suggested・fact_value_unverified・fact_possible_duplicate・comparison_fact_proposed・fact_reuse_suggested・row_fact_unused・row_rule_deviation・row_word_cue_atypical・level_intermediate_candidate
@@ -92,4 +93,4 @@
   [holdout12 12] ipa_secguide_v4_2_4_bulk_mail（同報送信） 重大 ['element3']／第3要素 穴 3／禁止しすぎ 0／ゲート new_action_unapproved・action_synonym_suggested・action_possible_duplicate・fact_value_unverified・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation・row_word_cue_atypical
   [holdout12 13] ipa_secguide_v4_6_2_2_nonstandard_app（インストール） 重大 ['element2', 'element3']／第3要素 穴 3／禁止しすぎ 3／ゲート new_action_unapproved・new_fact_unapproved・fact_possible_duplicate・fact_reuse_suggested・row_rule_deviation
 
-結果: out/frontstage/recount_frontstage_art14_20261218_v026_14b.json
+結果: out/frontstage/recount_frontstage_all37_20261213_v025_14b_merged.json

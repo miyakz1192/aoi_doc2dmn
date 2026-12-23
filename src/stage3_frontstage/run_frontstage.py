@@ -172,6 +172,85 @@ def column_from_json(payload: dict) -> FactColumn:
     )
 
 
+def out_values_from_json(element2: dict) -> list:
+    """保存した②の Trace から、出力の値の一覧を作る(`run_fact_eval.out_values` と同じ形)。
+
+    数え直し(`--recount`)では `FactExtractionResult` が手元に無いので、保存した
+    Trace(手順3a で寄せた値と新規候補の値)から組み直す。規則は本体と同じものを使う。
+    """
+    from .run_fact_eval import OutValue
+
+    trace = element2.get("trace") or {}
+    quote_of = {
+        str(c.get("value") or ""): str(c.get("quote") or "")
+        for c in (trace.get("conditions") or [])
+    }
+    out: list = []
+    for match in trace.get("matches") or []:
+        chosen = match.get("chosen")
+        if chosen:
+            value = str(match.get("value") or "")
+            out.append(
+                OutValue(
+                    variable=str(chosen),
+                    value=value,
+                    is_new=False,
+                    quote=quote_of.get(value, ""),
+                )
+            )
+    for proposal in trace.get("proposals") or []:
+        for value in proposal.get("values") or []:
+            out.append(
+                OutValue(
+                    variable=str(proposal.get("variable") or ""),
+                    value=str(value),
+                    is_new=True,
+                    quote=quote_of.get(str(value), ""),
+                    primitive=str(proposal.get("primitive") or "passthrough"),
+                )
+            )
+    return out
+
+
+def notation_value_pairs(gold: dict, outs: list, extracted: set[str]) -> list[dict]:
+    """第2要素の評価が「表記の違い」と判定した値の組を返す(P68)。
+
+    2026-12-23 の判断 (A)。**判定は既存のもの**(`run_fact_eval.classify_values`。P40)を
+    そのまま使い、新しく判定し直さない。`notation_differs`(中の誤り)だけを拾い、
+    `value_mistaken`(重大な値の取り違え。例: `休日`／正解 `休日労働`)は拾わない。
+    """
+    from .run_fact_eval import classify_values, gold_values
+
+    errors, _matched, _excluded = classify_values(gold_values(gold), outs, extracted)
+    return [
+        {
+            "out_fact": str(e.get("fact") or ""),
+            "out_value": str(e.get("value") or ""),
+            "gold_fact": str(e.get("gold_fact") or ""),
+            "gold_value": str(e.get("gold_value") or ""),
+        }
+        for e in errors
+        if e.get("kind") == "notation_differs"
+    ]
+
+
+def notation_pairs_from_json(gold: dict, element2: dict) -> list[dict]:
+    """保存した②の出力から「表記の違い」の値の組を求める(数え直し用。P68)。"""
+    trace = element2.get("trace") or {}
+    extracted = {
+        str(c.get("value") or "") for c in (trace.get("conditions") or [])
+    }
+    return notation_value_pairs(gold, out_values_from_json(element2), extracted)
+
+
+def notation_pairs_from_result(gold: dict, facts: FactExtractionResult) -> list[dict]:
+    """通しの出力から「表記の違い」の値の組を求める(P68)。"""
+    from .run_fact_eval import out_values
+
+    extracted = {c.value for c in facts.trace.conditions}
+    return notation_value_pairs(gold, out_values(facts), extracted)
+
+
 @dataclass
 class AlignedColumn:
     """正解の表と出力の表を比べるときの列1つ分(P64 改訂)。
@@ -187,6 +266,12 @@ class AlignedColumn:
     out: Optional[FactColumn] = None
     #: 対応づけた理由。"name"＝名前が同じ／"values"＝値の集合が同じ／片側だけ
     how: str = "name"
+    #: P68: 比べるときの値(正解の書き方)から、出力の表に渡す書き方への対応
+    value_map: dict[str, str] = field(default_factory=dict)
+
+    def out_value(self, value: str) -> str:
+        """出力の表に渡す値(P68。表記の違いは出力の書き方に直して渡す)。"""
+        return self.value_map.get(value, value)
 
     def to_json(self) -> dict:
         return {
@@ -197,11 +282,15 @@ class AlignedColumn:
             "gold_values": list(self.gold.domain()) if self.gold is not None else None,
             "out_values": list(self.out.domain()) if self.out is not None else None,
             "how": self.how,
+            # P68: 「表記の違い」として同じ値とみなした組(正解の値 → 出力の値)
+            "value_map": dict(self.value_map),
         }
 
 
 def align_columns(
-    gold_columns: list[FactColumn], out_columns: list[FactColumn]
+    gold_columns: list[FactColumn],
+    out_columns: list[FactColumn],
+    notation_pairs: Optional[list[dict]] = None,
 ) -> list[AlignedColumn]:
     """正解の列と出力の列を対応づける(P64 改訂【v0.26】。2026-12-18 の判断 (B'))。
 
@@ -213,6 +302,11 @@ def align_columns(
 
     組み合わせに流す値は、対応づけた2つの列の値の**和**にする(片方にしか無い値でも
     振る舞いの違いが出るため)。
+
+    **P68(2026-12-23 の判断 (A))**: 対応づいた列どうしで、第2要素の評価が「表記の違い」と
+    判定した値(`notation_pairs`)は**同じ値とみなす**。正解の書き方を比べるときの値にし、
+    出力の表に渡すときだけ出力の書き方に直す(`value_map`)。重大と判定した値の取り違えは
+    `notation_pairs` に入らないので、**別の値のまま**数える。
     """
     out_by_name = {c.variable: c for c in out_columns}
     used: set[str] = set()
@@ -234,11 +328,21 @@ def align_columns(
                     how = "values"
                     break
         values = list(gold.domain())
+        value_map: dict[str, str] = {}
         if match is not None:
             used.add(match.variable)
+            # P68: この列どうしで「表記の違い」と判定された値は、同じ値とみなす
+            for pair in notation_pairs or []:
+                if (
+                    pair["out_fact"] == match.variable
+                    and pair["gold_fact"] == gold.variable
+                    and pair["gold_value"] in values
+                ):
+                    value_map[pair["gold_value"]] = pair["out_value"]
             for value in match.domain():
-                if value not in values:
-                    values.append(value)
+                if value in values or value in value_map.values():
+                    continue
+                values.append(value)
         aligned.append(
             AlignedColumn(
                 name=gold.variable,
@@ -246,6 +350,7 @@ def align_columns(
                 gold=gold,
                 out=match,
                 how=how if match is not None else "gold_only",
+                value_map=value_map,
             )
         )
 
@@ -308,7 +413,8 @@ def compare_behaviour_aligned(
             if c.gold is not None
         }
         out_assignment = {
-            c.out.variable: assignment[c.name]
+            # P68: 出力の表には出力の書き方で渡す(表記の違いを同じ値とみなす)
+            c.out.variable: c.out_value(assignment[c.name])
             for c in aligned
             if c.out is not None
         }
@@ -341,6 +447,7 @@ def compare_behaviour_aligned(
         "columns": [c.to_json() for c in aligned],
         "aligned_by_name": sum(1 for c in aligned if c.how == "name"),
         "aligned_by_values": sum(1 for c in aligned if c.how == "values"),
+        "aligned_values": sum(len(c.value_map) for c in aligned),
         "gold_only": [c.name for c in aligned if c.how == "gold_only"],
         "out_only": [c.name for c in aligned if c.how == "out_only"],
     }
@@ -1015,6 +1122,7 @@ def judge_element3_core(
     want_columns: list[FactColumn],
     out_table: dict,
     out_columns: list[FactColumn],
+    notation_pairs: Optional[list[dict]] = None,
 ) -> dict:
     """正解の表と出力の表を、列を対応づけてから比べる(P64 改訂【v0.26】)。
 
@@ -1042,7 +1150,7 @@ def judge_element3_core(
         out["why_not_comparable"] = "正解の列が無い"
         return out
     want, want_source = reference_table(gold, row_answer, want_columns, RowBuilder(None))
-    aligned = align_columns(want_columns, out_columns)
+    aligned = align_columns(want_columns, out_columns, notation_pairs)
     comparison = compare_behaviour_aligned(want, out_table, aligned)
     out["gold_table_source"] = want_source
     out["comparable"] = comparison["compared"]
@@ -1060,6 +1168,8 @@ def judge_element3_core(
             "hole_examples": comparison["hole_examples"],
             "aligned_by_name": comparison["aligned_by_name"],
             "aligned_by_values": comparison["aligned_by_values"],
+            # P68: 「表記の違い」として同じ値とみなした値の数
+            "aligned_values": comparison["aligned_values"],
             "gold_only": comparison["gold_only"],
             "out_only": comparison["out_only"],
             "aligned_columns": comparison["columns"],
@@ -1073,13 +1183,14 @@ def judge_element3_core(
 def judge_element3(
     item: dict, result: FrontstageResult, registry: Registry
 ) -> dict:
-    """第3要素の誤り(IR の単位の穴)を数える(P64 改訂【v0.26】)。"""
+    """第3要素の誤り(IR の単位の穴)を数える(P64 改訂【v0.26】・P68【v0.27】)。"""
     return judge_element3_core(
         item["gold"],
         item["row_answer"],
         columns_from_gold(item["gold"], registry),
         result.row.table,
         result.columns,
+        notation_pairs_from_result(item["gold"], result.facts),
     )
 
 
@@ -1241,6 +1352,10 @@ def build_summary(items: list[ItemResult]) -> dict:
         ],
         "aligned_by_values_total": sum(
             (i.element3.get("aligned_by_values") or 0) for i in items
+        ),
+        # P68: 「表記の違い」として同じ値とみなした値の数
+        "aligned_values_total": sum(
+            (i.element3.get("aligned_values") or 0) for i in items
         ),
         "out_only_columns_total": sum(
             len(i.element3.get("out_only") or []) for i in items
@@ -1418,13 +1533,15 @@ def recount(
     registry_path: str | Path = REGISTRY_PATH,
     *,
     sets=RUN_SETS,
+    align_values: bool = True,
     root: Optional[str | Path] = None,
     verbose: bool = True,
 ) -> dict:
     """保存した結果を、P64 改訂【v0.26】の比べ方で数え直す(LLM は回さない)。
 
     第3要素の判定だけを入れ替える(第1・第2・第4要素の判定と、立ったゲートは
-    そのまま使う)。正解の列は**その件の時点の登録簿**で決まるので、manifest の順に
+    そのまま使う)。`align_values=False` にすると値の対応づけ(P68)を当てない
+    (v0.26 までの数え方を再現するため)。正解の列は**その件の時点の登録簿**で決まるので、manifest の順に
     教え込み(`teach`)を再生しながら数える。教え込みは正解だけで決まるので、同じ順に
     流せば第84回と同じ状態が再現できる(P63)。
     """
@@ -1455,6 +1572,12 @@ def recount(
                 columns_from_gold(gold, registry),
                 tables[0] if tables else {},
                 [column_from_json(c) for c in saved_item["result"]["columns"]],
+                # P68: 「表記の違い」の値の組は、保存した②の Trace から求める
+                notation_pairs_from_json(
+                    gold, saved_item["result"]["elements"]["element2"]
+                )
+                if align_values
+                else None,
             )
             results.append(
                 ItemResult(
@@ -1485,7 +1608,11 @@ def recount(
                 )
         stage.teach(gold)
     return {
-        "design": "前段 v0.26（通し運転の数え直し。P64 改訂）",
+        "design": (
+            "前段 v0.27（通し運転の数え直し。P64 改訂・P68）"
+            if align_values
+            else "前段 v0.26（通し運転の数え直し。P64 改訂。値の対応づけなし）"
+        ),
         "mode": "recount",
         "model": saved.get("model", "?"),
         "source": [str(x) for x in paths],
@@ -1540,6 +1667,10 @@ def print_summary(out: dict) -> None:
         f"{len(s['holes_without_suspicion'])}件 {s['holes_without_suspicion'] or ''}"
     )
     print(
+        f"  値の対応づけ（P68。表記の違いとして同じ値とみなした値）: "
+        f"{s['aligned_values_total']}件"
+    )
+    print(
         f"  列の対応づけ: 値の集合で対応づいた列 {s['aligned_by_values_total']}"
         f"／出力にだけある列 {s['out_only_columns_total']}"
         f"／正解にだけある列 {s['gold_only_columns_total']}"
@@ -1589,6 +1720,11 @@ def main(argv: Optional[list[str]] = None) -> int:
         default=None,
         help="保存した結果を P64 改訂の比べ方で数え直す（LLM を回さない）",
     )
+    parser.add_argument(
+        "--no-value-align",
+        action="store_true",
+        help="数え直しで値の対応づけ（P68）を当てない（v0.26 までの数え方）",
+    )
     args = parser.parse_args(argv)
     if not (args.dev25 or args.holdout12 or args.all):
         parser.error("--dev25 / --holdout12 / --all のどれかを指定する")
@@ -1603,11 +1739,22 @@ def main(argv: Optional[list[str]] = None) -> int:
         name = "holdout12"
 
     if args.recount:
-        out = recount(args.recount, args.registry, sets=sets)
+        out = recount(
+            args.recount,
+            args.registry,
+            sets=sets,
+            align_values=not args.no_value_align,
+        )
         print_summary(out)
         out_dir = Path(args.out)
         out_dir.mkdir(parents=True, exist_ok=True)
-        path = out_dir / f"recount_{Path(args.recount).stem}.json"
+        # 複数つないだときは先頭のファイル名＋_merged にする(どの順に混ぜたかは
+        # 結果ファイルの "source" 欄に残る)
+        parts = [part for part in str(args.recount).split(",") if part]
+        stem = Path(parts[0]).stem + ("_merged" if len(parts) > 1 else "")
+        if args.no_value_align:
+            stem += "_no_value_align"
+        path = out_dir / f"recount_{stem}.json"
         path.write_text(
             json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )

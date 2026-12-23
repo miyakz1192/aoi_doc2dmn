@@ -527,3 +527,94 @@ def test_a_dropped_column_becomes_over_prohibition():
     comparison = compare_behaviour_aligned(gold, out, aligned)
     assert comparison["holes"] == 0
     assert comparison["over_prohibited"] == 1
+
+
+# --------------------------------------------------------------------------
+# 値も対応づけてから比べる（P68【v0.27】。第88回 パートA）
+# --------------------------------------------------------------------------
+
+
+def test_values_judged_as_a_notation_difference_are_treated_as_the_same_value():
+    """「表記の違い」と判定された値は同じ値とみなし、穴にしない（P68）。"""
+    from src.stage3_frontstage.run_frontstage import (
+        align_columns,
+        compare_behaviour_aligned,
+    )
+
+    gold = _table([{"conditions": {"requested_privilege": "特権"}, "decision": "禁止"}])
+    out = _table(
+        [{"conditions": {"requested_privilege": "特権アカウント"}, "decision": "禁止"}]
+    )
+    gold_columns = [_column("requested_privilege", ["特権"])]
+    out_columns = [_column("requested_privilege", ["特権アカウント"])]
+
+    # 値を対応づけないと、正解の「特権」が出力の表のどの行にも当たらず穴になる
+    plain = compare_behaviour_aligned(
+        gold, out, align_columns(gold_columns, out_columns)
+    )
+    assert plain["holes"] == 1
+    assert plain["over_prohibited"] == 1
+
+    aligned = align_columns(
+        gold_columns,
+        out_columns,
+        [
+            {
+                "out_fact": "requested_privilege",
+                "out_value": "特権アカウント",
+                "gold_fact": "requested_privilege",
+                "gold_value": "特権",
+            }
+        ],
+    )
+    assert aligned[0].value_map == {"特権": "特権アカウント"}
+    # 対応づけた値は組み合わせに1つだけ入る（「特権」と「特権アカウント」を別々に流さない）
+    assert aligned[0].values == ["特権", "その他"]
+    comparison = compare_behaviour_aligned(gold, out, aligned)
+    assert comparison["holes"] == 0
+    assert comparison["over_prohibited"] == 0
+    assert comparison["aligned_values"] == 1
+
+
+def test_a_severe_value_mistake_stays_a_different_value():
+    """重大な「値の取り違え」は対応づけない（別の値のまま数える。P68）。"""
+    from src.stage3_frontstage.run_frontstage import (
+        align_columns,
+        compare_behaviour_aligned,
+    )
+
+    gold = _table([{"conditions": {"work_type": "休日労働"}, "decision": "禁止"}])
+    out = _table([{"conditions": {"work_type": "休日"}, "decision": "禁止"}])
+    # 第2要素の評価が重大（value_mistaken）と判定した値は notation_pairs に入らない
+    aligned = align_columns(
+        [_column("work_type", ["休日労働"])], [_column("work_type", ["休日"])], []
+    )
+    assert aligned[0].value_map == {}
+    assert set(aligned[0].values) == {"休日労働", "休日", "その他"}
+    comparison = compare_behaviour_aligned(gold, out, aligned)
+    assert comparison["holes"] == 1
+    assert comparison["aligned_values"] == 0
+
+
+def test_the_notation_pairs_come_from_the_saved_second_element_trace(items):
+    """保存した②の Trace から、既存の判定どおりの「表記の違い」の組が取れる（P68）。"""
+    from src.stage3_frontstage.run_frontstage import notation_pairs_from_json
+
+    saved = json.loads(
+        (ROOT / "docs" / "eval" / "frontstage_all37_20261213_v025_14b.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    clause_id = "ipa_secguide_v4_6_7_1"
+    item = next(i for i in saved["items"] if i["clause_id"] == clause_id)
+    gold = next(i["gold"] for i in items if i["gold"]["gold_id"] == clause_id)
+
+    pairs = notation_pairs_from_json(gold, item["result"]["elements"]["element2"])
+    assert pairs == [
+        {
+            "out_fact": "requested_privilege",
+            "out_value": "特権アカウント",
+            "gold_fact": "requested_privilege",
+            "gold_value": "特権",
+        }
+    ]
