@@ -1567,6 +1567,44 @@ def _check_c8_routing_matches_bindings(
         )
 
 
+def _check_c13_unknown_value_entry(routing_table: dict, bindings: dict) -> None:
+    """C13: ルーティング表の required_facts のすべてに、入口の設定がある(P69)。
+
+    2026-12-23 の判断 (A')。実行時に知らない値が来たときの安全は、**D46 の入口**
+    (`on_unknown_value = escalate`。値が `possible_values` に無ければ DMN に渡さず
+    人に回す)だけが持っている。前段が作る表の既定の行は許可のままなので(D45・D46)、
+    入口の無い fact が1つでもあると、その列に知らない値が来た要求は黙って許可に
+    落ちる(U2 が戻る)。**書いてあるだけでは足りない**ので、配線を作る段階で確かめ、
+    欠けていれば配線を出さずに止める。
+
+    C8 は「ルートの fact がバインディング設定にあるか」までを見る。C13 はその先の
+    `on_unknown_value` の値を見る。
+    """
+    bound = {f["variable"]: f for f in bindings.get("facts", [])}
+    routed: list[str] = []
+    for route in routing_table.get("routes", []):
+        for variable in route.get("required_facts", []):
+            if variable not in routed:
+                routed.append(variable)
+    missing = [v for v in routed if v not in bound]
+    if missing:
+        raise SchemaWiringError(
+            f"C13検証失敗: ルーティング表の required_facts {sorted(missing)} に"
+            f"バインディング設定がありません(入口 on_unknown_value を確かめられない)。"
+        )
+    wrong = {
+        v: bound[v].get("on_unknown_value")
+        for v in routed
+        if bound[v].get("on_unknown_value") != ON_UNKNOWN_VALUE
+    }
+    if wrong:
+        raise SchemaWiringError(
+            f"C13検証失敗: fact {sorted(wrong)} の on_unknown_value が "
+            f"{ON_UNKNOWN_VALUE!r} ではありません({wrong})。知らない値が既定の行"
+            f"(許可)に落ちるため、配線を作りません(P69)。"
+        )
+
+
 # --------------------------------------------------------------------------
 # DMN XML
 # --------------------------------------------------------------------------
@@ -2228,7 +2266,7 @@ def generate_wiring_bundle(
 ) -> WiringBundle:
     """IRと登録簿を入力として4点セットを1回の呼び出しで生成する。
 
-    クロス検証に失敗すると `SchemaWiringError` で停止する(設計書5章 C1〜C11)。
+    クロス検証に失敗すると `SchemaWiringError` で停止する(設計書5章 C1〜C13)。
 
     `dmn_dir` は既存の DMN ファイルの置き場所(D15)。既存の表に行・列を足す IR の
     ときだけ読み込む。新しい表を作るだけの IR(ゴールデンパス)では使わない。
@@ -2295,6 +2333,8 @@ def generate_wiring_bundle(
     _check_c8_routing_matches_bindings(
         routing_table, bindings, extra_facts=set(own_only_facts)
     )
+    # P69: 入口(D46)を省けない部品にする。欠けていれば配線を出さずに止める
+    _check_c13_unknown_value_entry(routing_table, bindings)
 
     return WiringBundle(
         dmn_xml=dmn_xml,

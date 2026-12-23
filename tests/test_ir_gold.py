@@ -458,3 +458,14 @@ def test_the_hierarchy_comes_only_from_the_ledger():
     # 台帳の親を外せば、IR を1文字も変えなくても親子関係は消える
     registry.action_ledger[1]["parent"] = None
     assert registry.action_ancestors("口頭伝達") == []
+
+
+def test_every_gold_ir_has_the_unknown_value_entry(gold_results):
+    """P69（C13）: 正解IR 5件の配線は、ルートの fact すべてに入口の設定を持つ。
+
+    C13 は `generate_wiring_bundle` の中で止めるので、全件が通ったこと
+    （`test_every_gold_ir_passes`）自体が検査を通った証拠である。ここでは、
+    ルートの fact が1つ以上あること（検査が空振りしていないこと）を押さえる。
+    """
+    routed = {f for r in gold_results for route in r.routes for f in route["required_facts"]}
+    assert len(routed) >= 5, routed

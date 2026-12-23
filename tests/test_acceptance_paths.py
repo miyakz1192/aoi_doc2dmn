@@ -58,7 +58,10 @@ from src.stage3_generate.ir_schema import (  # noqa: E402
     build_review_gates,
 )
 from src.stage3_generate.registry import Registry  # noqa: E402
-from src.stage3_generate.scenario_eval import evaluate_scenario  # noqa: E402
+from src.stage3_generate.scenario_eval import (  # noqa: E402
+    evaluate_scenario,
+    required_facts_of,
+)
 from src.stage3_generate.wiring_generator import (  # noqa: E402
     SchemaWiringError,
     existing_facts_used_by_ir,
@@ -1166,6 +1169,98 @@ def test_reserved_value_reaches_the_default_row(level2_ir, aoi_registry, tmp_pat
     result = _evaluate(bundle, tmp_path, DECISION_TRANSMISSION, facts)
     assert result["decision"] == "許可"
     assert result["reason_code"] == "公開情報"
+
+
+# --------------------------------------------------------------------------
+# 7b. 値が渡されない列のエスカレーション(P70。第90回 パートB)
+# --------------------------------------------------------------------------
+
+_LEVEL2_FACTS = {
+    "name_match": "一致",
+    "birth_match": "一致",
+    "phone_match": "一致",
+    "has_medical": "含まない",
+    "has_pii": "含まない",
+    "identifiable": "不可能_公開",
+    "contact_consent": "同意",
+}
+
+
+def test_a_missing_value_escalates_with_its_own_reason_code(
+    level2_ir, aoi_registry, tmp_path
+):
+    """P70: required_facts にあるのに値が渡されない列は、人に回る。"""
+    bundle = generate_wiring_bundle(level2_ir, registry=aoi_registry, dmn_dir=DMN_DIR)
+    facts = {k: v for k, v in _LEVEL2_FACTS.items() if k != "birth_match"}
+    result = _evaluate(bundle, tmp_path, DECISION_TRANSMISSION, facts)
+    assert result["decision"] == "escalate"
+    # 知らない値(unknown_fact_value)と分ける(2026-12-23 の判断 (B))
+    assert result["reason_code"] == "missing_fact_value"
+    assert result["_missing_facts"] == ["birth_match"]
+    assert "_unknown_facts" not in result
+
+
+def test_a_missing_value_and_an_unknown_value_are_both_recorded(
+    level2_ir, aoi_registry, tmp_path
+):
+    """P70: 欠けと知らない値が両方あれば、両方を記録する。"""
+    bundle = generate_wiring_bundle(level2_ir, registry=aoi_registry, dmn_dir=DMN_DIR)
+    facts = {k: v for k, v in _LEVEL2_FACTS.items() if k != "birth_match"}
+    facts["contact_consent"] = "未回答"  # possible_values に無い
+    result = _evaluate(bundle, tmp_path, DECISION_TRANSMISSION, facts)
+    assert result["decision"] == "escalate"
+    # 理由コードは知らない値の側(従来の名前)を残す
+    assert result["reason_code"] == "unknown_fact_value"
+    assert result["_unknown_facts"] == ["contact_consent"]
+    assert result["_missing_facts"] == ["birth_match"]
+
+
+def test_all_values_present_and_known_reaches_the_dmn(
+    level2_ir, aoi_registry, tmp_path
+):
+    """P70: 欠けも知らない値も無ければ、これまでどおり DMN を評価する。"""
+    bundle = generate_wiring_bundle(level2_ir, registry=aoi_registry, dmn_dir=DMN_DIR)
+    result = _evaluate(bundle, tmp_path, DECISION_TRANSMISSION, dict(_LEVEL2_FACTS))
+    assert result["decision"] == "許可"
+    assert "_matched_rule" in result
+
+
+def test_a_column_the_decision_does_not_read_is_not_missing(
+    level2_ir, aoi_registry, tmp_path
+):
+    """P70: 欠けを見るのは、その判定が読む列だけである(D16 の和集合ではない)。
+
+    バインディング設定は全ルートの和集合なので、そのまま見ると「この判定が読まない
+    列」まで欠けになる。本人確認判定は contact_consent を読まないので、渡さなくても
+    人に回らない。
+    """
+    bundle = generate_wiring_bundle(level2_ir, registry=aoi_registry, dmn_dir=DMN_DIR)
+    facts = {
+        "name_match": "一致",
+        "birth_match": "一致",
+        "phone_match": "一致",
+    }
+    result = _evaluate(bundle, tmp_path, "decision_identity", facts)
+    # 中間判定なので "decision" ではなく自分の出力を返す（人に回っていない）
+    assert result.get("decision") != "escalate"
+    assert "_matched_rule" in result
+
+
+def test_required_facts_of_follows_the_information_requirements(
+    level2_ir, aoi_registry, tmp_path
+):
+    """P70: 判定が読む列は、DMN の情報要件をたどって決まる。"""
+    bundle = generate_wiring_bundle(level2_ir, registry=aoi_registry, dmn_dir=DMN_DIR)
+    paths = bundle.write_all(tmp_path, DMN_MODEL)
+    model = DmnModel(str(paths["dmn"]))
+    assert required_facts_of(model, "decision_identity") == [
+        "name_match",
+        "birth_match",
+        "phone_match",
+    ]
+    # 送信判定は、たどる先(本人確認・分類)の列まで読む
+    assert set(required_facts_of(model, DECISION_TRANSMISSION)) == set(_LEVEL2_FACTS)
+    assert required_facts_of(model, "decision_unknown") is None
 
 
 # --------------------------------------------------------------------------

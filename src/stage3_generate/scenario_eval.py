@@ -25,6 +25,8 @@ from typing import Optional
 
 ESCALATE_DECISION = "escalate"
 ESCALATE_REASON = "unknown_fact_value"
+# P70(2026-12-23 の判断 (B)): 値が渡されない列も人に回す。知らない値と理由を分ける
+MISSING_REASON = "missing_fact_value"
 
 
 def unknown_facts(bindings: dict, facts: dict) -> list[str]:
@@ -39,30 +41,97 @@ def unknown_facts(bindings: dict, facts: dict) -> list[str]:
     return out
 
 
+def missing_facts(
+    bindings: dict, facts: dict, *, required: Optional[list[str]] = None
+) -> list[str]:
+    """値が渡されていない fact を列挙する(P70。宣言順)。
+
+    値を取りに行って取れなかった(つなぎ込みの不具合)のか、値を取り違えた(語の
+    対応の不足)のかは直す先が違うので、知らない値(`unknown_facts`)と分けて数える。
+
+    `required` を渡すと、その列だけを見る(1つの判定が使う `required_facts`)。
+    渡さなければバインディング設定にある fact すべてを見る。
+    """
+    names = [f["variable"] for f in bindings.get("facts", [])]
+    if required is not None:
+        wanted = set(required)
+        names = [n for n in names if n in wanted]
+    return [n for n in names if n not in facts]
+
+
+def required_facts_of(model, decision_id: str) -> Optional[list[str]]:
+    """その判定が実際に読む fact を、DMN の情報要件からたどって集める(P70)。
+
+    バインディング設定はすべてのルートの和集合なので(D16)、そのまま欠けを見ると
+    「この判定が読まない列」まで欠けに数えてしまう。判定ごとの列は DMN の
+    `informationRequirement`(入力データと、たどる先の判定)から決まる。
+
+    たどれない(入力データの宣言が無い古いモデルなど)ときは `None` を返し、
+    呼び手はバインディング設定の fact すべてを見る。
+    """
+    decisions = getattr(model, "decisions", None)
+    names = getattr(model, "input_data_by_id", None)
+    if not decisions or names is None or decision_id not in decisions:
+        return None
+    out: list[str] = []
+    seen: set[str] = set()
+
+    def walk(dec_id: str) -> None:
+        if dec_id in seen:
+            return
+        seen.add(dec_id)
+        decision = decisions.get(dec_id)
+        if decision is None:
+            return
+        for input_id in getattr(decision, "required_input_ids", []):
+            name = names.get(input_id)
+            if name and name not in out:
+                out.append(name)
+        for sub in getattr(decision, "required_decision_ids", []):
+            walk(sub)
+
+    walk(decision_id)
+    return out
+
+
 def evaluate_scenario(
     model,
     decision_id: str,
     facts: dict,
     *,
     bindings: Optional[dict] = None,
+    required_facts: Optional[list[str]] = None,
 ) -> dict:
-    """バインディング設定の入口を通してから DMN を評価する(D46)。
+    """バインディング設定の入口を通してから DMN を評価する(D46・P70)。
 
-    知らない値があれば DMN を呼ばず、`decision = escalate` を返す。どの fact が
-    知らない値だったかは `_unknown_facts` に入れる(`_matched_rule` と同じく、
-    先頭が `_` のキーは評価の内訳)。
+    知らない値(D46)か、**値が渡されない列**(P70)があれば DMN を呼ばず、
+    `decision = escalate` を返す。どの fact がそうだったかは `_unknown_facts`・
+    `_missing_facts` に入れる(`_matched_rule` と同じく、先頭が `_` のキーは評価の
+    内訳)。理由コードは、知らない値があれば `unknown_fact_value`、欠けだけなら
+    `missing_fact_value` にし、**両方あるときは両方を記録する**。
 
     `bindings` を渡さない場合は入口の判定をせず、DMN をそのまま評価する
-    (DMN 単体の挙動を見たいとき)。
+    (DMN 単体の挙動を見たいとき)。`required_facts` を渡すと、欠けを見るのはその
+    列だけにする(1つの判定が使う列。バインディング設定はすべてのルートの和集合
+    なので、ほかの判定の列まで欠けとして数えないため。D16)。渡さなければ、
+    評価する判定が読む列を DMN の情報要件からたどって決める(`required_facts_of`)。
     """
     if bindings is not None:
         unknown = unknown_facts(bindings, facts)
-        if unknown:
-            return {
+        wanted = required_facts
+        if wanted is None:
+            wanted = required_facts_of(model, decision_id)
+        missing = missing_facts(bindings, facts, required=wanted)
+        if unknown or missing:
+            out = {
                 "decision": ESCALATE_DECISION,
-                "reason_code": ESCALATE_REASON,
-                "_unknown_facts": unknown,
+                "reason_code": ESCALATE_REASON if unknown else MISSING_REASON,
             }
+            if unknown:
+                out["_unknown_facts"] = unknown
+            if missing:
+                out["_missing_facts"] = missing
+            return out
     return model.evaluate(decision_id, facts)
 
 

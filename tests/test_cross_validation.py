@@ -36,6 +36,7 @@ from src.stage3_generate.wiring_generator import (
     SchemaWiringError,
     _check_c1_facts_available,
     _check_c2_new_facts_used,
+    _check_c13_unknown_value_entry,
     derive_required_facts,
     generate_wiring_bundle,
 )
@@ -1409,3 +1410,52 @@ def test_effective_values_follow_the_fact_type():
         },
     )
     assert effective_values_of(comparison) == ["一致", "不一致", "未提供"]
+
+
+# --------------------------------------------------------------------------
+# C13: 知らない値の入口(P69。第90回 パートA)
+# --------------------------------------------------------------------------
+
+
+def test_c13_catches_a_fact_without_a_binding():
+    """P69: ルートの fact にバインディング設定が無ければ配線を出さずに止める。"""
+    routing = {
+        "routes": [
+            {
+                "actor": "あおい",
+                "action": "送信",
+                "required_facts": ["role", "environment"],
+            }
+        ]
+    }
+    bindings = {
+        "facts": [{"variable": "role", "on_unknown_value": "escalate"}]
+    }
+    with pytest.raises(SchemaWiringError, match="C13検証失敗"):
+        _check_c13_unknown_value_entry(routing, bindings)
+
+
+def test_c13_catches_an_entry_that_does_not_escalate():
+    """P69: on_unknown_value が escalate でなければ止める（既定の行は許可のため）。"""
+    routing = {"routes": [{"required_facts": ["role"]}]}
+    bindings = {"facts": [{"variable": "role", "on_unknown_value": "allow"}]}
+    with pytest.raises(SchemaWiringError, match="escalate"):
+        _check_c13_unknown_value_entry(routing, bindings)
+    # 欄そのものが無い場合も止める
+    with pytest.raises(SchemaWiringError, match="C13検証失敗"):
+        _check_c13_unknown_value_entry(routing, {"facts": [{"variable": "role"}]})
+
+
+def test_c13_passes_for_the_current_wiring(
+    simple_ir, empty_registry, intermediate_ir, seeded_registry
+):
+    """P69: いまの配線（新しい表・既存の中間判定を参照する表）はこの検査を通る。"""
+    for ir, registry in ((simple_ir, empty_registry), (intermediate_ir, seeded_registry)):
+        bundle = generate_wiring_bundle(ir, registry=registry)
+        bound = {f["variable"]: f for f in bundle.bindings["facts"]}
+        assert bound, "バインディング設定に fact がある"
+        for route in bundle.routing_table["routes"]:
+            for variable in route["required_facts"]:
+                assert bound[variable]["on_unknown_value"] == "escalate"
+        # 検査そのものも通る（生成の中で呼ばれているが、明示しておく）
+        _check_c13_unknown_value_entry(bundle.routing_table, bundle.bindings)
