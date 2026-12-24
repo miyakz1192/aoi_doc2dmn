@@ -1,7 +1,9 @@
-"""表ごとの値の一覧と、値の関係(R9)・承認済みの表だけの配線(R10)の単体テスト。
+"""値ごとに答える形(R11)・値の関係での矛盾の確かめ(R12)・配線の行を消さない(R13)の
+単体テスト。承認済みの表だけの配線(R10)と、表ごとの値の一覧(R9)もここで確かめる。
 
-実行時の設計書 v0.2。LLM は呼ばない。値の関係は**テスト用の作り物**として承認済みに
-するが、登録簿(`registry/`)や正解には何も足さない。
+実行時の設計書 v0.3。LLM は呼ばない。値の関係は**第96回 付録2 の承認済みのもの**
+(`testdata/value_relations/value_relations_v1.json`)を読む。`registry/` や正解には
+何も足さない。
 """
 from __future__ import annotations
 
@@ -11,24 +13,41 @@ from pathlib import Path
 
 import pytest
 
-from src.runtime.decide import align_values, decide
-from src.runtime.values import align_for_table, approved_relations_of
+from src.runtime.decide import decide, resolve_for_target, table_values_of, targets_of
+from src.runtime.value_relations import attach_relations, load_value_relations
+from src.runtime.values import (
+    NO,
+    UNKNOWN,
+    YES,
+    AnswerFormError,
+    answers_for_table,
+    approved_relations_of,
+    contradictions_of,
+    normalize_answer,
+)
 from src.runtime.wiring_set import (
     UnapprovedTableError,
     WiringConflictError,
     _merge_fact,
     load_wiring_set,
 )
-from src.stage3_frontstage.run_level_eval import teach_table
+from src.stage3_frontstage.run_level_eval import load_compose_entries, teach_table
 from src.stage3_generate.ir_schema import clause_ir_from_json
 from src.stage3_generate.registry import Registry
 from src.stage3_generate.run_ir_gold import load_action_ledger, merge_action_ledger
-from src.stage3_generate.wiring_generator import generate_wiring_bundle
+from src.stage3_generate.wiring_generator import (
+    WiringOverwriteError,
+    generate_wiring_bundle,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 GOLD = REPO_ROOT / "testdata" / "ir_gold"
-#: テスト用の作り物の関係(人の承認の代わり)
+#: テスト用の作り物の承認者(関係そのものは承認済みのものを読む)
 APPROVER = "テスト（作り物）"
+
+MODEL = "overtime_assignment"
+MINE = "decision_overtime_assignment"
+OTHER = "decision_overtime_b"
 
 
 # --------------------------------------------------------------------------
@@ -40,20 +59,25 @@ def _second_clause_ir(first: dict) -> dict:
     """第21条第3項と同じ行為・同じモデルに、「妊産婦」を使う表を足す架空の条文。"""
     ir = copy.deepcopy(first)
     ir["clause_ref"] = "架空の条文 第99条（テスト用）"
-    ir["clause_text"] = "妊産婦であって請求した者については、深夜労働に従事させない。"
-    ir["target"] = {
-        "dmn_model": "overtime_assignment",
-        "entry_decision_id": "decision_overtime_b",
-    }
+    ir["clause_text"] = "妊産婦であって請求のあった者については、深夜労働に従事させない。"
+    ir["target"] = {"dmn_model": MODEL, "entry_decision_id": OTHER}
     ir["facts"] = {
         "new_facts": [],
         "referenced_facts": ["worker_category", "exemption_request", "work_type"],
-        "value_additions": {"worker_category": [{"value": "妊産婦", "approved_by": APPROVER}]},
+        "value_additions": {
+            "worker_category": [{"value": "妊産婦", "approved_by": APPROVER}],
+            "exemption_request": [{"value": "請求のあった", "approved_by": APPROVER}],
+        },
     }
     table = ir["new_decision_tables"][0]
     table["decision_table_id"] = "dt_overtime_b"
-    table["decision_id"] = "decision_overtime_b"
+    table["decision_id"] = OTHER
     table["decision_name"] = "深夜労働可否判定（テスト）"
+    table["column_values"] = {
+        "worker_category": ["妊産婦", "その他"],
+        "exemption_request": ["請求のあった", "その他"],
+        "work_type": ["深夜労働", "その他"],
+    }
     table["rule_rows"] = [
         {
             "row_id": "id_r_b_1",
@@ -61,7 +85,7 @@ def _second_clause_ir(first: dict) -> dict:
             "position": 1,
             "conditions": {
                 "worker_category": "妊産婦",
-                "exemption_request": "請求した者",
+                "exemption_request": "請求のあった",
                 "work_type": "深夜労働",
             },
             "outputs": {"decision": "禁止", "reason_code": "test_prohibited"},
@@ -70,7 +94,11 @@ def _second_clause_ir(first: dict) -> dict:
             "row_id": "id_r_b_2",
             "decision_table_id": "dt_overtime_b",
             "position": 2,
-            "conditions": {"worker_category": "-", "exemption_request": "-", "work_type": "-"},
+            "conditions": {
+                "worker_category": "-",
+                "exemption_request": "-",
+                "work_type": "-",
+            },
             "outputs": {"decision": "許可", "reason_code": "not_prohibited_combination"},
         },
     ]
@@ -86,226 +114,553 @@ def _second_clause_ir(first: dict) -> dict:
     return ir
 
 
-def _build(tmp_path: Path, *, relations=None, approved=True) -> Path:
-    """2つの表(妊娠中の女性／妊産婦)が同じ行為に付いた配線を書き出す。"""
+def _bundles(tmp_path: Path, *, approved=True):
+    """2つの条文の束を作る（書き出しはしない）。"""
     work = tmp_path / "wiring"
     work.mkdir(parents=True, exist_ok=True)
     registry = merge_action_ledger(
-        Registry.load(REPO_ROOT / "registry" / "registry.json"), load_action_ledger(GOLD)
+        Registry.load(REPO_ROOT / "registry" / "registry.json"),
+        load_action_ledger(GOLD),
     )
     gold = json.loads((GOLD / "mhlw_r7dec_art21_3.json").read_text(encoding="utf-8"))
-    payloads = [gold["ir"], _second_clause_ir(gold["ir"])]
-    routes: list[dict] = []
-    for index, payload in enumerate(payloads):
+    out = []
+    for index, payload in enumerate([gold["ir"], _second_clause_ir(gold["ir"])]):
         if approved:
             payload = dict(payload, human_review_status="approved")
         ir = clause_ir_from_json(payload)
         bundle = generate_wiring_bundle(ir, registry=registry, dmn_dir=work)
-        if relations:
-            # R9: 承認済みの値の関係を、バインディング設定と層3の両方に足す
-            for fact in bundle.bindings["facts"]:
-                if fact["variable"] in relations:
-                    fact["value_relations"] = relations[fact["variable"]]
-            for fact in bundle.registry["fact_registry"]:
-                if fact["variable"] in relations:
-                    fact["value_relations"] = relations[fact["variable"]]
-        bundle.write_all(
-            work, ir.target.dmn_model, registry_basename=f"clause{index}"
-        )
-        routes.extend(bundle.routing_table["routes"])
+        # DMN は束ごとに書き出す（2つ目は1つ目の表も含んだ1枚になる）
+        (work / f"{MODEL}.dmn").write_text(bundle.dmn_xml, encoding="utf-8")
+        out.append(bundle)
         if index == 0:
             teach_table(registry, gold)
-    # 2つの条文の最終判定が同じ DMN モデルにあるので、あとの束のルーティング表が
-    # 前の束のそれを上書きする。実行時は1枚の表として引くので、ここで足し合わせる
-    (work / "overtime_assignment_routing.json").write_text(
+    return work, out
+
+
+def _build(tmp_path: Path, *, relations=True, approved=True) -> Path:
+    """2つの表（妊娠中の女性／妊産婦）が同じ行為に付いた配線を書き出す。
+
+    2つの条文の最終判定が同じ DMN モデルにあるので、束の書き出し(`write_all`)を
+    そのまま2回呼ぶと R13 で止まる。ここでは実行時に読む1枚の形(行の足し合わせ・
+    fact の和集合)を手で書く。R13 そのものは別のテストで確かめる。
+    """
+    work, bundles = _bundles(tmp_path, approved=approved)
+    routes: list[dict] = []
+    facts: dict[str, dict] = {}
+    for index, bundle in enumerate(bundles):
+        routes.extend(bundle.routing_table["routes"])
+        for fact in bundle.bindings["facts"]:
+            facts[fact["variable"]] = (
+                _merge_fact(facts[fact["variable"]], fact)
+                if fact["variable"] in facts
+                else dict(fact)
+            )
+        (work / f"clause{index}_registry.json").write_text(
+            json.dumps(bundle.registry, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+    (work / f"{MODEL}_routing.json").write_text(
         json.dumps({"routes": routes}, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    (work / f"{MODEL}_bindings.json").write_text(
+        json.dumps({"dmn_model": MODEL, "facts": list(facts.values())},
+                   ensure_ascii=False, indent=2),
+        encoding="utf-8",
     )
     return work
 
 
-def _relation(a: str, b: str, kind: str, approved_by=APPROVER) -> dict:
-    return {"values": [a, b], "relation": kind, "approved_by": approved_by}
+def _wiring(tmp_path: Path, *, relations=True, approved=True):
+    wiring = load_wiring_set(
+        _build(tmp_path, approved=approved),
+        allow_unapproved=not approved,
+    )
+    if relations:
+        # R12: 第96回 付録2 の承認済みの関係（妊産婦 ⊃ 妊娠中の女性 など）
+        attach_relations(wiring, load_value_relations(root=REPO_ROOT))
+    return wiring
 
 
-def _request(worker: str, **over) -> dict:
-    facts = {
-        "worker_category": worker,
-        "exemption_request": "請求した者",
-        "work_type": "深夜労働",
+def _answer(**over) -> dict:
+    """用紙の形の答え（すべての値に「いいえ」を入れてから上書きする）。"""
+    base = {
+        "worker_category": {
+            "妊娠中の女性": NO,
+            "産後1年を経過しない女性労働者": NO,
+            "18歳未満の者": NO,
+            "妊産婦": NO,
+            "その他": NO,
+        },
+        "exemption_request": {"請求した者": NO, "請求のあった": NO, "その他": NO},
+        "work_type": {
+            "時間外労働": NO,
+            "休日労働": NO,
+            "深夜労働": NO,
+            "その他": NO,
+        },
     }
-    facts.update(over)
+    for variable, answers in over.items():
+        base[variable] = dict(base[variable], **answers)
+    return base
+
+
+def _request(answers: dict) -> dict:
     return {
         "actor": "あおい",
         "action": "労働指示",
         "request_id": "test",
-        "facts": facts,
+        "facts": answers,
     }
 
 
+def _result(record: dict, decision_id: str) -> dict:
+    return next(d for d in record["decisions"] if d["decision_id"] == decision_id)[
+        "result"
+    ]
+
+
 # --------------------------------------------------------------------------
-# R9: 表ごとの値の一覧(5つの行)
+# R9: 表ごとの値の一覧と、用紙(すべての表の値の和集合)
 # --------------------------------------------------------------------------
 
 
 def test_the_wiring_carries_each_table_s_own_values(tmp_path):
     """層1の `column_values` が配線から読める（決定表のセルから逆算していない）。"""
-    wiring = load_wiring_set(_build(tmp_path))
-    assert wiring.values_of("decision_overtime_assignment", "worker_category") == [
+    wiring = _wiring(tmp_path)
+    assert wiring.values_of(MINE, "worker_category") == [
         "妊娠中の女性",
         "産後1年を経過しない女性労働者",
         "18歳未満の者",
         "その他",
     ]
-    assert wiring.values_of("decision_overtime_b", "worker_category") == [
+    assert wiring.values_of(OTHER, "worker_category") == ["妊産婦", "その他"]
+
+
+def test_the_form_lists_the_values_of_every_table_of_the_request(tmp_path):
+    """R11(2): 用紙は、その要求で評価するすべての表の値を合わせたもの。"""
+    wiring = _wiring(tmp_path)
+    values = table_values_of(wiring, targets_of(wiring, "あおい", "労働指示"))
+    assert values["worker_category"] == [
+        "妊娠中の女性",
+        "産後1年を経過しない女性労働者",
+        "18歳未満の者",
         "妊産婦",
-        "その他",
     ]
+    assert "請求のあった" in values["exemption_request"]
 
 
-def test_a_value_the_table_lists_passes_through(tmp_path):
-    """1行目: その表の一覧にある値は、そのまま渡す。"""
-    wiring = load_wiring_set(_build(tmp_path))
-    record = decide(_request("妊娠中の女性"), wiring)
-    assert record["decision"] == "禁止"
-    assert not record.get("values_adjusted")
+# --------------------------------------------------------------------------
+# R11: 値ごとに答える(入口の6行)
+# --------------------------------------------------------------------------
 
 
-def test_a_value_outside_the_registry_still_goes_to_a_person(tmp_path):
-    """2行目: 層3にも無い値は、これまでどおり知らない値として人に回す（D46）。"""
-    wiring = load_wiring_set(_build(tmp_path))
-    record = decide(_request("＠知らない語＠"), wiring)
+def test_a_missing_answer_goes_to_a_person(tmp_path):
+    """1行目: その表の値か「その他」に答えが無ければ、人に回す（欠け）。"""
+    wiring = _wiring(tmp_path)
+    answers = _answer(worker_category={"妊娠中の女性": YES})
+    del answers["worker_category"]["18歳未満の者"]
+    record = decide(_request(answers), wiring)
+    result = _result(record, MINE)
+    assert result["reason_code"] == "missing_fact_value"
+    assert result["_missing_facts"] == ["worker_category"]
+
+
+def test_a_declared_unknown_answer_goes_to_a_person(tmp_path):
+    """1行目: 「分からない」も欠けと同じに扱い、内訳で分ける（R2）。"""
+    wiring = _wiring(tmp_path)
+    answers = _answer(worker_category={"妊娠中の女性": UNKNOWN})
+    record = decide(_request(answers), wiring)
+    result = _result(record, MINE)
+    assert result["reason_code"] == "missing_fact_value"
+    assert result["_unknown_declared"] == ["worker_category"]
+
+
+def test_an_answer_for_a_word_not_on_the_form_goes_to_a_person(tmp_path):
+    """2行目: 用紙に無い語への答えは、その fact を読む判定を人に回す。"""
+    wiring = _wiring(tmp_path)
+    answers = _answer(worker_category={"妊娠中の女性": YES, "＠知らない語＠": YES})
+    record = decide(_request(answers), wiring)
+    result = _result(record, MINE)
+    assert result["reason_code"] == "unknown_fact_value"
+    assert result["_unlisted_answers"][0]["values"] == ["＠知らない語＠"]
+
+
+def test_an_answer_with_no_yes_at_all_goes_to_a_person(tmp_path):
+    """4行目: 「はい」が1つも無い答えは、矛盾として人に回す。"""
+    wiring = _wiring(tmp_path)
+    record = decide(_request(_answer()), wiring)  # すべて「いいえ」
+    result = _result(record, MINE)
+    assert result["reason_code"] == "unknown_fact_value"
+    assert result["_contradictions"][0]["kind"] == "no_yes"
+
+
+def test_the_yes_values_of_that_table_are_passed(tmp_path):
+    """5行目: その表の値の「はい」をすべて渡す（「その他」も「はい」なら足す）。"""
+    wiring = _wiring(tmp_path)
+    answers = _answer(
+        worker_category={"妊娠中の女性": YES, "18歳未満の者": YES, "妊産婦": YES},
+        exemption_request={"請求した者": YES, "請求のあった": YES},
+        work_type={"深夜労働": YES},
+    )
+    record = decide(_request(answers), wiring)
+    mine = next(d for d in record["decisions"] if d["decision_id"] == MINE)
+    assert mine["values_passed"]["worker_category"] == ["妊娠中の女性", "18歳未満の者"]
+    # 「妊産婦」はこの表の値ではないので渡さない（ほかの表には渡る）
+    other = next(d for d in record["decisions"] if d["decision_id"] == OTHER)
+    assert other["values_passed"]["worker_category"] == ["妊産婦"]
+
+
+def test_all_no_on_that_table_becomes_other(tmp_path):
+    """6行目: その表の値がすべて「いいえ」で、ほかに「はい」があれば「その他」。"""
+    wiring = _wiring(tmp_path)
+    answers = _answer(
+        worker_category={"妊産婦": YES, "妊娠中の女性": YES},
+        exemption_request={"請求した者": YES, "請求のあった": YES},
+        work_type={"深夜労働": YES},
+    )
+    answers["worker_category"]["妊娠中の女性"] = NO
+    answers["worker_category"]["妊産婦"] = NO
+    answers["worker_category"]["その他"] = YES
+    record = decide(_request(answers), wiring)
+    mine = next(d for d in record["decisions"] if d["decision_id"] == MINE)
+    assert mine["values_passed"]["worker_category"] == ["その他"]
+
+
+def test_the_old_single_value_form_is_refused(tmp_path):
+    """R11(5): 値を1つだけ渡す古い形は、passthrough では受け付けない。"""
+    wiring = _wiring(tmp_path)
+    record = decide(_request(dict(_answer(), worker_category="妊娠中の女性")), wiring)
+    assert record["collected"]["bad_form"] == ["worker_category"]
     assert record["decision"] == "escalate"
-    assert record["reason_code"] == "unknown_fact_value"
+    with pytest.raises(AnswerFormError):
+        normalize_answer("妊娠中の女性")
 
 
-def test_an_approved_synonym_is_rewritten_for_that_table(tmp_path):
-    """3行目: 一覧の値の1つと承認済みの同義なら、その値に直して渡す。"""
-    relations = {"worker_category": [_relation("妊産婦", "妊娠中の女性", "synonym")]}
-    wiring = load_wiring_set(_build(tmp_path, relations=relations))
-    record = decide(_request("妊産婦"), wiring)
+def test_every_combination_is_evaluated_and_the_strictest_wins(tmp_path):
+    """R11(b): 渡すものが複数なら、すべての組み合わせを評価して最も厳しい結論を採る。
+
+    {妊娠中の女性・18歳未満の者} が「はい」、請求は「その他」、深夜労働 → 禁止
+    （妊娠中の女性だけなら許可だが、18歳未満の者は請求がなくても深夜労働は禁止）。
+    「妊産婦」も「はい」にするのは、承認済みの関係 42（妊産婦 ⊃ 妊娠中の女性）で
+    必ず「はい」になる値だからである（「いいえ」のままだと矛盾として人に回る）。
+    """
+    wiring = _wiring(tmp_path)
+    answers = _answer(
+        worker_category={"妊娠中の女性": YES, "18歳未満の者": YES, "妊産婦": YES},
+        exemption_request={"その他": YES},
+        work_type={"深夜労働": YES},
+    )
+    record = decide(_request(answers), wiring)
+    mine = next(d for d in record["decisions"] if d["decision_id"] == MINE)
+    assert mine["result"]["decision"] == "禁止"
+    combos = mine["combinations"]
+    assert len(combos) == 2
+    assert {c["decision"] for c in combos} == {"許可", "禁止"}
+    assert [c["decision"] for c in combos if c["chosen"]] == ["禁止"]
+
+
+def test_both_tables_see_their_own_value_and_the_result_is_prohibited(tmp_path):
+    """{妊産婦・妊娠中の女性} が「はい」、請求した者・請求のあった が「はい」、
+    深夜労働 → 禁止（承認済みの関係 42・23 に反しない答え）。"""
+    wiring = _wiring(tmp_path)
+    answers = _answer(
+        worker_category={"妊産婦": YES, "妊娠中の女性": YES},
+        exemption_request={"請求した者": YES, "請求のあった": YES},
+        work_type={"深夜労働": YES},
+    )
+    record = decide(_request(answers), wiring)
     assert record["decision"] == "禁止"
-    adjusted = record["values_adjusted"]
-    assert [(a["from"], a["to"], a["kind"]) for a in adjusted] == [
-        ("妊産婦", "妊娠中の女性", "synonym")
-    ]
+    assert _result(record, MINE)["decision"] == "禁止"
+    assert _result(record, OTHER)["decision"] == "禁止"
 
 
-def test_a_value_distinct_from_every_listed_value_becomes_other(tmp_path):
-    """4行目: その表のすべての値と承認済みの「別物」なら「その他」に直して渡す。"""
-    relations = {
-        "worker_category": [
-            _relation("妊産婦", "妊娠中の女性", "distinct"),
-            _relation("妊産婦", "産後1年を経過しない女性労働者", "distinct"),
-            _relation("妊産婦", "18歳未満の者", "distinct"),
-        ]
-    }
-    wiring = load_wiring_set(_build(tmp_path, relations=relations))
-    record = decide(_request("妊産婦"), wiring)
-    own = next(
-        d for d in record["decisions"] if d["decision_id"] == "decision_overtime_assignment"
+def test_one_more_yes_never_removes_a_prohibition(tmp_path):
+    """「はい」を1つ足しても、その表の「はい」の値で出ていた禁止は消えない。"""
+    wiring = _wiring(tmp_path)
+    base = _answer(
+        worker_category={"妊娠中の女性": YES, "妊産婦": YES},
+        exemption_request={"請求した者": YES, "請求のあった": YES},
+        work_type={"深夜労働": YES},
     )
-    assert own["result"]["decision"] == "許可"
-    assert [a["to"] for a in own["values_adjusted"]] == ["その他"]
-
-
-def test_an_overlapping_or_unconfirmed_value_goes_to_a_person(tmp_path):
-    """5行目: 重なる・未確認・未承認は人に回し、内訳を残す。"""
-    wiring = load_wiring_set(_build(tmp_path))  # 関係を1つも付けない＝未確認
-    record = decide(_request("妊産婦"), wiring)
-    own = next(
-        d for d in record["decisions"] if d["decision_id"] == "decision_overtime_assignment"
-    )
-    assert own["result"]["decision"] == "escalate"
-    assert own["result"]["reason_code"] == "unknown_fact_value"
-    unconfirmed = own["result"]["_unconfirmed_values"]
-    assert unconfirmed[0]["variable"] == "worker_category"
-    assert unconfirmed[0]["value"] == "妊産婦"
-    assert "妊娠中の女性" in unconfirmed[0]["unconfirmed_with"]
-    # 重なると確認済みでも同じ（その表は人に回す。合成は「妊産婦」を挙げている
-    # もう1つの表の禁止が勝つので、全体では禁止になる＝安全側）
-    relations = {"worker_category": [_relation("妊産婦", "妊娠中の女性", "overlap")]}
-    wiring = load_wiring_set(_build(tmp_path / "overlap", relations=relations))
-    record = decide(_request("妊産婦"), wiring)
-    overlapped = next(
-        d
-        for d in record["decisions"]
-        if d["decision_id"] == "decision_overtime_assignment"
-    )
-    assert overlapped["result"]["decision"] == "escalate"
+    assert _result(decide(_request(base), wiring), MINE)["decision"] == "禁止"
+    more = copy.deepcopy(base)
+    more["worker_category"]["18歳未満の者"] = YES
+    assert _result(decide(_request(more), wiring), MINE)["decision"] == "禁止"
+    assert decide(_request(more), wiring)["decision"] == "禁止"
 
 
 def test_the_overlapping_combination_is_not_allowed(tmp_path):
     """第94回の要点: {妊産婦・請求した者・深夜労働} が許可にならない。"""
-    wiring = load_wiring_set(_build(tmp_path))
-    record = decide(_request("妊産婦"), wiring)
-    assert record["decision"] in ("escalate", "禁止")
+    wiring = _wiring(tmp_path)
+    answers = _answer(
+        worker_category={"妊産婦": YES},
+        exemption_request={"請求した者": YES},
+        work_type={"深夜労働": YES},
+    )
+    record = decide(_request(answers), wiring)
     assert record["decision"] != "許可"
+    # 妊産婦だけが「はい」で妊娠中の女性が「いいえ」は、関係 42 に反するので人に回る
+    assert record["decision"] == "escalate"
+
+
+# --------------------------------------------------------------------------
+# R12: 値の関係は、答えの矛盾を見つけることだけに使う
+# --------------------------------------------------------------------------
+
+
+def test_the_three_kinds_of_contradiction_go_to_a_person():
+    """`distinct` が両方「はい」／`synonym` の答え違い／`includes` の向き違い。"""
+    relations = [
+        ("distinct", ("a", "b")),
+        ("synonym", ("c", "d")),
+        ("includes", ("広い", "狭い")),
+    ]
+    kinds = lambda answer: [  # noqa: E731
+        c["kind"] for c in contradictions_of(answer, relations)
+    ]
+    assert kinds({"a": YES, "b": YES}) == ["distinct"]
+    assert kinds({"a": YES, "b": NO}) == []
+    assert kinds({"c": YES, "d": NO}) == ["synonym"]
+    assert kinds({"c": YES, "d": YES}) == []
+    assert kinds({"広い": NO, "狭い": YES}) == ["includes"]
+    assert kinds({"広い": YES, "狭い": NO}) == []
+    # 答えが無い値は確かめようがないので飛ばす
+    assert kinds({"a": YES}) == []
+
+
+def test_a_narrow_yes_with_a_broad_no_stops_that_decision(tmp_path):
+    """R12: 狭い値が「はい」で広い値が「いいえ」（42）なら人に回る。"""
+    wiring = _wiring(tmp_path)
+    answers = _answer(
+        worker_category={"妊娠中の女性": YES},  # 妊産婦は「いいえ」のまま
+        exemption_request={"請求した者": YES, "請求のあった": YES},
+        work_type={"深夜労働": YES},
+    )
+    record = decide(_request(answers), wiring)
+    result = _result(record, MINE)
+    assert result["reason_code"] == "unknown_fact_value"
+    assert [c["kind"] for c in result["_contradictions"]] == ["includes"]
+
+
+def test_a_broad_yes_with_a_narrow_no_does_not_stop(tmp_path):
+    """RU7: 広い値だけが「はい」（妊産婦＝はい、妊娠中＝いいえ）は止めない。"""
+    wiring = _wiring(tmp_path)
+    answers = _answer(
+        worker_category={"妊産婦": YES},
+        exemption_request={"請求した者": YES, "請求のあった": YES},
+        work_type={"深夜労働": YES},
+    )
+    record = decide(_request(answers), wiring)
+    assert not _result(record, MINE).get("_contradictions")
+    # 「妊産婦」を挙げているもう1つの表は禁止になるので、合成では禁止（安全側）
+    assert record["decision"] == "禁止"
+
+
+def test_two_distinct_values_answered_yes_stop_that_decision(tmp_path):
+    """R12: 別物の組が両方「はい」なら人に回る（テスト用の作り物の関係で確かめる）。"""
+    wiring = _wiring(tmp_path)
+    wiring.facts["worker_category"]["value_relations"].append(
+        {
+            "values": ["妊娠中の女性", "18歳未満の者"],
+            "relation": "distinct",
+            "approved_by": APPROVER,
+        }
+    )
+    answers = _answer(
+        worker_category={"妊娠中の女性": YES, "18歳未満の者": YES, "妊産婦": YES},
+        exemption_request={"請求した者": YES, "請求のあった": YES},
+        work_type={"深夜労働": YES},
+    )
+    record = decide(_request(answers), wiring)
+    result = _result(record, MINE)
+    assert result["reason_code"] == "unknown_fact_value"
+    assert [c["kind"] for c in result["_contradictions"]] == ["distinct"]
+
+
+def test_a_synonym_answered_differently_stops_that_decision(tmp_path):
+    """R12: 同義（23: 請求のあった／請求した者）で答えが違えば人に回る。"""
+    wiring = _wiring(tmp_path)
+    answers = _answer(
+        worker_category={"妊娠中の女性": YES, "妊産婦": YES},
+        exemption_request={"請求した者": YES, "請求のあった": NO},
+        work_type={"深夜労働": YES},
+    )
+    record = decide(_request(answers), wiring)
+    result = _result(record, MINE)
+    assert result["reason_code"] == "unknown_fact_value"
+    assert [c["kind"] for c in result["_contradictions"]] == ["synonym"]
 
 
 def test_an_unapproved_relation_is_not_used(tmp_path):
     """承認者のいない関係は使わない（未確認と同じ）。"""
-    relations = {
-        "worker_category": [
-            _relation("妊産婦", "妊娠中の女性", "synonym", approved_by=None)
+    wiring = _wiring(tmp_path, relations=False)
+    for fact in wiring.facts.values():
+        fact["value_relations"] = [
+            {"values": ["妊産婦", "妊娠中の女性"], "relation": "includes",
+             "approved_by": None}
         ]
-    }
-    wiring = load_wiring_set(_build(tmp_path, relations=relations))
-    record = decide(_request("妊産婦"), wiring)
-    own = next(
-        d
-        for d in record["decisions"]
-        if d["decision_id"] == "decision_overtime_assignment"
+    answers = _answer(
+        worker_category={"妊産婦": YES},
+        exemption_request={"請求した者": YES, "請求のあった": YES},
+        work_type={"深夜労働": YES},
     )
-    assert own["result"]["decision"] == "escalate"
-    assert not record.get("values_adjusted")
-
-
-def test_other_decisions_keep_their_own_value(tmp_path):
-    """直すのはその判定に渡す値だけで、ほかの判定に渡す値は変えない。"""
-    relations = {
-        "worker_category": [
-            _relation("妊産婦", "妊娠中の女性", "distinct"),
-            _relation("妊産婦", "産後1年を経過しない女性労働者", "distinct"),
-            _relation("妊産婦", "18歳未満の者", "distinct"),
-        ]
-    }
-    wiring = load_wiring_set(_build(tmp_path, relations=relations))
-    record = decide(_request("妊産婦"), wiring)
-    by_id = {d["decision_id"]: d for d in record["decisions"]}
-    # 「妊産婦」を挙げている表はそのまま（直していない）ので、その表は禁止になる
-    assert by_id["decision_overtime_b"]["result"]["decision"] == "禁止"
-    assert not by_id["decision_overtime_b"].get("values_adjusted")
-    # 挙げていない表には「その他」で渡っている
-    assert by_id["decision_overtime_assignment"]["values_adjusted"][0]["to"] == "その他"
+    record = decide(_request(answers), wiring)
+    # 関係を使わないので矛盾にはならず、表ごとの値で評価される（もう1つの表が禁止）
     assert record["decision"] == "禁止"
+    assert not _result(record, MINE).get("_contradictions")
 
 
-def test_distinct_hits_the_complement_row(tmp_path):
-    """「別物」を元の語のまま渡すと当たらない行（セルが「その他」）に当たる。
+def test_relations_only_add_escalations(tmp_path):
+    """R12: 関係を入れても、人に回った件のほかは結論が変わらない。"""
+    cases = [
+        _answer(
+            worker_category={"妊娠中の女性": YES, "妊産婦": YES},
+            exemption_request={"請求した者": YES, "請求のあった": YES},
+            work_type={"深夜労働": YES},
+        ),
+        _answer(
+            worker_category={"18歳未満の者": YES},
+            exemption_request={"その他": YES},
+            work_type={"深夜労働": YES},
+        ),
+        _answer(
+            worker_category={"妊産婦": YES},
+            exemption_request={"請求した者": YES},
+            work_type={"深夜労働": YES},
+        ),
+        _answer(
+            worker_category={"その他": YES},
+            exemption_request={"その他": YES},
+            work_type={"その他": YES},
+        ),
+    ]
+    with_relations = _wiring(tmp_path / "with")
+    without = _wiring(tmp_path / "without", relations=False)
+    changed = 0
+    for answers in cases:
+        got = decide(_request(answers), with_relations)
+        base = decide(_request(answers), without)
+        if got["decision"] == base["decision"]:
+            continue
+        # 違ってよいのは「人に回った」側だけ
+        assert got["decision"] == "escalate", (got["decision"], base["decision"])
+        changed += 1
+    assert changed >= 1
 
-    第2項の表は「妊産婦・18歳未満の者**以外**は禁止」のような補集合の行を持たないので、
-    ここでは入口の振る舞いで確かめる: 「その他」に直すと既定の行（許可）に落ち、
-    直さずに元の語で渡すと入口が止める（どちらも黙って通らない）。
+
+def test_the_approved_relations_are_the_43_pairs():
+    """付録2 の43組が読める（同義1・広い値7・別物13・重なる22）。"""
+    relations = load_value_relations(root=REPO_ROOT)
+    kinds: dict[str, int] = {}
+    for items in relations.values():
+        for item in items:
+            kinds[item["relation"]] = kinds.get(item["relation"], 0) + 1
+            assert item["approved_by"] == "Kazuhiro"
+    assert kinds == {"synonym": 1, "includes": 7, "distinct": 13, "overlap": 22}
+
+
+# --------------------------------------------------------------------------
+# R11(3) の表そのもの(入口の関数)と、(h)「その他もある」
+# --------------------------------------------------------------------------
+
+
+def test_answers_for_table_follows_the_six_rows():
+    """入口の6行を、関数そのもので固定する。"""
+    listed = ["合意した相手", "その他"]
+    form = ["合意した相手", "他者"]
+    full = {"合意した相手": NO, "他者": NO, "その他": NO}
+    # 1行目: 答えが無い／分からない
+    assert answers_for_table({"合意した相手": YES}, listed, form).missing == ["その他"]
+    assert answers_for_table(
+        dict(full, **{"合意した相手": UNKNOWN}), listed, form
+    ).unknown_declared == ["合意した相手"]
+    # 2行目: 用紙に無い語
+    assert answers_for_table(
+        dict(full, **{"＠知らない語＠": YES}), listed, form
+    ).unlisted == ["＠知らない語＠"]
+    # 4行目: 「はい」が1つも無い
+    assert answers_for_table(full, listed, form).contradictions[0]["kind"] == "no_yes"
+    # 5行目: その表の値の「はい」（「その他」も「はい」なら足す）
+    got = answers_for_table(dict(full, **{"合意した相手": YES}), listed, form)
+    assert got.values == ["合意した相手"] and got.ok
+    got = answers_for_table(
+        dict(full, **{"合意した相手": YES, "その他": YES}), listed, form
+    )
+    assert got.values == ["合意した相手", "その他"]
+    # 6行目: その表の値はすべて「いいえ」で、ほかに「はい」がある
+    assert answers_for_table(dict(full, **{"他者": YES}), listed, form).values == [
+        "その他"
+    ]
+
+
+def test_sharing_with_an_agreed_partner_and_others_is_not_allowed():
+    """共有相手が「合意した相手」と「その他」の両方「はい」なら、許可にしない。
+
+    条文が「合意した相手に限る」と書くと、禁止の行のセルは補集合（予約語
+    「その他」）になる（P48）。必要な側の値だけを「はい」と答えても、対象外の相手にも
+    同時に当てはまるなら、組み合わせのどれかが禁止の行に当たる（R11(b)）。
     """
-    listed = ["妊娠中の女性", "その他"]
-    relations = {frozenset(("妊産婦", "妊娠中の女性")): "distinct"}
-    assert align_for_table("妊産婦", listed, relations)[0] == "その他"
-    assert align_for_table("妊産婦", listed, {})[0] is None
+    from src.runtime.scenarios import gold_table_result, group_value_lists
 
-
-def test_the_entry_skips_comparison_columns(tmp_path):
-    """比較型の列は R9 の対象外（値はプリミティブの定義で決まる。D59）。"""
-    wiring = load_wiring_set(_build(tmp_path))
-    wiring.facts["worker_category"] = dict(
-        wiring.facts["worker_category"], primitive="fuzzy_match_name"
+    registry = Registry.load(REPO_ROOT / "registry" / "registry.json")
+    entries = load_compose_entries(registry, root=REPO_ROOT)
+    entry = next(
+        e for e in entries if e["gold_id"] == "ipa_secguide_v4_5_6_share"
     )
-    values, adjusted, unconfirmed = align_values(
+    group = [e for e in entries if e["action"] == entry["action"]]
+    form = group_value_lists(group)
+    answers = {}
+    for column in entry["columns"]:
+        answers[column.variable] = {
+            v: NO for v in form.get(column.variable, column.values)
+        }
+        answers[column.variable]["その他"] = NO
+    # 社外秘の情報ファイルを、合意した相手に共有する（必要な側の値が「はい」）
+    for column in entry["columns"]:
+        for value in column.values:
+            if value != "その他":
+                answers[column.variable][value] = YES
+                break
+    allowed = gold_table_result(entry, answers, {}, form)
+    assert allowed["decision"] == "許可"
+    # 「その他」（合意していない相手）にも同時に当てはまる → 許可にならない
+    answers["share_partner"]["その他"] = YES
+    got = gold_table_result(entry, answers, {}, form)
+    assert got["decision"] != "許可"
+
+
+def test_the_entry_passes_comparison_columns_as_one_value(tmp_path):
+    """比較型の列は値を1つ渡す（値ごとに答えない。D59）。"""
+    wiring = _wiring(tmp_path)
+    wiring.facts["work_type"] = dict(
+        wiring.facts["work_type"], primitive="fuzzy_match_name"
+    )
+    answers = dict(
+        _answer(
+            worker_category={"妊娠中の女性": YES, "妊産婦": YES},
+            exemption_request={"請求した者": YES, "請求のあった": YES},
+        ),
+        work_type="深夜労働",
+    )
+    values = resolve_for_target(
         wiring,
-        wiring.model_of("overtime_assignment"),
-        "decision_overtime_assignment",
-        {"worker_category": "妊産婦"},
+        wiring.model_of(MODEL),
+        MINE,
+        _collected(wiring, answers),
+        table_values_of(wiring, targets_of(wiring, "あおい", "労働指示")),
     )
-    assert unconfirmed == [] and adjusted == []
+    assert values.passed["work_type"] == ["深夜労働"]
+    assert not values.stopped
+
+
+def _collected(wiring, answers):
+    from src.runtime.decide import collect_values
+
+    return collect_values(
+        {"facts": answers},
+        wiring,
+        list(answers),
+        table_values_of(wiring, targets_of(wiring, "あおい", "労働指示")),
+    )
 
 
 # --------------------------------------------------------------------------
@@ -320,14 +675,18 @@ def test_the_bundles_are_merged_as_a_union():
         "primitive": "passthrough",
         "possible_values": ["a", "その他"],
         "value_aliases": [{"alias": "A", "value": "a", "approved_by": "人"}],
-        "value_relations": [{"values": ["a", "b"], "relation": "distinct", "approved_by": "人"}],
+        "value_relations": [
+            {"values": ["a", "b"], "relation": "distinct", "approved_by": "人"}
+        ],
     }
     second = {
         "variable": "x",
         "primitive": "passthrough",
         "possible_values": ["b", "その他"],
         "value_aliases": [{"alias": "B", "value": "b", "approved_by": "人"}],
-        "value_relations": [{"values": ["a", "c"], "relation": "synonym", "approved_by": "人"}],
+        "value_relations": [
+            {"values": ["a", "c"], "relation": "synonym", "approved_by": "人"}
+        ],
     }
     merged = _merge_fact(first, second)
     assert merged["possible_values"] == ["a", "b", "その他"]
@@ -370,6 +729,13 @@ def test_a_conflict_between_bundles_stops(second):
         _merge_fact(first, second)
 
 
+def test_the_approved_relations_are_read_from_the_bindings(tmp_path):
+    """承認済みの関係はバインディング設定から読む（向きも保つ）。"""
+    wiring = _wiring(tmp_path)
+    got = approved_relations_of(wiring.facts["worker_category"])
+    assert ("includes", ("妊産婦", "妊娠中の女性")) in got
+
+
 # --------------------------------------------------------------------------
 # R10: 承認済みの表だけを配線に入れる
 # --------------------------------------------------------------------------
@@ -380,7 +746,7 @@ def test_an_unapproved_table_stops_the_wiring(tmp_path):
     work = _build(tmp_path, approved=False)
     with pytest.raises(UnapprovedTableError) as excinfo:
         load_wiring_set(work)
-    assert "decision_overtime_assignment" in str(excinfo.value)
+    assert MINE in str(excinfo.value)
     # 指定したときだけ通る。どの表が未承認かは記録に残る
     wiring = load_wiring_set(work, allow_unapproved=True)
     assert [u["decision_id"] for u in wiring.unapproved]
@@ -389,13 +755,45 @@ def test_an_unapproved_table_stops_the_wiring(tmp_path):
 
 def test_approved_tables_load_without_the_exception(tmp_path):
     """承認済みの表だけの配線は、指定なしで読める（R10）。"""
-    wiring = load_wiring_set(_build(tmp_path))
+    wiring = _wiring(tmp_path)
     assert wiring.unapproved == []
-    assert wiring.review_status["decision_overtime_assignment"] == "approved"
+    assert wiring.review_status[MINE] == "approved"
 
 
 # --------------------------------------------------------------------------
-# パートC: 承認済みの正解から組む配線と、(f) 重なりの確かめ
+# R13: 配線の行を黙って消さない
+# --------------------------------------------------------------------------
+
+
+def test_two_clauses_in_one_dmn_model_stop_the_write(tmp_path):
+    """2つの条文の最終判定を同じ DMN モデルに入れると、書き出しで止まる（R13）。"""
+    work, bundles = _bundles(tmp_path)
+    bundles[0].write_all(work, MODEL, registry_basename="clause0")
+    with pytest.raises(WiringOverwriteError) as excinfo:
+        bundles[1].write_all(work, MODEL, registry_basename="clause1")
+    assert MINE in str(excinfo.value)
+
+
+def test_rebuilding_the_same_clause_passes(tmp_path):
+    """同じ判定の行の作り直しは通す（D16）。"""
+    work, bundles = _bundles(tmp_path)
+    bundles[0].write_all(work, MODEL, registry_basename="clause0")
+    bundles[0].write_all(work, MODEL, registry_basename="clause0")
+
+
+def test_the_aoi_wiring_does_not_stop(tmp_path):
+    """あおいの配線（受け入れ経路のフィクスチャ）は R13 で止まらない。"""
+    from tests import test_acceptance_paths as A
+
+    ir = A.level2_ir.__wrapped__()
+    registry = A.aoi_registry.__wrapped__()
+    bundle = generate_wiring_bundle(ir, registry=registry, dmn_dir=A.DMN_DIR)
+    bundle.write_all(tmp_path, ir.target.dmn_model)
+    bundle.write_all(tmp_path, ir.target.dmn_model)
+
+
+# --------------------------------------------------------------------------
+# パートC: 承認済みの正解から組む配線
 # --------------------------------------------------------------------------
 
 
@@ -422,15 +820,40 @@ def test_the_gold_answers_become_an_approved_ir():
     assert approvals["dev25"] and approvals["holdout12"]
 
 
-def test_the_overlap_scenarios_use_another_table_s_value():
-    """(f): 同じ fact を違う語で挙げている表の値を拾う（第94回 パートC2）。"""
-    from src.runtime.scenarios import overlap_values
+# --------------------------------------------------------------------------
+# パートB5: 人が確認する値の組の件数の数え方
+# --------------------------------------------------------------------------
+
+
+def test_every_pair_blocked_at_least_one_scenario():
+    """43組すべてが、第94回の結果で1件以上のシナリオを止めていた（索引の誤りを直した）。
+
+    第94回は索引を `(value_a, value_b)` の順で作り、引くときは `(min, max)` の順で
+    引いていたため、順が逆の21組が見つからず0件と数えていた。
+    """
+    from src.runtime.value_pairs import count_blocked, pairs_to_confirm
+    from src.stage3_frontstage.run_level_eval import compose_ledger
 
     registry = Registry.load(REPO_ROOT / "registry" / "registry.json")
-    from src.stage3_frontstage.run_level_eval import load_compose_entries
-
     entries = load_compose_entries(registry, root=REPO_ROOT)
-    by_id = {e["gold_id"]: e for e in entries}
-    group = [e for e in entries if e["action"] == "労働指示"]
-    found = overlap_values(by_id["mhlw_r7dec_art21_3"], group)
-    assert ("worker_category", "妊産婦", "mhlw_r7dec_art21_4") in found
+    ledger = compose_ledger(registry, entries)
+    parents = {a["name"]: a.get("parent") for a in ledger}
+
+    def ancestors(action: str) -> list[str]:
+        out: list[str] = []
+        seen = {action}
+        current = parents.get(action)
+        while current and current not in seen:
+            out.append(current)
+            seen.add(current)
+            current = parents.get(current)
+        return out
+
+    pairs = pairs_to_confirm(entries, ancestors, root=REPO_ROOT)
+    assert len(pairs) == 43
+    counted = count_blocked(
+        pairs,
+        REPO_ROOT / "docs" / "eval"
+        / "runtime_scenarios_20261224_v02_dev37_approved.json",
+    )
+    assert all(p["scenarios_blocked"] >= 1 for p in counted)

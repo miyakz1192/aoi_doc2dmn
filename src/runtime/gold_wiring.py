@@ -38,6 +38,7 @@ from src.stage3_generate.ir_schema import clause_ir_from_json
 from src.stage3_generate.registry import Registry
 from src.stage3_generate.wiring_generator import generate_wiring_bundle
 
+from .value_relations import attach_relations, load_value_relations
 from .wiring_set import WiringSet, load_wiring_set
 
 #: 承認の記録が無い表(初期登録のあおいの DMN)。R10 の例外として明示で許す
@@ -199,4 +200,6 @@ def build_approved_wiring(
         )
         stage.teach(gold)
     wiring = load_wiring_set(work_dir, allow_unapproved=BOOTSTRAP_DECISIONS)
+    # R12: 承認済みの値の関係(第96回 付録2)を、評価の配線にだけ読み込む
+    attach_relations(wiring, load_value_relations(root=base))
     return wiring, built

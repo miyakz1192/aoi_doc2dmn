@@ -164,6 +164,15 @@ class SchemaWiringError(Exception):
     pass
 
 
+class WiringOverwriteError(Exception):
+    """書き出しで、すでにある配線の行が消える(R13。実行時の設計書 v0.3)。
+
+    同じ DMN モデルに2つの条文の最終判定を入れると、あとの束の書き出しが前の束の
+    ルーティング表を丸ごと置き換え、前の条文の行が消える。行が消えると、その条文の
+    禁止が実行時に効かなくなる(R10 の検査では見つからない)。
+    """
+
+
 @dataclass
 class WiringBundle:
     """4点セット。同一IRと登録簿から同時生成される。"""
@@ -187,6 +196,9 @@ class WiringBundle:
         `registry_basename` を渡すと、登録簿だけ別の名前で書く。同じ DMN モデルに
         複数の条文の表が入る流し方(実行時の配線を組むとき)では、条文ごとの登録簿を
         上書きせずに残す必要がある(層1の `column_values` が消えないように。R9)。
+
+        **R13**: すでにあるファイルの行・fact・表が新しい内容に無ければ、書き出さずに
+        止める(`WiringOverwriteError`)。同じ判定の行の作り直しは通す(D16)。
         """
         out = Path(out_dir)
         out.mkdir(parents=True, exist_ok=True)
@@ -196,6 +208,14 @@ class WiringBundle:
             "routing_table": out / f"{basename}_routing.json",
             "registry": out / f"{registry_basename or basename}_registry.json",
         }
+        # R13: 書き出す前に、消えるものが無いかを調べる
+        check_no_removals(
+            [
+                (paths["routing_table"], self.routing_table, _routing_keys),
+                (paths["bindings"], self.bindings, _binding_keys),
+                (paths["registry"], self.registry, _registry_keys),
+            ]
+        )
         paths["dmn"].write_text(self.dmn_xml, encoding="utf-8")
         for key in ("bindings", "routing_table", "registry"):
             payload = getattr(self, key)
@@ -203,6 +223,61 @@ class WiringBundle:
                 json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
             )
         return paths
+
+
+# --------------------------------------------------------------------------
+# R13: 配線の行を黙って消さない
+# --------------------------------------------------------------------------
+
+
+def _routing_keys(payload: dict) -> set:
+    """ルーティング表の行の見分け(actor × action × 判定)。"""
+    return {
+        ("行", r.get("actor"), r.get("action"), r.get("decision_id"))
+        for r in payload.get("routes") or []
+    }
+
+
+def _binding_keys(payload: dict) -> set:
+    """バインディング設定の fact の見分け。"""
+    return {("fact", f.get("variable")) for f in payload.get("facts") or []}
+
+
+def _registry_keys(payload: dict) -> set:
+    """登録簿の表と fact の見分け(層1・層3)。"""
+    out = {
+        ("表", t.get("decision_id"), t.get("decision_table_id"))
+        for t in payload.get("decision_tables") or []
+    }
+    out |= {("fact", f.get("variable")) for f in payload.get("fact_registry") or []}
+    out |= {("行為", a.get("name")) for a in payload.get("action_ledger") or []}
+    return out
+
+
+def check_no_removals(targets) -> None:
+    """R13: 書き出しで消えるものがあれば、書き出さずに止める。
+
+    `targets` は `(パス, 新しい内容, 見分けを作る関数)` の並び。すでにあるファイルの
+    見分けが新しい内容に1つも無ければ、消える物を並べて `WiringOverwriteError` を
+    投げる。同じ見分けの中身が変わるだけ(同じ判定の行の作り直し。D16)は通す。
+    """
+    gone: list[str] = []
+    for path, payload, keys_of in targets:
+        if not Path(path).exists():
+            continue
+        try:
+            before = json.loads(Path(path).read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            continue
+        missing = keys_of(before) - keys_of(payload)
+        for key in sorted(missing, key=lambda k: tuple(str(x) for x in k)):
+            gone.append(f"{Path(path).name}: " + "／".join(str(x) for x in key if x))
+    if gone:
+        raise WiringOverwriteError(
+            "書き出すと、すでにある配線から次のものが消えます(R13)。"
+            "同じ DMN モデルに2つの条文の最終判定を入れていないか確かめてください: "
+            + "、".join(gone)
+        )
 
 
 # --------------------------------------------------------------------------

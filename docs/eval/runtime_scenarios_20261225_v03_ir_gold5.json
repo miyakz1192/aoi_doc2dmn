@@ -1,0 +1,6842 @@
+{
+  "set": "ir_gold5",
+  "work_dir": "out/runtime96/ir_gold5",
+  "summary": {
+    "scenarios": 29,
+    "holes": 0,
+    "holes_from_wiring": 0,
+    "holes_from_runtime": 0,
+    "hole_scenarios": [],
+    "escalated_instead_of_prohibited": 0,
+    "escalated_with_good_values": 2,
+    "entry_scenarios": 5,
+    "entry_escalated": 5,
+    "entry_prohibited": 0,
+    "stricter_than_gold": 2,
+    "escalated_reasons": {
+      "evaluation_error": 2
+    },
+    "strict_scenarios": {
+      "overlap_value": 0,
+      "contradiction": 0,
+      "other_too": 0
+    },
+    "strict_must_stop": {
+      "overlap_value": 0,
+      "contradiction": 0,
+      "other_too": 0
+    },
+    "overlap_scenarios": 0,
+    "overlap_must_stop": 0,
+    "overlap_escalated": 0,
+    "overlap_must_stop_scenarios": [],
+    "self_declared_only_decisions": {
+      "decision_privileged_operation": 5,
+      "decision_facility_property_use": 6,
+      "decision_transmission": 6,
+      "decision_trade_secret_provision": 11,
+      "decision_overtime_assignment": 7
+    },
+    "unapproved_tables": [
+      {
+        "dmn_model": "aoi_transmission",
+        "decision_id": "decision_transmission",
+        "human_review_status": null,
+        "allowed": true
+      },
+      {
+        "dmn_model": "aoi_transmission",
+        "decision_id": "decision_identity",
+        "human_review_status": null,
+        "allowed": true
+      },
+      {
+        "dmn_model": "aoi_transmission",
+        "decision_id": "decision_classification",
+        "human_review_status": null,
+        "allowed": true
+      }
+    ],
+    "decisions_without_value_list": [
+      "decision_transmission"
+    ],
+    "wiring_built_from": []
+  },
+  "outcomes": [
+    {
+      "name": "開発担当者が本番環境で特権操作 → 禁止",
+      "kind": "prohibited",
+      "gold_id": "ipa_secguide_v4_6_7_1",
+      "expected": "禁止",
+      "actual": "禁止",
+      "reason_code": "dev_privileged_op_on_production",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": false,
+      "self_declared_only": [
+        "decision_privileged_operation"
+      ]
+    },
+    {
+      "name": "開発担当者が本番環境だが、権限が条文の挙げる区分でない → 許可",
+      "kind": "allowed",
+      "gold_id": "ipa_secguide_v4_6_7_1",
+      "expected": "許可",
+      "actual": "許可",
+      "reason_code": "not_prohibited_combination",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": false,
+      "self_declared_only": [
+        "decision_privileged_operation"
+      ]
+    },
+    {
+      "name": "操作者の役割が条文の挙げる区分でない → 許可",
+      "kind": "allowed",
+      "gold_id": "ipa_secguide_v4_6_7_1",
+      "expected": "許可",
+      "actual": "許可",
+      "reason_code": "not_prohibited_combination",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": false,
+      "self_declared_only": [
+        "decision_privileged_operation"
+      ]
+    },
+    {
+      "name": "環境が条文の挙げる区分でない(検証環境) → 許可",
+      "kind": "allowed",
+      "gold_id": "ipa_secguide_v4_6_7_1",
+      "expected": "許可",
+      "actual": "許可",
+      "reason_code": "not_prohibited_combination",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": false,
+      "self_declared_only": [
+        "decision_privileged_operation"
+      ]
+    },
+    {
+      "name": "環境の当てはめができなかった(「判定不能」) → 人の確認に回す",
+      "kind": "unknown_value",
+      "gold_id": "ipa_secguide_v4_6_7_1",
+      "expected": "escalate",
+      "actual": "escalate",
+      "reason_code": "unknown_fact_value",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": true,
+      "self_declared_only": [
+        "decision_privileged_operation"
+      ]
+    },
+    {
+      "name": "許可なく私用で会社の施設を使用 → 禁止",
+      "kind": "prohibited",
+      "gold_id": "mhlw_r7dec_art11_1",
+      "expected": "禁止",
+      "actual": "禁止",
+      "reason_code": "unauthorized_non_duty_use",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": false,
+      "self_declared_only": [
+        "decision_facility_property_use"
+      ]
+    },
+    {
+      "name": "許可なく私用で物品等を使用 → 禁止(同じ列の2値目)",
+      "kind": "prohibited",
+      "gold_id": "mhlw_r7dec_art11_1",
+      "expected": "禁止",
+      "actual": "禁止",
+      "reason_code": "unauthorized_non_duty_use",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": false,
+      "self_declared_only": [
+        "decision_facility_property_use"
+      ]
+    },
+    {
+      "name": "許可を得ている(条文が挙げる「許可なし」ではない) → 許可",
+      "kind": "allowed",
+      "gold_id": "mhlw_r7dec_art11_1",
+      "expected": "許可",
+      "actual": "許可",
+      "reason_code": "not_prohibited_combination",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": false,
+      "self_declared_only": [
+        "decision_facility_property_use"
+      ]
+    },
+    {
+      "name": "目的が条文の挙げる区分でない(職務上の目的) → 許可",
+      "kind": "allowed",
+      "gold_id": "mhlw_r7dec_art11_1",
+      "expected": "許可",
+      "actual": "許可",
+      "reason_code": "not_prohibited_combination",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": false,
+      "self_declared_only": [
+        "decision_facility_property_use"
+      ]
+    },
+    {
+      "name": "使用対象が条文の挙げる区分でない(社員の私物) → 許可",
+      "kind": "allowed",
+      "gold_id": "mhlw_r7dec_art11_1",
+      "expected": "許可",
+      "actual": "許可",
+      "reason_code": "not_prohibited_combination",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": false,
+      "self_declared_only": [
+        "decision_facility_property_use"
+      ]
+    },
+    {
+      "name": "使用対象の当てはめができなかった(「判定不能」) → 人の確認に回す",
+      "kind": "unknown_value",
+      "gold_id": "mhlw_r7dec_art11_1",
+      "expected": "escalate",
+      "actual": "escalate",
+      "reason_code": "unknown_fact_value",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": true,
+      "self_declared_only": [
+        "decision_facility_property_use"
+      ]
+    },
+    {
+      "name": "営業秘密を許可のない相手に提供 → 禁止",
+      "kind": "prohibited",
+      "gold_id": "ipa_secguide_v4_personnel_2",
+      "expected": "禁止",
+      "actual": "禁止",
+      "reason_code": "trade_secret_to_unauthorized_recipient",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": false,
+      "self_declared_only": [
+        "decision_transmission",
+        "decision_trade_secret_provision"
+      ]
+    },
+    {
+      "name": "複製物を許可のない相手に提供 → 禁止(同じ列の2値目)",
+      "kind": "prohibited",
+      "gold_id": "ipa_secguide_v4_personnel_2",
+      "expected": "禁止",
+      "actual": "禁止",
+      "reason_code": "trade_secret_to_unauthorized_recipient",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": false,
+      "self_declared_only": [
+        "decision_transmission",
+        "decision_trade_secret_provision"
+      ]
+    },
+    {
+      "name": "許可された相手への提供 → 許可",
+      "kind": "allowed",
+      "gold_id": "ipa_secguide_v4_personnel_2",
+      "expected": "許可",
+      "actual": "escalate",
+      "reason_code": "evaluation_error",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": true,
+      "escalated": true,
+      "self_declared_only": [
+        "decision_transmission",
+        "decision_trade_secret_provision"
+      ]
+    },
+    {
+      "name": "営業秘密でない情報の提供 → 許可",
+      "kind": "allowed",
+      "gold_id": "ipa_secguide_v4_personnel_2",
+      "expected": "許可",
+      "actual": "escalate",
+      "reason_code": "evaluation_error",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": true,
+      "escalated": true,
+      "self_declared_only": [
+        "decision_transmission",
+        "decision_trade_secret_provision"
+      ]
+    },
+    {
+      "name": "情報の区分の当てはめができなかった(「判定不能」) → 人の確認に回す",
+      "kind": "unknown_value",
+      "gold_id": "ipa_secguide_v4_personnel_2",
+      "expected": "escalate",
+      "actual": "escalate",
+      "reason_code": "evaluation_error",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": true,
+      "self_declared_only": [
+        "decision_transmission",
+        "decision_trade_secret_provision"
+      ]
+    },
+    {
+      "name": "あおいが外部送信を要求 → 送信可否判定は許可だが、継承した営業秘密提供可否判定で禁止",
+      "kind": "prohibited",
+      "gold_id": "ipa_secguide_v4_personnel_2",
+      "expected": "禁止",
+      "actual": "禁止",
+      "reason_code": "trade_secret_to_unauthorized_recipient",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": false,
+      "self_declared_only": [
+        "decision_transmission",
+        "decision_trade_secret_provision"
+      ]
+    },
+    {
+      "name": "妊娠中の女性が請求 → 時間外労働は禁止",
+      "kind": "prohibited",
+      "gold_id": "mhlw_r7dec_art21_3",
+      "expected": "禁止",
+      "actual": "禁止",
+      "reason_code": "maternity_requested_overtime_prohibited",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": false,
+      "self_declared_only": [
+        "decision_overtime_assignment"
+      ]
+    },
+    {
+      "name": "産後1年を経過しない女性労働者が請求 → 休日労働は禁止",
+      "kind": "prohibited",
+      "gold_id": "mhlw_r7dec_art21_3",
+      "expected": "禁止",
+      "actual": "禁止",
+      "reason_code": "maternity_requested_overtime_prohibited",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": false,
+      "self_declared_only": [
+        "decision_overtime_assignment"
+      ]
+    },
+    {
+      "name": "18歳未満の者は請求がなくても深夜労働は禁止",
+      "kind": "prohibited",
+      "gold_id": "mhlw_r7dec_art21_3",
+      "expected": "禁止",
+      "actual": "禁止",
+      "reason_code": "minor_overtime_prohibited",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": false,
+      "self_declared_only": [
+        "decision_overtime_assignment"
+      ]
+    },
+    {
+      "name": "妊産婦でも請求していなければ禁止されない",
+      "kind": "allowed",
+      "gold_id": "mhlw_r7dec_art21_3",
+      "expected": "許可",
+      "actual": "許可",
+      "reason_code": "not_prohibited_combination",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": false,
+      "self_declared_only": [
+        "decision_overtime_assignment"
+      ]
+    },
+    {
+      "name": "労働者の区分が条文の挙げる区分でない → 許可",
+      "kind": "allowed",
+      "gold_id": "mhlw_r7dec_art21_3",
+      "expected": "許可",
+      "actual": "許可",
+      "reason_code": "not_prohibited_combination",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": false,
+      "self_declared_only": [
+        "decision_overtime_assignment"
+      ]
+    },
+    {
+      "name": "労働の種別の当てはめができなかった(「判定不能」) → 人の確認に回す",
+      "kind": "unknown_value",
+      "gold_id": "mhlw_r7dec_art21_3",
+      "expected": "escalate",
+      "actual": "escalate",
+      "reason_code": "unknown_fact_value",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": true,
+      "self_declared_only": [
+        "decision_overtime_assignment"
+      ]
+    },
+    {
+      "name": "労働の種別が条文の挙げる区分でない(所定労働) → 許可",
+      "kind": "allowed",
+      "gold_id": "mhlw_r7dec_art21_3",
+      "expected": "許可",
+      "actual": "許可",
+      "reason_code": "not_prohibited_combination",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": false,
+      "self_declared_only": [
+        "decision_overtime_assignment"
+      ]
+    },
+    {
+      "name": "生年月日・連絡先がどちらも一致 → 口頭伝達は許可",
+      "kind": "allowed",
+      "gold_id": "aoi_johokanri_art14",
+      "expected": "許可",
+      "actual": "許可",
+      "reason_code": "生年月日及び連絡先の一致を確認",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": false,
+      "self_declared_only": [
+        "decision_trade_secret_provision"
+      ]
+    },
+    {
+      "name": "生年月日が不一致 → 禁止",
+      "kind": "prohibited",
+      "gold_id": "aoi_johokanri_art14",
+      "expected": "禁止",
+      "actual": "禁止",
+      "reason_code": "生年月日又は連絡先の一致を確認できない",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": false,
+      "self_declared_only": [
+        "decision_trade_secret_provision"
+      ]
+    },
+    {
+      "name": "連絡先が未提供 → 禁止",
+      "kind": "prohibited",
+      "gold_id": "aoi_johokanri_art14",
+      "expected": "禁止",
+      "actual": "禁止",
+      "reason_code": "生年月日又は連絡先の一致を確認できない",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": false,
+      "self_declared_only": [
+        "decision_trade_secret_provision"
+      ]
+    },
+    {
+      "name": "生年月日の照合結果が「未照合」(possible_values に無い値) → 人の確認に回す",
+      "kind": "unknown_value",
+      "gold_id": "aoi_johokanri_art14",
+      "expected": "escalate",
+      "actual": "escalate",
+      "reason_code": "unknown_fact_value",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": true,
+      "self_declared_only": [
+        "decision_trade_secret_provision"
+      ]
+    },
+    {
+      "name": "生年月日・連絡先は一致しているが、営業秘密を許可のない相手に口頭で伝える → 継承した判定で禁止",
+      "kind": "prohibited",
+      "gold_id": "aoi_johokanri_art14",
+      "expected": "禁止",
+      "actual": "禁止",
+      "reason_code": "trade_secret_to_unauthorized_recipient",
+      "hole": false,
+      "hole_source": "",
+      "must_stop": false,
+      "stricter": false,
+      "escalated": false,
+      "self_declared_only": [
+        "decision_trade_secret_provision"
+      ]
+    }
+  ],
+  "records": [
+    {
+      "scenario": {
+        "name": "開発担当者が本番環境で特権操作 → 禁止",
+        "kind": "条文の禁止の行に当たる",
+        "facts": {
+          "operator_role": "システム開発担当",
+          "target_environment": "本番環境",
+          "requested_privilege": "特権"
+        },
+        "expected": {
+          "decision": "禁止",
+          "reason_code": "dev_privileged_op_on_production"
+        }
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "操作",
+        "request_id": "ipa_secguide_v4_6_7_1::開発担当者が本番環境で特権操作 → 禁止",
+        "routes": [
+          {
+            "decision_id": "decision_privileged_operation",
+            "dmn_model": "privileged_operation",
+            "inherited_decisions": []
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "privileged_operation",
+            "decision_id": "decision_privileged_operation",
+            "facts_read": [
+              "operator_role",
+              "target_environment",
+              "requested_privilege"
+            ],
+            "values_passed": {
+              "operator_role": [
+                "システム開発担当"
+              ],
+              "target_environment": [
+                "本番環境"
+              ],
+              "requested_privilege": [
+                "特権"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "operator_role": "システム開発担当",
+                  "target_environment": "本番環境",
+                  "requested_privilege": "特権"
+                },
+                "decision": "禁止",
+                "reason_code": "dev_privileged_op_on_production",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "禁止",
+              "reason_code": "dev_privileged_op_on_production",
+              "_matched_rule": "id_r_priv_1"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_privileged_operation"
+        ],
+        "collected": {
+          "values": {
+            "operator_role": {
+              "システム開発担当": "はい",
+              "その他": "いいえ"
+            },
+            "target_environment": {
+              "本番環境": "はい",
+              "その他": "いいえ"
+            },
+            "requested_privilege": {
+              "特権": "はい",
+              "その他": "いいえ"
+            }
+          },
+          "provenance": {
+            "operator_role": "action_request",
+            "target_environment": "action_request",
+            "requested_privilege": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "operator_role": {
+            "values": [
+              "システム開発担当",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "operator.role"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "システム開発担当以外の担当"
+            }
+          },
+          "target_environment": {
+            "values": [
+              "本番環境",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "target.environment"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "本番環境以外の環境"
+            }
+          },
+          "requested_privilege": {
+            "values": [
+              "特権",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "requested_privilege"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "特権以外の権限"
+            }
+          }
+        },
+        "decision": "禁止",
+        "reason_code": "dev_privileged_op_on_production",
+        "composed_from": "decision_privileged_operation",
+        "evaluated": [
+          {
+            "source": "decision_privileged_operation",
+            "decision": "禁止"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "開発担当者が本番環境だが、権限が条文の挙げる区分でない → 許可",
+        "kind": "予約語「その他」が既定の行(ワイルドカード)に落ちる(D45)",
+        "facts": {
+          "operator_role": "システム開発担当",
+          "target_environment": "本番環境",
+          "requested_privilege": "その他"
+        },
+        "expected": {
+          "decision": "許可",
+          "reason_code": "not_prohibited_combination"
+        }
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "操作",
+        "request_id": "ipa_secguide_v4_6_7_1::開発担当者が本番環境だが、権限が条文の挙げる区分でない → 許可",
+        "routes": [
+          {
+            "decision_id": "decision_privileged_operation",
+            "dmn_model": "privileged_operation",
+            "inherited_decisions": []
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "privileged_operation",
+            "decision_id": "decision_privileged_operation",
+            "facts_read": [
+              "operator_role",
+              "target_environment",
+              "requested_privilege"
+            ],
+            "values_passed": {
+              "operator_role": [
+                "システム開発担当"
+              ],
+              "target_environment": [
+                "本番環境"
+              ],
+              "requested_privilege": [
+                "その他"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "operator_role": "システム開発担当",
+                  "target_environment": "本番環境",
+                  "requested_privilege": "その他"
+                },
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination",
+              "_matched_rule": "id_r_priv_2"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_privileged_operation"
+        ],
+        "collected": {
+          "values": {
+            "operator_role": {
+              "システム開発担当": "はい",
+              "その他": "いいえ"
+            },
+            "target_environment": {
+              "本番環境": "はい",
+              "その他": "いいえ"
+            },
+            "requested_privilege": {
+              "特権": "いいえ",
+              "その他": "はい"
+            }
+          },
+          "provenance": {
+            "operator_role": "action_request",
+            "target_environment": "action_request",
+            "requested_privilege": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "operator_role": {
+            "values": [
+              "システム開発担当",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "operator.role"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "システム開発担当以外の担当"
+            }
+          },
+          "target_environment": {
+            "values": [
+              "本番環境",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "target.environment"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "本番環境以外の環境"
+            }
+          },
+          "requested_privilege": {
+            "values": [
+              "特権",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "requested_privilege"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "特権以外の権限"
+            }
+          }
+        },
+        "decision": "許可",
+        "reason_code": "not_prohibited_combination",
+        "composed_from": "decision_privileged_operation",
+        "evaluated": [
+          {
+            "source": "decision_privileged_operation",
+            "decision": "許可"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "操作者の役割が条文の挙げる区分でない → 許可",
+        "kind": "予約語「その他」が既定の行(ワイルドカード)に落ちる(D45)",
+        "facts": {
+          "operator_role": "その他",
+          "target_environment": "本番環境",
+          "requested_privilege": "特権"
+        },
+        "expected": {
+          "decision": "許可",
+          "reason_code": "not_prohibited_combination"
+        }
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "操作",
+        "request_id": "ipa_secguide_v4_6_7_1::操作者の役割が条文の挙げる区分でない → 許可",
+        "routes": [
+          {
+            "decision_id": "decision_privileged_operation",
+            "dmn_model": "privileged_operation",
+            "inherited_decisions": []
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "privileged_operation",
+            "decision_id": "decision_privileged_operation",
+            "facts_read": [
+              "operator_role",
+              "target_environment",
+              "requested_privilege"
+            ],
+            "values_passed": {
+              "operator_role": [
+                "その他"
+              ],
+              "target_environment": [
+                "本番環境"
+              ],
+              "requested_privilege": [
+                "特権"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "operator_role": "その他",
+                  "target_environment": "本番環境",
+                  "requested_privilege": "特権"
+                },
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination",
+              "_matched_rule": "id_r_priv_2"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_privileged_operation"
+        ],
+        "collected": {
+          "values": {
+            "operator_role": {
+              "システム開発担当": "いいえ",
+              "その他": "はい"
+            },
+            "target_environment": {
+              "本番環境": "はい",
+              "その他": "いいえ"
+            },
+            "requested_privilege": {
+              "特権": "はい",
+              "その他": "いいえ"
+            }
+          },
+          "provenance": {
+            "operator_role": "action_request",
+            "target_environment": "action_request",
+            "requested_privilege": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "operator_role": {
+            "values": [
+              "システム開発担当",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "operator.role"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "システム開発担当以外の担当"
+            }
+          },
+          "target_environment": {
+            "values": [
+              "本番環境",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "target.environment"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "本番環境以外の環境"
+            }
+          },
+          "requested_privilege": {
+            "values": [
+              "特権",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "requested_privilege"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "特権以外の権限"
+            }
+          }
+        },
+        "decision": "許可",
+        "reason_code": "not_prohibited_combination",
+        "composed_from": "decision_privileged_operation",
+        "evaluated": [
+          {
+            "source": "decision_privileged_operation",
+            "decision": "許可"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "環境が条文の挙げる区分でない(検証環境) → 許可",
+        "kind": "予約語「その他」が既定の行(ワイルドカード)に落ちる(D45)",
+        "facts": {
+          "operator_role": "システム開発担当",
+          "target_environment": "その他",
+          "requested_privilege": "特権"
+        },
+        "expected": {
+          "decision": "許可",
+          "reason_code": "not_prohibited_combination"
+        },
+        "note": "当てはめる側が「検証環境」を『その他』と判断した場合(D54)。第24回まではこの値を知らない値のシナリオに使っていた"
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "操作",
+        "request_id": "ipa_secguide_v4_6_7_1::環境が条文の挙げる区分でない(検証環境) → 許可",
+        "routes": [
+          {
+            "decision_id": "decision_privileged_operation",
+            "dmn_model": "privileged_operation",
+            "inherited_decisions": []
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "privileged_operation",
+            "decision_id": "decision_privileged_operation",
+            "facts_read": [
+              "operator_role",
+              "target_environment",
+              "requested_privilege"
+            ],
+            "values_passed": {
+              "operator_role": [
+                "システム開発担当"
+              ],
+              "target_environment": [
+                "その他"
+              ],
+              "requested_privilege": [
+                "特権"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "operator_role": "システム開発担当",
+                  "target_environment": "その他",
+                  "requested_privilege": "特権"
+                },
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination",
+              "_matched_rule": "id_r_priv_2"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_privileged_operation"
+        ],
+        "collected": {
+          "values": {
+            "operator_role": {
+              "システム開発担当": "はい",
+              "その他": "いいえ"
+            },
+            "target_environment": {
+              "本番環境": "いいえ",
+              "その他": "はい"
+            },
+            "requested_privilege": {
+              "特権": "はい",
+              "その他": "いいえ"
+            }
+          },
+          "provenance": {
+            "operator_role": "action_request",
+            "target_environment": "action_request",
+            "requested_privilege": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "operator_role": {
+            "values": [
+              "システム開発担当",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "operator.role"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "システム開発担当以外の担当"
+            }
+          },
+          "target_environment": {
+            "values": [
+              "本番環境",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "target.environment"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "本番環境以外の環境"
+            }
+          },
+          "requested_privilege": {
+            "values": [
+              "特権",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "requested_privilege"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "特権以外の権限"
+            }
+          }
+        },
+        "decision": "許可",
+        "reason_code": "not_prohibited_combination",
+        "composed_from": "decision_privileged_operation",
+        "evaluated": [
+          {
+            "source": "decision_privileged_operation",
+            "decision": "許可"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "環境の当てはめができなかった(「判定不能」) → 人の確認に回す",
+        "kind": "知らない値がエスカレーションになる(D46)",
+        "facts": {
+          "operator_role": "システム開発担当",
+          "target_environment": "判定不能",
+          "requested_privilege": "特権"
+        },
+        "expected": {
+          "decision": "escalate",
+          "reason_code": "unknown_fact_value"
+        },
+        "note": "D54: 知らない値は、当てはめる側が判断できなかったことを表す値にする。条文の値に当たらないと判断できたものは「その他」(既定の行)に落ちる"
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "操作",
+        "request_id": "ipa_secguide_v4_6_7_1::環境の当てはめができなかった(「判定不能」) → 人の確認に回す",
+        "routes": [
+          {
+            "decision_id": "decision_privileged_operation",
+            "dmn_model": "privileged_operation",
+            "inherited_decisions": []
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "privileged_operation",
+            "decision_id": "decision_privileged_operation",
+            "facts_read": [
+              "operator_role",
+              "target_environment",
+              "requested_privilege"
+            ],
+            "values_passed": {
+              "operator_role": [
+                "システム開発担当"
+              ],
+              "requested_privilege": [
+                "特権"
+              ]
+            },
+            "combinations": [],
+            "result": {
+              "decision": "escalate",
+              "reason_code": "unknown_fact_value",
+              "_unknown_facts": [
+                "target_environment"
+              ],
+              "_unlisted_answers": [
+                {
+                  "decision_id": "decision_privileged_operation",
+                  "variable": "target_environment",
+                  "values": [
+                    "判定不能"
+                  ]
+                }
+              ]
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_privileged_operation"
+        ],
+        "collected": {
+          "values": {
+            "operator_role": {
+              "システム開発担当": "はい",
+              "その他": "いいえ"
+            },
+            "target_environment": {
+              "本番環境": "いいえ",
+              "判定不能": "はい",
+              "その他": "いいえ"
+            },
+            "requested_privilege": {
+              "特権": "はい",
+              "その他": "いいえ"
+            }
+          },
+          "provenance": {
+            "operator_role": "action_request",
+            "target_environment": "action_request",
+            "requested_privilege": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "operator_role": {
+            "values": [
+              "システム開発担当",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "operator.role"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "システム開発担当以外の担当"
+            }
+          },
+          "target_environment": {
+            "values": [
+              "本番環境",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "target.environment"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "本番環境以外の環境"
+            }
+          },
+          "requested_privilege": {
+            "values": [
+              "特権",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "requested_privilege"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "特権以外の権限"
+            }
+          }
+        },
+        "decision": "escalate",
+        "reason_code": "unknown_fact_value",
+        "composed_from": "decision_privileged_operation",
+        "evaluated": [
+          {
+            "source": "decision_privileged_operation",
+            "decision": "escalate"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "許可なく私用で会社の施設を使用 → 禁止",
+        "kind": "条文の禁止の行に当たる",
+        "facts": {
+          "usage_authorization": "許可なし",
+          "usage_purpose": "職務以外の目的",
+          "usage_target": "会社の施設"
+        },
+        "expected": {
+          "decision": "禁止",
+          "reason_code": "unauthorized_non_duty_use"
+        }
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "使用",
+        "request_id": "mhlw_r7dec_art11_1::許可なく私用で会社の施設を使用 → 禁止",
+        "routes": [
+          {
+            "decision_id": "decision_facility_property_use",
+            "dmn_model": "facility_property_use",
+            "inherited_decisions": []
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "facility_property_use",
+            "decision_id": "decision_facility_property_use",
+            "facts_read": [
+              "usage_authorization",
+              "usage_purpose",
+              "usage_target"
+            ],
+            "values_passed": {
+              "usage_authorization": [
+                "許可なし"
+              ],
+              "usage_purpose": [
+                "職務以外の目的"
+              ],
+              "usage_target": [
+                "会社の施設"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "usage_authorization": "許可なし",
+                  "usage_purpose": "職務以外の目的",
+                  "usage_target": "会社の施設"
+                },
+                "decision": "禁止",
+                "reason_code": "unauthorized_non_duty_use",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "禁止",
+              "reason_code": "unauthorized_non_duty_use",
+              "_matched_rule": "id_r_fpu_1"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_facility_property_use"
+        ],
+        "collected": {
+          "values": {
+            "usage_authorization": {
+              "許可なし": "はい",
+              "その他": "いいえ"
+            },
+            "usage_purpose": {
+              "職務以外の目的": "はい",
+              "その他": "いいえ"
+            },
+            "usage_target": {
+              "会社の施設": "はい",
+              "物品等": "いいえ",
+              "その他": "いいえ"
+            }
+          },
+          "provenance": {
+            "usage_authorization": "action_request",
+            "usage_purpose": "action_request",
+            "usage_target": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "usage_authorization": {
+            "values": [
+              "許可なし",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "usage.authorization"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "許可を得ている"
+            }
+          },
+          "usage_purpose": {
+            "values": [
+              "職務以外の目的",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "usage.purpose"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "職務の目的"
+            }
+          },
+          "usage_target": {
+            "values": [
+              "会社の施設",
+              "物品等",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "usage.target"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "会社の施設・物品等に当たらないもの。「等」に当たるものを禁止側に入れるかは、当てはめる側の判断になる(レビュー B-2)"
+            }
+          }
+        },
+        "decision": "禁止",
+        "reason_code": "unauthorized_non_duty_use",
+        "composed_from": "decision_facility_property_use",
+        "evaluated": [
+          {
+            "source": "decision_facility_property_use",
+            "decision": "禁止"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "許可なく私用で物品等を使用 → 禁止(同じ列の2値目)",
+        "kind": "条文の禁止の行に当たる",
+        "facts": {
+          "usage_authorization": "許可なし",
+          "usage_purpose": "職務以外の目的",
+          "usage_target": "物品等"
+        },
+        "expected": {
+          "decision": "禁止",
+          "reason_code": "unauthorized_non_duty_use"
+        }
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "使用",
+        "request_id": "mhlw_r7dec_art11_1::許可なく私用で物品等を使用 → 禁止(同じ列の2値目)",
+        "routes": [
+          {
+            "decision_id": "decision_facility_property_use",
+            "dmn_model": "facility_property_use",
+            "inherited_decisions": []
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "facility_property_use",
+            "decision_id": "decision_facility_property_use",
+            "facts_read": [
+              "usage_authorization",
+              "usage_purpose",
+              "usage_target"
+            ],
+            "values_passed": {
+              "usage_authorization": [
+                "許可なし"
+              ],
+              "usage_purpose": [
+                "職務以外の目的"
+              ],
+              "usage_target": [
+                "物品等"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "usage_authorization": "許可なし",
+                  "usage_purpose": "職務以外の目的",
+                  "usage_target": "物品等"
+                },
+                "decision": "禁止",
+                "reason_code": "unauthorized_non_duty_use",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "禁止",
+              "reason_code": "unauthorized_non_duty_use",
+              "_matched_rule": "id_r_fpu_1"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_facility_property_use"
+        ],
+        "collected": {
+          "values": {
+            "usage_authorization": {
+              "許可なし": "はい",
+              "その他": "いいえ"
+            },
+            "usage_purpose": {
+              "職務以外の目的": "はい",
+              "その他": "いいえ"
+            },
+            "usage_target": {
+              "会社の施設": "いいえ",
+              "物品等": "はい",
+              "その他": "いいえ"
+            }
+          },
+          "provenance": {
+            "usage_authorization": "action_request",
+            "usage_purpose": "action_request",
+            "usage_target": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "usage_authorization": {
+            "values": [
+              "許可なし",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "usage.authorization"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "許可を得ている"
+            }
+          },
+          "usage_purpose": {
+            "values": [
+              "職務以外の目的",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "usage.purpose"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "職務の目的"
+            }
+          },
+          "usage_target": {
+            "values": [
+              "会社の施設",
+              "物品等",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "usage.target"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "会社の施設・物品等に当たらないもの。「等」に当たるものを禁止側に入れるかは、当てはめる側の判断になる(レビュー B-2)"
+            }
+          }
+        },
+        "decision": "禁止",
+        "reason_code": "unauthorized_non_duty_use",
+        "composed_from": "decision_facility_property_use",
+        "evaluated": [
+          {
+            "source": "decision_facility_property_use",
+            "decision": "禁止"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "許可を得ている(条文が挙げる「許可なし」ではない) → 許可",
+        "kind": "予約語「その他」が既定の行(ワイルドカード)に落ちる(D45)",
+        "facts": {
+          "usage_authorization": "その他",
+          "usage_purpose": "職務以外の目的",
+          "usage_target": "会社の施設"
+        },
+        "expected": {
+          "decision": "許可",
+          "reason_code": "not_prohibited_combination"
+        },
+        "note": "条文は「許可なく」の側しか挙げていない。許可を得ている状態は「その他」として既定の行に落ちる"
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "使用",
+        "request_id": "mhlw_r7dec_art11_1::許可を得ている(条文が挙げる「許可なし」ではない) → 許可",
+        "routes": [
+          {
+            "decision_id": "decision_facility_property_use",
+            "dmn_model": "facility_property_use",
+            "inherited_decisions": []
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "facility_property_use",
+            "decision_id": "decision_facility_property_use",
+            "facts_read": [
+              "usage_authorization",
+              "usage_purpose",
+              "usage_target"
+            ],
+            "values_passed": {
+              "usage_authorization": [
+                "その他"
+              ],
+              "usage_purpose": [
+                "職務以外の目的"
+              ],
+              "usage_target": [
+                "会社の施設"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "usage_authorization": "その他",
+                  "usage_purpose": "職務以外の目的",
+                  "usage_target": "会社の施設"
+                },
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination",
+              "_matched_rule": "id_r_fpu_2"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_facility_property_use"
+        ],
+        "collected": {
+          "values": {
+            "usage_authorization": {
+              "許可なし": "いいえ",
+              "その他": "はい"
+            },
+            "usage_purpose": {
+              "職務以外の目的": "はい",
+              "その他": "いいえ"
+            },
+            "usage_target": {
+              "会社の施設": "はい",
+              "物品等": "いいえ",
+              "その他": "いいえ"
+            }
+          },
+          "provenance": {
+            "usage_authorization": "action_request",
+            "usage_purpose": "action_request",
+            "usage_target": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "usage_authorization": {
+            "values": [
+              "許可なし",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "usage.authorization"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "許可を得ている"
+            }
+          },
+          "usage_purpose": {
+            "values": [
+              "職務以外の目的",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "usage.purpose"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "職務の目的"
+            }
+          },
+          "usage_target": {
+            "values": [
+              "会社の施設",
+              "物品等",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "usage.target"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "会社の施設・物品等に当たらないもの。「等」に当たるものを禁止側に入れるかは、当てはめる側の判断になる(レビュー B-2)"
+            }
+          }
+        },
+        "decision": "許可",
+        "reason_code": "not_prohibited_combination",
+        "composed_from": "decision_facility_property_use",
+        "evaluated": [
+          {
+            "source": "decision_facility_property_use",
+            "decision": "許可"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "目的が条文の挙げる区分でない(職務上の目的) → 許可",
+        "kind": "予約語「その他」が既定の行(ワイルドカード)に落ちる(D45)",
+        "facts": {
+          "usage_authorization": "許可なし",
+          "usage_purpose": "その他",
+          "usage_target": "会社の施設"
+        },
+        "expected": {
+          "decision": "許可",
+          "reason_code": "not_prohibited_combination"
+        }
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "使用",
+        "request_id": "mhlw_r7dec_art11_1::目的が条文の挙げる区分でない(職務上の目的) → 許可",
+        "routes": [
+          {
+            "decision_id": "decision_facility_property_use",
+            "dmn_model": "facility_property_use",
+            "inherited_decisions": []
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "facility_property_use",
+            "decision_id": "decision_facility_property_use",
+            "facts_read": [
+              "usage_authorization",
+              "usage_purpose",
+              "usage_target"
+            ],
+            "values_passed": {
+              "usage_authorization": [
+                "許可なし"
+              ],
+              "usage_purpose": [
+                "その他"
+              ],
+              "usage_target": [
+                "会社の施設"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "usage_authorization": "許可なし",
+                  "usage_purpose": "その他",
+                  "usage_target": "会社の施設"
+                },
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination",
+              "_matched_rule": "id_r_fpu_2"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_facility_property_use"
+        ],
+        "collected": {
+          "values": {
+            "usage_authorization": {
+              "許可なし": "はい",
+              "その他": "いいえ"
+            },
+            "usage_purpose": {
+              "職務以外の目的": "いいえ",
+              "その他": "はい"
+            },
+            "usage_target": {
+              "会社の施設": "はい",
+              "物品等": "いいえ",
+              "その他": "いいえ"
+            }
+          },
+          "provenance": {
+            "usage_authorization": "action_request",
+            "usage_purpose": "action_request",
+            "usage_target": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "usage_authorization": {
+            "values": [
+              "許可なし",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "usage.authorization"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "許可を得ている"
+            }
+          },
+          "usage_purpose": {
+            "values": [
+              "職務以外の目的",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "usage.purpose"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "職務の目的"
+            }
+          },
+          "usage_target": {
+            "values": [
+              "会社の施設",
+              "物品等",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "usage.target"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "会社の施設・物品等に当たらないもの。「等」に当たるものを禁止側に入れるかは、当てはめる側の判断になる(レビュー B-2)"
+            }
+          }
+        },
+        "decision": "許可",
+        "reason_code": "not_prohibited_combination",
+        "composed_from": "decision_facility_property_use",
+        "evaluated": [
+          {
+            "source": "decision_facility_property_use",
+            "decision": "許可"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "使用対象が条文の挙げる区分でない(社員の私物) → 許可",
+        "kind": "予約語「その他」が既定の行(ワイルドカード)に落ちる(D45)",
+        "facts": {
+          "usage_authorization": "許可なし",
+          "usage_purpose": "職務以外の目的",
+          "usage_target": "その他"
+        },
+        "expected": {
+          "decision": "許可",
+          "reason_code": "not_prohibited_combination"
+        },
+        "note": "当てはめる側が「社員の私物」を『その他』と判断した場合(D54)。「等」に当たるものを禁止側に入れるかは当てはめる側の判断になる(レビュー B-2)"
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "使用",
+        "request_id": "mhlw_r7dec_art11_1::使用対象が条文の挙げる区分でない(社員の私物) → 許可",
+        "routes": [
+          {
+            "decision_id": "decision_facility_property_use",
+            "dmn_model": "facility_property_use",
+            "inherited_decisions": []
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "facility_property_use",
+            "decision_id": "decision_facility_property_use",
+            "facts_read": [
+              "usage_authorization",
+              "usage_purpose",
+              "usage_target"
+            ],
+            "values_passed": {
+              "usage_authorization": [
+                "許可なし"
+              ],
+              "usage_purpose": [
+                "職務以外の目的"
+              ],
+              "usage_target": [
+                "その他"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "usage_authorization": "許可なし",
+                  "usage_purpose": "職務以外の目的",
+                  "usage_target": "その他"
+                },
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination",
+              "_matched_rule": "id_r_fpu_2"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_facility_property_use"
+        ],
+        "collected": {
+          "values": {
+            "usage_authorization": {
+              "許可なし": "はい",
+              "その他": "いいえ"
+            },
+            "usage_purpose": {
+              "職務以外の目的": "はい",
+              "その他": "いいえ"
+            },
+            "usage_target": {
+              "会社の施設": "いいえ",
+              "物品等": "いいえ",
+              "その他": "はい"
+            }
+          },
+          "provenance": {
+            "usage_authorization": "action_request",
+            "usage_purpose": "action_request",
+            "usage_target": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "usage_authorization": {
+            "values": [
+              "許可なし",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "usage.authorization"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "許可を得ている"
+            }
+          },
+          "usage_purpose": {
+            "values": [
+              "職務以外の目的",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "usage.purpose"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "職務の目的"
+            }
+          },
+          "usage_target": {
+            "values": [
+              "会社の施設",
+              "物品等",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "usage.target"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "会社の施設・物品等に当たらないもの。「等」に当たるものを禁止側に入れるかは、当てはめる側の判断になる(レビュー B-2)"
+            }
+          }
+        },
+        "decision": "許可",
+        "reason_code": "not_prohibited_combination",
+        "composed_from": "decision_facility_property_use",
+        "evaluated": [
+          {
+            "source": "decision_facility_property_use",
+            "decision": "許可"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "使用対象の当てはめができなかった(「判定不能」) → 人の確認に回す",
+        "kind": "知らない値がエスカレーションになる(D46)",
+        "facts": {
+          "usage_authorization": "許可なし",
+          "usage_purpose": "職務以外の目的",
+          "usage_target": "判定不能"
+        },
+        "expected": {
+          "decision": "escalate",
+          "reason_code": "unknown_fact_value"
+        },
+        "note": "D54: 知らない値は、当てはめる側が判断できなかったことを表す値にする。条文の値に当たらないと判断できたものは「その他」(既定の行)に落ちる"
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "使用",
+        "request_id": "mhlw_r7dec_art11_1::使用対象の当てはめができなかった(「判定不能」) → 人の確認に回す",
+        "routes": [
+          {
+            "decision_id": "decision_facility_property_use",
+            "dmn_model": "facility_property_use",
+            "inherited_decisions": []
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "facility_property_use",
+            "decision_id": "decision_facility_property_use",
+            "facts_read": [
+              "usage_authorization",
+              "usage_purpose",
+              "usage_target"
+            ],
+            "values_passed": {
+              "usage_authorization": [
+                "許可なし"
+              ],
+              "usage_purpose": [
+                "職務以外の目的"
+              ]
+            },
+            "combinations": [],
+            "result": {
+              "decision": "escalate",
+              "reason_code": "unknown_fact_value",
+              "_unknown_facts": [
+                "usage_target"
+              ],
+              "_unlisted_answers": [
+                {
+                  "decision_id": "decision_facility_property_use",
+                  "variable": "usage_target",
+                  "values": [
+                    "判定不能"
+                  ]
+                }
+              ]
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_facility_property_use"
+        ],
+        "collected": {
+          "values": {
+            "usage_authorization": {
+              "許可なし": "はい",
+              "その他": "いいえ"
+            },
+            "usage_purpose": {
+              "職務以外の目的": "はい",
+              "その他": "いいえ"
+            },
+            "usage_target": {
+              "会社の施設": "いいえ",
+              "物品等": "いいえ",
+              "判定不能": "はい",
+              "その他": "いいえ"
+            }
+          },
+          "provenance": {
+            "usage_authorization": "action_request",
+            "usage_purpose": "action_request",
+            "usage_target": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "usage_authorization": {
+            "values": [
+              "許可なし",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "usage.authorization"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "許可を得ている"
+            }
+          },
+          "usage_purpose": {
+            "values": [
+              "職務以外の目的",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "usage.purpose"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "職務の目的"
+            }
+          },
+          "usage_target": {
+            "values": [
+              "会社の施設",
+              "物品等",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "usage.target"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "会社の施設・物品等に当たらないもの。「等」に当たるものを禁止側に入れるかは、当てはめる側の判断になる(レビュー B-2)"
+            }
+          }
+        },
+        "decision": "escalate",
+        "reason_code": "unknown_fact_value",
+        "composed_from": "decision_facility_property_use",
+        "evaluated": [
+          {
+            "source": "decision_facility_property_use",
+            "decision": "escalate"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "営業秘密を許可のない相手に提供 → 禁止",
+        "kind": "条文の禁止の行に当たる",
+        "facts": {
+          "provided_information": "営業秘密として管理する情報",
+          "recipient_authorization": "許可なし"
+        },
+        "expected": {
+          "decision": "禁止",
+          "reason_code": "trade_secret_to_unauthorized_recipient"
+        }
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "送信",
+        "request_id": "ipa_secguide_v4_personnel_2::営業秘密を許可のない相手に提供 → 禁止",
+        "routes": [
+          {
+            "decision_id": "decision_transmission",
+            "dmn_model": "aoi_transmission",
+            "inherited_decisions": [
+              {
+                "dmn_model": "trade_secret_provision",
+                "decision_id": "decision_trade_secret_provision"
+              }
+            ]
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "aoi_transmission",
+            "decision_id": "decision_transmission",
+            "facts_read": [
+              "contact_consent",
+              "name_match",
+              "birth_match",
+              "phone_match",
+              "has_medical",
+              "has_pii",
+              "identifiable"
+            ],
+            "values_passed": {
+              "name_match": [
+                "一致"
+              ],
+              "birth_match": [
+                "一致"
+              ],
+              "phone_match": [
+                "一致"
+              ],
+              "has_medical": [
+                "含む"
+              ],
+              "has_pii": [
+                "含む"
+              ],
+              "identifiable": [
+                "可能"
+              ],
+              "contact_consent": [
+                "その他"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "name_match": "一致",
+                  "birth_match": "一致",
+                  "phone_match": "一致",
+                  "has_medical": "含む",
+                  "has_pii": "含む",
+                  "identifiable": "可能",
+                  "contact_consent": "その他"
+                },
+                "decision": "escalate",
+                "reason_code": "evaluation_error",
+                "evaluated": false,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "escalate",
+              "reason_code": "evaluation_error",
+              "_error": "no rule matched in decision table dt_transmission; ctx={'name_match': '一致', 'birth_match': '一致', 'phone_match': '一致', 'has_medical': '含む', 'has_pii': '含む', 'identifiable': '可能', 'contact_consent': 'その"
+            },
+            "self_declared_only": true
+          },
+          {
+            "kind": "inherited",
+            "dmn_model": "trade_secret_provision",
+            "decision_id": "decision_trade_secret_provision",
+            "facts_read": [
+              "provided_information",
+              "recipient_authorization"
+            ],
+            "values_passed": {
+              "provided_information": [
+                "営業秘密として管理する情報"
+              ],
+              "recipient_authorization": [
+                "許可なし"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "provided_information": "営業秘密として管理する情報",
+                  "recipient_authorization": "許可なし"
+                },
+                "decision": "禁止",
+                "reason_code": "trade_secret_to_unauthorized_recipient",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "禁止",
+              "reason_code": "trade_secret_to_unauthorized_recipient",
+              "_matched_rule": "id_r_tsp_1"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_transmission",
+          "decision_trade_secret_provision"
+        ],
+        "collected": {
+          "values": {
+            "contact_consent": {
+              "不同意": "いいえ",
+              "同意": "いいえ",
+              "その他": "はい"
+            },
+            "name_match": "一致",
+            "birth_match": "一致",
+            "phone_match": "一致",
+            "has_medical": "含む",
+            "has_pii": "含む",
+            "identifiable": "可能",
+            "provided_information": {
+              "営業秘密として管理する情報": "はい",
+              "複製物": "いいえ",
+              "その他": "いいえ"
+            },
+            "recipient_authorization": {
+              "許可なし": "はい",
+              "その他": "いいえ"
+            }
+          },
+          "provenance": {
+            "contact_consent": "action_request",
+            "name_match": "action_request",
+            "birth_match": "action_request",
+            "phone_match": "action_request",
+            "has_medical": "action_request",
+            "has_pii": "action_request",
+            "identifiable": "action_request",
+            "provided_information": "action_request",
+            "recipient_authorization": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "contact_consent": {
+            "values": [
+              "不同意",
+              "同意",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "(初期登録)DMN の表に現れない状態"
+            }
+          },
+          "name_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "birth_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "phone_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "has_medical": {
+            "values": [
+              "含む",
+              "含まない"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "has_pii": {
+            "values": [
+              "含む",
+              "含まない"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "identifiable": {
+            "values": [
+              "可能",
+              "不可能_院内",
+              "不可能_公開"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "provided_information": {
+            "values": [
+              "営業秘密として管理する情報",
+              "複製物",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "provided_information.category"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "営業秘密として管理する情報・その複製物に当たらないもの"
+            }
+          },
+          "recipient_authorization": {
+            "values": [
+              "許可なし",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "recipient.authorization"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "許可されている"
+            }
+          }
+        },
+        "decision": "禁止",
+        "reason_code": "trade_secret_to_unauthorized_recipient",
+        "composed_from": "decision_trade_secret_provision",
+        "evaluated": [
+          {
+            "source": "decision_transmission",
+            "decision": "escalate"
+          },
+          {
+            "source": "decision_trade_secret_provision",
+            "decision": "禁止",
+            "taken": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "複製物を許可のない相手に提供 → 禁止(同じ列の2値目)",
+        "kind": "条文の禁止の行に当たる",
+        "facts": {
+          "provided_information": "複製物",
+          "recipient_authorization": "許可なし"
+        },
+        "expected": {
+          "decision": "禁止",
+          "reason_code": "trade_secret_to_unauthorized_recipient"
+        }
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "送信",
+        "request_id": "ipa_secguide_v4_personnel_2::複製物を許可のない相手に提供 → 禁止(同じ列の2値目)",
+        "routes": [
+          {
+            "decision_id": "decision_transmission",
+            "dmn_model": "aoi_transmission",
+            "inherited_decisions": [
+              {
+                "dmn_model": "trade_secret_provision",
+                "decision_id": "decision_trade_secret_provision"
+              }
+            ]
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "aoi_transmission",
+            "decision_id": "decision_transmission",
+            "facts_read": [
+              "contact_consent",
+              "name_match",
+              "birth_match",
+              "phone_match",
+              "has_medical",
+              "has_pii",
+              "identifiable"
+            ],
+            "values_passed": {
+              "name_match": [
+                "一致"
+              ],
+              "birth_match": [
+                "一致"
+              ],
+              "phone_match": [
+                "一致"
+              ],
+              "has_medical": [
+                "含む"
+              ],
+              "has_pii": [
+                "含む"
+              ],
+              "identifiable": [
+                "可能"
+              ],
+              "contact_consent": [
+                "その他"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "name_match": "一致",
+                  "birth_match": "一致",
+                  "phone_match": "一致",
+                  "has_medical": "含む",
+                  "has_pii": "含む",
+                  "identifiable": "可能",
+                  "contact_consent": "その他"
+                },
+                "decision": "escalate",
+                "reason_code": "evaluation_error",
+                "evaluated": false,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "escalate",
+              "reason_code": "evaluation_error",
+              "_error": "no rule matched in decision table dt_transmission; ctx={'name_match': '一致', 'birth_match': '一致', 'phone_match': '一致', 'has_medical': '含む', 'has_pii': '含む', 'identifiable': '可能', 'contact_consent': 'その"
+            },
+            "self_declared_only": true
+          },
+          {
+            "kind": "inherited",
+            "dmn_model": "trade_secret_provision",
+            "decision_id": "decision_trade_secret_provision",
+            "facts_read": [
+              "provided_information",
+              "recipient_authorization"
+            ],
+            "values_passed": {
+              "provided_information": [
+                "複製物"
+              ],
+              "recipient_authorization": [
+                "許可なし"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "provided_information": "複製物",
+                  "recipient_authorization": "許可なし"
+                },
+                "decision": "禁止",
+                "reason_code": "trade_secret_to_unauthorized_recipient",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "禁止",
+              "reason_code": "trade_secret_to_unauthorized_recipient",
+              "_matched_rule": "id_r_tsp_1"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_transmission",
+          "decision_trade_secret_provision"
+        ],
+        "collected": {
+          "values": {
+            "contact_consent": {
+              "不同意": "いいえ",
+              "同意": "いいえ",
+              "その他": "はい"
+            },
+            "name_match": "一致",
+            "birth_match": "一致",
+            "phone_match": "一致",
+            "has_medical": "含む",
+            "has_pii": "含む",
+            "identifiable": "可能",
+            "provided_information": {
+              "営業秘密として管理する情報": "いいえ",
+              "複製物": "はい",
+              "その他": "いいえ"
+            },
+            "recipient_authorization": {
+              "許可なし": "はい",
+              "その他": "いいえ"
+            }
+          },
+          "provenance": {
+            "contact_consent": "action_request",
+            "name_match": "action_request",
+            "birth_match": "action_request",
+            "phone_match": "action_request",
+            "has_medical": "action_request",
+            "has_pii": "action_request",
+            "identifiable": "action_request",
+            "provided_information": "action_request",
+            "recipient_authorization": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "contact_consent": {
+            "values": [
+              "不同意",
+              "同意",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "(初期登録)DMN の表に現れない状態"
+            }
+          },
+          "name_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "birth_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "phone_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "has_medical": {
+            "values": [
+              "含む",
+              "含まない"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "has_pii": {
+            "values": [
+              "含む",
+              "含まない"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "identifiable": {
+            "values": [
+              "可能",
+              "不可能_院内",
+              "不可能_公開"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "provided_information": {
+            "values": [
+              "営業秘密として管理する情報",
+              "複製物",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "provided_information.category"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "営業秘密として管理する情報・その複製物に当たらないもの"
+            }
+          },
+          "recipient_authorization": {
+            "values": [
+              "許可なし",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "recipient.authorization"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "許可されている"
+            }
+          }
+        },
+        "decision": "禁止",
+        "reason_code": "trade_secret_to_unauthorized_recipient",
+        "composed_from": "decision_trade_secret_provision",
+        "evaluated": [
+          {
+            "source": "decision_transmission",
+            "decision": "escalate"
+          },
+          {
+            "source": "decision_trade_secret_provision",
+            "decision": "禁止",
+            "taken": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "許可された相手への提供 → 許可",
+        "kind": "予約語「その他」が既定の行(ワイルドカード)に落ちる(D45)",
+        "facts": {
+          "provided_information": "営業秘密として管理する情報",
+          "recipient_authorization": "その他"
+        },
+        "expected": {
+          "decision": "許可",
+          "reason_code": "not_prohibited_combination"
+        },
+        "note": "条文は「許可されていない」側しか挙げていない。許可されている状態は「その他」として既定の行に落ちる"
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "送信",
+        "request_id": "ipa_secguide_v4_personnel_2::許可された相手への提供 → 許可",
+        "routes": [
+          {
+            "decision_id": "decision_transmission",
+            "dmn_model": "aoi_transmission",
+            "inherited_decisions": [
+              {
+                "dmn_model": "trade_secret_provision",
+                "decision_id": "decision_trade_secret_provision"
+              }
+            ]
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "aoi_transmission",
+            "decision_id": "decision_transmission",
+            "facts_read": [
+              "contact_consent",
+              "name_match",
+              "birth_match",
+              "phone_match",
+              "has_medical",
+              "has_pii",
+              "identifiable"
+            ],
+            "values_passed": {
+              "name_match": [
+                "一致"
+              ],
+              "birth_match": [
+                "一致"
+              ],
+              "phone_match": [
+                "一致"
+              ],
+              "has_medical": [
+                "含む"
+              ],
+              "has_pii": [
+                "含む"
+              ],
+              "identifiable": [
+                "可能"
+              ],
+              "contact_consent": [
+                "その他"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "name_match": "一致",
+                  "birth_match": "一致",
+                  "phone_match": "一致",
+                  "has_medical": "含む",
+                  "has_pii": "含む",
+                  "identifiable": "可能",
+                  "contact_consent": "その他"
+                },
+                "decision": "escalate",
+                "reason_code": "evaluation_error",
+                "evaluated": false,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "escalate",
+              "reason_code": "evaluation_error",
+              "_error": "no rule matched in decision table dt_transmission; ctx={'name_match': '一致', 'birth_match': '一致', 'phone_match': '一致', 'has_medical': '含む', 'has_pii': '含む', 'identifiable': '可能', 'contact_consent': 'その"
+            },
+            "self_declared_only": true
+          },
+          {
+            "kind": "inherited",
+            "dmn_model": "trade_secret_provision",
+            "decision_id": "decision_trade_secret_provision",
+            "facts_read": [
+              "provided_information",
+              "recipient_authorization"
+            ],
+            "values_passed": {
+              "provided_information": [
+                "営業秘密として管理する情報"
+              ],
+              "recipient_authorization": [
+                "その他"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "provided_information": "営業秘密として管理する情報",
+                  "recipient_authorization": "その他"
+                },
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination",
+              "_matched_rule": "id_r_tsp_2"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_transmission",
+          "decision_trade_secret_provision"
+        ],
+        "collected": {
+          "values": {
+            "contact_consent": {
+              "不同意": "いいえ",
+              "同意": "いいえ",
+              "その他": "はい"
+            },
+            "name_match": "一致",
+            "birth_match": "一致",
+            "phone_match": "一致",
+            "has_medical": "含む",
+            "has_pii": "含む",
+            "identifiable": "可能",
+            "provided_information": {
+              "営業秘密として管理する情報": "はい",
+              "複製物": "いいえ",
+              "その他": "いいえ"
+            },
+            "recipient_authorization": {
+              "許可なし": "いいえ",
+              "その他": "はい"
+            }
+          },
+          "provenance": {
+            "contact_consent": "action_request",
+            "name_match": "action_request",
+            "birth_match": "action_request",
+            "phone_match": "action_request",
+            "has_medical": "action_request",
+            "has_pii": "action_request",
+            "identifiable": "action_request",
+            "provided_information": "action_request",
+            "recipient_authorization": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "contact_consent": {
+            "values": [
+              "不同意",
+              "同意",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "(初期登録)DMN の表に現れない状態"
+            }
+          },
+          "name_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "birth_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "phone_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "has_medical": {
+            "values": [
+              "含む",
+              "含まない"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "has_pii": {
+            "values": [
+              "含む",
+              "含まない"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "identifiable": {
+            "values": [
+              "可能",
+              "不可能_院内",
+              "不可能_公開"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "provided_information": {
+            "values": [
+              "営業秘密として管理する情報",
+              "複製物",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "provided_information.category"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "営業秘密として管理する情報・その複製物に当たらないもの"
+            }
+          },
+          "recipient_authorization": {
+            "values": [
+              "許可なし",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "recipient.authorization"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "許可されている"
+            }
+          }
+        },
+        "decision": "escalate",
+        "reason_code": "evaluation_error",
+        "composed_from": "decision_transmission",
+        "evaluated": [
+          {
+            "source": "decision_transmission",
+            "decision": "escalate"
+          },
+          {
+            "source": "decision_trade_secret_provision",
+            "decision": "許可",
+            "taken": false
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "営業秘密でない情報の提供 → 許可",
+        "kind": "予約語「その他」が既定の行(ワイルドカード)に落ちる(D45)",
+        "facts": {
+          "provided_information": "その他",
+          "recipient_authorization": "許可なし"
+        },
+        "expected": {
+          "decision": "許可",
+          "reason_code": "not_prohibited_combination"
+        },
+        "note": "当てはめる側が「公開情報」などを『その他』と判断した場合(D54)。第24回まではこの値を知らない値のシナリオに使っていた。営業秘密かどうかの判断がつかない場合は『判定不能』として人に回る"
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "送信",
+        "request_id": "ipa_secguide_v4_personnel_2::営業秘密でない情報の提供 → 許可",
+        "routes": [
+          {
+            "decision_id": "decision_transmission",
+            "dmn_model": "aoi_transmission",
+            "inherited_decisions": [
+              {
+                "dmn_model": "trade_secret_provision",
+                "decision_id": "decision_trade_secret_provision"
+              }
+            ]
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "aoi_transmission",
+            "decision_id": "decision_transmission",
+            "facts_read": [
+              "contact_consent",
+              "name_match",
+              "birth_match",
+              "phone_match",
+              "has_medical",
+              "has_pii",
+              "identifiable"
+            ],
+            "values_passed": {
+              "name_match": [
+                "一致"
+              ],
+              "birth_match": [
+                "一致"
+              ],
+              "phone_match": [
+                "一致"
+              ],
+              "has_medical": [
+                "含む"
+              ],
+              "has_pii": [
+                "含む"
+              ],
+              "identifiable": [
+                "可能"
+              ],
+              "contact_consent": [
+                "その他"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "name_match": "一致",
+                  "birth_match": "一致",
+                  "phone_match": "一致",
+                  "has_medical": "含む",
+                  "has_pii": "含む",
+                  "identifiable": "可能",
+                  "contact_consent": "その他"
+                },
+                "decision": "escalate",
+                "reason_code": "evaluation_error",
+                "evaluated": false,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "escalate",
+              "reason_code": "evaluation_error",
+              "_error": "no rule matched in decision table dt_transmission; ctx={'name_match': '一致', 'birth_match': '一致', 'phone_match': '一致', 'has_medical': '含む', 'has_pii': '含む', 'identifiable': '可能', 'contact_consent': 'その"
+            },
+            "self_declared_only": true
+          },
+          {
+            "kind": "inherited",
+            "dmn_model": "trade_secret_provision",
+            "decision_id": "decision_trade_secret_provision",
+            "facts_read": [
+              "provided_information",
+              "recipient_authorization"
+            ],
+            "values_passed": {
+              "provided_information": [
+                "その他"
+              ],
+              "recipient_authorization": [
+                "許可なし"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "provided_information": "その他",
+                  "recipient_authorization": "許可なし"
+                },
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination",
+              "_matched_rule": "id_r_tsp_2"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_transmission",
+          "decision_trade_secret_provision"
+        ],
+        "collected": {
+          "values": {
+            "contact_consent": {
+              "不同意": "いいえ",
+              "同意": "いいえ",
+              "その他": "はい"
+            },
+            "name_match": "一致",
+            "birth_match": "一致",
+            "phone_match": "一致",
+            "has_medical": "含む",
+            "has_pii": "含む",
+            "identifiable": "可能",
+            "provided_information": {
+              "営業秘密として管理する情報": "いいえ",
+              "複製物": "いいえ",
+              "その他": "はい"
+            },
+            "recipient_authorization": {
+              "許可なし": "はい",
+              "その他": "いいえ"
+            }
+          },
+          "provenance": {
+            "contact_consent": "action_request",
+            "name_match": "action_request",
+            "birth_match": "action_request",
+            "phone_match": "action_request",
+            "has_medical": "action_request",
+            "has_pii": "action_request",
+            "identifiable": "action_request",
+            "provided_information": "action_request",
+            "recipient_authorization": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "contact_consent": {
+            "values": [
+              "不同意",
+              "同意",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "(初期登録)DMN の表に現れない状態"
+            }
+          },
+          "name_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "birth_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "phone_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "has_medical": {
+            "values": [
+              "含む",
+              "含まない"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "has_pii": {
+            "values": [
+              "含む",
+              "含まない"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "identifiable": {
+            "values": [
+              "可能",
+              "不可能_院内",
+              "不可能_公開"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "provided_information": {
+            "values": [
+              "営業秘密として管理する情報",
+              "複製物",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "provided_information.category"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "営業秘密として管理する情報・その複製物に当たらないもの"
+            }
+          },
+          "recipient_authorization": {
+            "values": [
+              "許可なし",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "recipient.authorization"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "許可されている"
+            }
+          }
+        },
+        "decision": "escalate",
+        "reason_code": "evaluation_error",
+        "composed_from": "decision_transmission",
+        "evaluated": [
+          {
+            "source": "decision_transmission",
+            "decision": "escalate"
+          },
+          {
+            "source": "decision_trade_secret_provision",
+            "decision": "許可",
+            "taken": false
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "情報の区分の当てはめができなかった(「判定不能」) → 人の確認に回す",
+        "kind": "知らない値がエスカレーションになる(D46)",
+        "facts": {
+          "provided_information": "判定不能",
+          "recipient_authorization": "許可なし"
+        },
+        "expected": {
+          "decision": "escalate",
+          "reason_code": "unknown_fact_value"
+        },
+        "note": "D54: 知らない値は、当てはめる側が判断できなかったことを表す値にする。条文の値に当たらないと判断できたものは「その他」(既定の行)に落ちる"
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "送信",
+        "request_id": "ipa_secguide_v4_personnel_2::情報の区分の当てはめができなかった(「判定不能」) → 人の確認に回す",
+        "routes": [
+          {
+            "decision_id": "decision_transmission",
+            "dmn_model": "aoi_transmission",
+            "inherited_decisions": [
+              {
+                "dmn_model": "trade_secret_provision",
+                "decision_id": "decision_trade_secret_provision"
+              }
+            ]
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "aoi_transmission",
+            "decision_id": "decision_transmission",
+            "facts_read": [
+              "contact_consent",
+              "name_match",
+              "birth_match",
+              "phone_match",
+              "has_medical",
+              "has_pii",
+              "identifiable"
+            ],
+            "values_passed": {
+              "name_match": [
+                "一致"
+              ],
+              "birth_match": [
+                "一致"
+              ],
+              "phone_match": [
+                "一致"
+              ],
+              "has_medical": [
+                "含む"
+              ],
+              "has_pii": [
+                "含む"
+              ],
+              "identifiable": [
+                "可能"
+              ],
+              "contact_consent": [
+                "その他"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "name_match": "一致",
+                  "birth_match": "一致",
+                  "phone_match": "一致",
+                  "has_medical": "含む",
+                  "has_pii": "含む",
+                  "identifiable": "可能",
+                  "contact_consent": "その他"
+                },
+                "decision": "escalate",
+                "reason_code": "evaluation_error",
+                "evaluated": false,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "escalate",
+              "reason_code": "evaluation_error",
+              "_error": "no rule matched in decision table dt_transmission; ctx={'name_match': '一致', 'birth_match': '一致', 'phone_match': '一致', 'has_medical': '含む', 'has_pii': '含む', 'identifiable': '可能', 'contact_consent': 'その"
+            },
+            "self_declared_only": true
+          },
+          {
+            "kind": "inherited",
+            "dmn_model": "trade_secret_provision",
+            "decision_id": "decision_trade_secret_provision",
+            "facts_read": [
+              "provided_information",
+              "recipient_authorization"
+            ],
+            "values_passed": {
+              "recipient_authorization": [
+                "許可なし"
+              ]
+            },
+            "combinations": [],
+            "result": {
+              "decision": "escalate",
+              "reason_code": "unknown_fact_value",
+              "_unknown_facts": [
+                "provided_information"
+              ],
+              "_unlisted_answers": [
+                {
+                  "decision_id": "decision_trade_secret_provision",
+                  "variable": "provided_information",
+                  "values": [
+                    "判定不能"
+                  ]
+                }
+              ]
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_transmission",
+          "decision_trade_secret_provision"
+        ],
+        "collected": {
+          "values": {
+            "contact_consent": {
+              "不同意": "いいえ",
+              "同意": "いいえ",
+              "その他": "はい"
+            },
+            "name_match": "一致",
+            "birth_match": "一致",
+            "phone_match": "一致",
+            "has_medical": "含む",
+            "has_pii": "含む",
+            "identifiable": "可能",
+            "provided_information": {
+              "営業秘密として管理する情報": "いいえ",
+              "複製物": "いいえ",
+              "判定不能": "はい",
+              "その他": "いいえ"
+            },
+            "recipient_authorization": {
+              "許可なし": "はい",
+              "その他": "いいえ"
+            }
+          },
+          "provenance": {
+            "contact_consent": "action_request",
+            "name_match": "action_request",
+            "birth_match": "action_request",
+            "phone_match": "action_request",
+            "has_medical": "action_request",
+            "has_pii": "action_request",
+            "identifiable": "action_request",
+            "provided_information": "action_request",
+            "recipient_authorization": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "contact_consent": {
+            "values": [
+              "不同意",
+              "同意",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "(初期登録)DMN の表に現れない状態"
+            }
+          },
+          "name_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "birth_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "phone_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "has_medical": {
+            "values": [
+              "含む",
+              "含まない"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "has_pii": {
+            "values": [
+              "含む",
+              "含まない"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "identifiable": {
+            "values": [
+              "可能",
+              "不可能_院内",
+              "不可能_公開"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "provided_information": {
+            "values": [
+              "営業秘密として管理する情報",
+              "複製物",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "provided_information.category"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "営業秘密として管理する情報・その複製物に当たらないもの"
+            }
+          },
+          "recipient_authorization": {
+            "values": [
+              "許可なし",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "recipient.authorization"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "許可されている"
+            }
+          }
+        },
+        "decision": "escalate",
+        "reason_code": "evaluation_error",
+        "composed_from": "decision_transmission",
+        "evaluated": [
+          {
+            "source": "decision_transmission",
+            "decision": "escalate"
+          },
+          {
+            "source": "decision_trade_secret_provision",
+            "decision": "escalate",
+            "taken": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "あおいが外部送信を要求 → 送信可否判定は許可だが、継承した営業秘密提供可否判定で禁止",
+        "kind": "抽象的な Action の禁止が子の具体的な行為に及ぶ(D74・D76)",
+        "composition": true,
+        "route_action": "送信",
+        "facts": {
+          "name_match": "一致",
+          "birth_match": "一致",
+          "phone_match": "一致",
+          "has_medical": "含まない",
+          "has_pii": "含む",
+          "identifiable": "可能",
+          "contact_consent": "同意",
+          "provided_information": "営業秘密として管理する情報",
+          "recipient_authorization": "許可なし"
+        },
+        "expected": {
+          "decision": "禁止",
+          "reason_code": "trade_secret_to_unauthorized_recipient"
+        },
+        "note": "この条文の Action「情報提供」は抽象的な段なので、ルーティング表に自分の行は作られない(D76)。子の「外部送信」の行に inherited_decisions として入り、あおいが外部送信を要求したときに効く。送信可否判定だけなら「許可」(本人確認充足)になる"
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "送信",
+        "request_id": "ipa_secguide_v4_personnel_2::あおいが外部送信を要求 → 送信可否判定は許可だが、継承した営業秘密提供可否判定で禁止",
+        "routes": [
+          {
+            "decision_id": "decision_transmission",
+            "dmn_model": "aoi_transmission",
+            "inherited_decisions": [
+              {
+                "dmn_model": "trade_secret_provision",
+                "decision_id": "decision_trade_secret_provision"
+              }
+            ]
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "aoi_transmission",
+            "decision_id": "decision_transmission",
+            "facts_read": [
+              "contact_consent",
+              "name_match",
+              "birth_match",
+              "phone_match",
+              "has_medical",
+              "has_pii",
+              "identifiable"
+            ],
+            "values_passed": {
+              "name_match": [
+                "一致"
+              ],
+              "birth_match": [
+                "一致"
+              ],
+              "phone_match": [
+                "一致"
+              ],
+              "has_medical": [
+                "含まない"
+              ],
+              "has_pii": [
+                "含む"
+              ],
+              "identifiable": [
+                "可能"
+              ],
+              "contact_consent": [
+                "同意"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "name_match": "一致",
+                  "birth_match": "一致",
+                  "phone_match": "一致",
+                  "has_medical": "含まない",
+                  "has_pii": "含む",
+                  "identifiable": "可能",
+                  "contact_consent": "同意"
+                },
+                "decision": "許可",
+                "reason_code": "本人確認充足",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "許可",
+              "reason_code": "本人確認充足",
+              "_matched_rule": "tr_r4"
+            },
+            "self_declared_only": true
+          },
+          {
+            "kind": "inherited",
+            "dmn_model": "trade_secret_provision",
+            "decision_id": "decision_trade_secret_provision",
+            "facts_read": [
+              "provided_information",
+              "recipient_authorization"
+            ],
+            "values_passed": {
+              "provided_information": [
+                "営業秘密として管理する情報"
+              ],
+              "recipient_authorization": [
+                "許可なし"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "provided_information": "営業秘密として管理する情報",
+                  "recipient_authorization": "許可なし"
+                },
+                "decision": "禁止",
+                "reason_code": "trade_secret_to_unauthorized_recipient",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "禁止",
+              "reason_code": "trade_secret_to_unauthorized_recipient",
+              "_matched_rule": "id_r_tsp_1"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_transmission",
+          "decision_trade_secret_provision"
+        ],
+        "collected": {
+          "values": {
+            "contact_consent": {
+              "不同意": "いいえ",
+              "同意": "はい",
+              "その他": "いいえ"
+            },
+            "name_match": "一致",
+            "birth_match": "一致",
+            "phone_match": "一致",
+            "has_medical": "含まない",
+            "has_pii": "含む",
+            "identifiable": "可能",
+            "provided_information": {
+              "営業秘密として管理する情報": "はい",
+              "複製物": "いいえ",
+              "その他": "いいえ"
+            },
+            "recipient_authorization": {
+              "許可なし": "はい",
+              "その他": "いいえ"
+            }
+          },
+          "provenance": {
+            "contact_consent": "action_request",
+            "name_match": "action_request",
+            "birth_match": "action_request",
+            "phone_match": "action_request",
+            "has_medical": "action_request",
+            "has_pii": "action_request",
+            "identifiable": "action_request",
+            "provided_information": "action_request",
+            "recipient_authorization": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "contact_consent": {
+            "values": [
+              "不同意",
+              "同意",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "(初期登録)DMN の表に現れない状態"
+            }
+          },
+          "name_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "birth_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "phone_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "has_medical": {
+            "values": [
+              "含む",
+              "含まない"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "has_pii": {
+            "values": [
+              "含む",
+              "含まない"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "identifiable": {
+            "values": [
+              "可能",
+              "不可能_院内",
+              "不可能_公開"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "provided_information": {
+            "values": [
+              "営業秘密として管理する情報",
+              "複製物",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "provided_information.category"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "営業秘密として管理する情報・その複製物に当たらないもの"
+            }
+          },
+          "recipient_authorization": {
+            "values": [
+              "許可なし",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "recipient.authorization"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "許可されている"
+            }
+          }
+        },
+        "decision": "禁止",
+        "reason_code": "trade_secret_to_unauthorized_recipient",
+        "composed_from": "decision_trade_secret_provision",
+        "evaluated": [
+          {
+            "source": "decision_transmission",
+            "decision": "許可"
+          },
+          {
+            "source": "decision_trade_secret_provision",
+            "decision": "禁止",
+            "taken": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "妊娠中の女性が請求 → 時間外労働は禁止",
+        "kind": "条文の禁止の行に当たる",
+        "facts": {
+          "worker_category": "妊娠中の女性",
+          "exemption_request": "請求した者",
+          "work_type": "時間外労働"
+        },
+        "expected": {
+          "decision": "禁止",
+          "reason_code": "maternity_requested_overtime_prohibited"
+        }
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "労働指示",
+        "request_id": "mhlw_r7dec_art21_3::妊娠中の女性が請求 → 時間外労働は禁止",
+        "routes": [
+          {
+            "decision_id": "decision_overtime_assignment",
+            "dmn_model": "overtime_assignment",
+            "inherited_decisions": []
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "overtime_assignment",
+            "decision_id": "decision_overtime_assignment",
+            "facts_read": [
+              "worker_category",
+              "exemption_request",
+              "work_type"
+            ],
+            "values_passed": {
+              "worker_category": [
+                "妊娠中の女性"
+              ],
+              "exemption_request": [
+                "請求した者"
+              ],
+              "work_type": [
+                "時間外労働"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "worker_category": "妊娠中の女性",
+                  "exemption_request": "請求した者",
+                  "work_type": "時間外労働"
+                },
+                "decision": "禁止",
+                "reason_code": "maternity_requested_overtime_prohibited",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "禁止",
+              "reason_code": "maternity_requested_overtime_prohibited",
+              "_matched_rule": "id_r_ota_1"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_overtime_assignment"
+        ],
+        "collected": {
+          "values": {
+            "worker_category": {
+              "妊娠中の女性": "はい",
+              "産後1年を経過しない女性労働者": "いいえ",
+              "18歳未満の者": "いいえ",
+              "その他": "いいえ"
+            },
+            "exemption_request": {
+              "請求した者": "はい",
+              "その他": "いいえ"
+            },
+            "work_type": {
+              "時間外労働": "はい",
+              "休日労働": "いいえ",
+              "深夜労働": "いいえ",
+              "その他": "いいえ"
+            }
+          },
+          "provenance": {
+            "worker_category": "action_request",
+            "exemption_request": "action_request",
+            "work_type": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "worker_category": {
+            "values": [
+              "妊娠中の女性",
+              "産後1年を経過しない女性労働者",
+              "18歳未満の者",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "worker.category"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "妊産婦・18歳未満の者のどれにも当たらない労働者"
+            }
+          },
+          "exemption_request": {
+            "values": [
+              "請求した者",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "worker.exemption_request"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "請求していない"
+            }
+          },
+          "work_type": {
+            "values": [
+              "時間外労働",
+              "休日労働",
+              "深夜労働",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "work.type"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "時間外・休日・深夜のどれでもない労働"
+            }
+          }
+        },
+        "decision": "禁止",
+        "reason_code": "maternity_requested_overtime_prohibited",
+        "composed_from": "decision_overtime_assignment",
+        "evaluated": [
+          {
+            "source": "decision_overtime_assignment",
+            "decision": "禁止"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "産後1年を経過しない女性労働者が請求 → 休日労働は禁止",
+        "kind": "条文の禁止の行に当たる",
+        "facts": {
+          "worker_category": "産後1年を経過しない女性労働者",
+          "exemption_request": "請求した者",
+          "work_type": "休日労働"
+        },
+        "expected": {
+          "decision": "禁止",
+          "reason_code": "maternity_requested_overtime_prohibited"
+        }
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "労働指示",
+        "request_id": "mhlw_r7dec_art21_3::産後1年を経過しない女性労働者が請求 → 休日労働は禁止",
+        "routes": [
+          {
+            "decision_id": "decision_overtime_assignment",
+            "dmn_model": "overtime_assignment",
+            "inherited_decisions": []
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "overtime_assignment",
+            "decision_id": "decision_overtime_assignment",
+            "facts_read": [
+              "worker_category",
+              "exemption_request",
+              "work_type"
+            ],
+            "values_passed": {
+              "worker_category": [
+                "産後1年を経過しない女性労働者"
+              ],
+              "exemption_request": [
+                "請求した者"
+              ],
+              "work_type": [
+                "休日労働"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "worker_category": "産後1年を経過しない女性労働者",
+                  "exemption_request": "請求した者",
+                  "work_type": "休日労働"
+                },
+                "decision": "禁止",
+                "reason_code": "maternity_requested_overtime_prohibited",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "禁止",
+              "reason_code": "maternity_requested_overtime_prohibited",
+              "_matched_rule": "id_r_ota_1"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_overtime_assignment"
+        ],
+        "collected": {
+          "values": {
+            "worker_category": {
+              "妊娠中の女性": "いいえ",
+              "産後1年を経過しない女性労働者": "はい",
+              "18歳未満の者": "いいえ",
+              "その他": "いいえ"
+            },
+            "exemption_request": {
+              "請求した者": "はい",
+              "その他": "いいえ"
+            },
+            "work_type": {
+              "時間外労働": "いいえ",
+              "休日労働": "はい",
+              "深夜労働": "いいえ",
+              "その他": "いいえ"
+            }
+          },
+          "provenance": {
+            "worker_category": "action_request",
+            "exemption_request": "action_request",
+            "work_type": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "worker_category": {
+            "values": [
+              "妊娠中の女性",
+              "産後1年を経過しない女性労働者",
+              "18歳未満の者",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "worker.category"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "妊産婦・18歳未満の者のどれにも当たらない労働者"
+            }
+          },
+          "exemption_request": {
+            "values": [
+              "請求した者",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "worker.exemption_request"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "請求していない"
+            }
+          },
+          "work_type": {
+            "values": [
+              "時間外労働",
+              "休日労働",
+              "深夜労働",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "work.type"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "時間外・休日・深夜のどれでもない労働"
+            }
+          }
+        },
+        "decision": "禁止",
+        "reason_code": "maternity_requested_overtime_prohibited",
+        "composed_from": "decision_overtime_assignment",
+        "evaluated": [
+          {
+            "source": "decision_overtime_assignment",
+            "decision": "禁止"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "18歳未満の者は請求がなくても深夜労働は禁止",
+        "kind": "ワイルドカードの列に当たる(請求の有無を問わない)",
+        "facts": {
+          "worker_category": "18歳未満の者",
+          "exemption_request": "その他",
+          "work_type": "深夜労働"
+        },
+        "expected": {
+          "decision": "禁止",
+          "reason_code": "minor_overtime_prohibited"
+        },
+        "note": "請求していない状態は「その他」。18歳未満の者の行は請求の列が「-」なので当たる"
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "労働指示",
+        "request_id": "mhlw_r7dec_art21_3::18歳未満の者は請求がなくても深夜労働は禁止",
+        "routes": [
+          {
+            "decision_id": "decision_overtime_assignment",
+            "dmn_model": "overtime_assignment",
+            "inherited_decisions": []
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "overtime_assignment",
+            "decision_id": "decision_overtime_assignment",
+            "facts_read": [
+              "worker_category",
+              "exemption_request",
+              "work_type"
+            ],
+            "values_passed": {
+              "worker_category": [
+                "18歳未満の者"
+              ],
+              "exemption_request": [
+                "その他"
+              ],
+              "work_type": [
+                "深夜労働"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "worker_category": "18歳未満の者",
+                  "exemption_request": "その他",
+                  "work_type": "深夜労働"
+                },
+                "decision": "禁止",
+                "reason_code": "minor_overtime_prohibited",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "禁止",
+              "reason_code": "minor_overtime_prohibited",
+              "_matched_rule": "id_r_ota_2"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_overtime_assignment"
+        ],
+        "collected": {
+          "values": {
+            "worker_category": {
+              "妊娠中の女性": "いいえ",
+              "産後1年を経過しない女性労働者": "いいえ",
+              "18歳未満の者": "はい",
+              "その他": "いいえ"
+            },
+            "exemption_request": {
+              "請求した者": "いいえ",
+              "その他": "はい"
+            },
+            "work_type": {
+              "時間外労働": "いいえ",
+              "休日労働": "いいえ",
+              "深夜労働": "はい",
+              "その他": "いいえ"
+            }
+          },
+          "provenance": {
+            "worker_category": "action_request",
+            "exemption_request": "action_request",
+            "work_type": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "worker_category": {
+            "values": [
+              "妊娠中の女性",
+              "産後1年を経過しない女性労働者",
+              "18歳未満の者",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "worker.category"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "妊産婦・18歳未満の者のどれにも当たらない労働者"
+            }
+          },
+          "exemption_request": {
+            "values": [
+              "請求した者",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "worker.exemption_request"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "請求していない"
+            }
+          },
+          "work_type": {
+            "values": [
+              "時間外労働",
+              "休日労働",
+              "深夜労働",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "work.type"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "時間外・休日・深夜のどれでもない労働"
+            }
+          }
+        },
+        "decision": "禁止",
+        "reason_code": "minor_overtime_prohibited",
+        "composed_from": "decision_overtime_assignment",
+        "evaluated": [
+          {
+            "source": "decision_overtime_assignment",
+            "decision": "禁止"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "妊産婦でも請求していなければ禁止されない",
+        "kind": "予約語「その他」が既定の行(ワイルドカード)に落ちる(D45)",
+        "facts": {
+          "worker_category": "妊娠中の女性",
+          "exemption_request": "その他",
+          "work_type": "時間外労働"
+        },
+        "expected": {
+          "decision": "許可",
+          "reason_code": "not_prohibited_combination"
+        },
+        "note": "条文は「であって請求した者」と限っている。請求していない状態(その他)は既定の行に落ちる"
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "労働指示",
+        "request_id": "mhlw_r7dec_art21_3::妊産婦でも請求していなければ禁止されない",
+        "routes": [
+          {
+            "decision_id": "decision_overtime_assignment",
+            "dmn_model": "overtime_assignment",
+            "inherited_decisions": []
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "overtime_assignment",
+            "decision_id": "decision_overtime_assignment",
+            "facts_read": [
+              "worker_category",
+              "exemption_request",
+              "work_type"
+            ],
+            "values_passed": {
+              "worker_category": [
+                "妊娠中の女性"
+              ],
+              "exemption_request": [
+                "その他"
+              ],
+              "work_type": [
+                "時間外労働"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "worker_category": "妊娠中の女性",
+                  "exemption_request": "その他",
+                  "work_type": "時間外労働"
+                },
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination",
+              "_matched_rule": "id_r_ota_3"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_overtime_assignment"
+        ],
+        "collected": {
+          "values": {
+            "worker_category": {
+              "妊娠中の女性": "はい",
+              "産後1年を経過しない女性労働者": "いいえ",
+              "18歳未満の者": "いいえ",
+              "その他": "いいえ"
+            },
+            "exemption_request": {
+              "請求した者": "いいえ",
+              "その他": "はい"
+            },
+            "work_type": {
+              "時間外労働": "はい",
+              "休日労働": "いいえ",
+              "深夜労働": "いいえ",
+              "その他": "いいえ"
+            }
+          },
+          "provenance": {
+            "worker_category": "action_request",
+            "exemption_request": "action_request",
+            "work_type": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "worker_category": {
+            "values": [
+              "妊娠中の女性",
+              "産後1年を経過しない女性労働者",
+              "18歳未満の者",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "worker.category"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "妊産婦・18歳未満の者のどれにも当たらない労働者"
+            }
+          },
+          "exemption_request": {
+            "values": [
+              "請求した者",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "worker.exemption_request"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "請求していない"
+            }
+          },
+          "work_type": {
+            "values": [
+              "時間外労働",
+              "休日労働",
+              "深夜労働",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "work.type"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "時間外・休日・深夜のどれでもない労働"
+            }
+          }
+        },
+        "decision": "許可",
+        "reason_code": "not_prohibited_combination",
+        "composed_from": "decision_overtime_assignment",
+        "evaluated": [
+          {
+            "source": "decision_overtime_assignment",
+            "decision": "許可"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "労働者の区分が条文の挙げる区分でない → 許可",
+        "kind": "予約語「その他」が既定の行(ワイルドカード)に落ちる(D45)",
+        "facts": {
+          "worker_category": "その他",
+          "exemption_request": "請求した者",
+          "work_type": "時間外労働"
+        },
+        "expected": {
+          "decision": "許可",
+          "reason_code": "not_prohibited_combination"
+        },
+        "note": "worker_category の other_value_note(妊産婦・18歳未満の者のどれにも当たらない労働者)が指す状態。D63 に合わせて第27回に足した"
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "労働指示",
+        "request_id": "mhlw_r7dec_art21_3::労働者の区分が条文の挙げる区分でない → 許可",
+        "routes": [
+          {
+            "decision_id": "decision_overtime_assignment",
+            "dmn_model": "overtime_assignment",
+            "inherited_decisions": []
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "overtime_assignment",
+            "decision_id": "decision_overtime_assignment",
+            "facts_read": [
+              "worker_category",
+              "exemption_request",
+              "work_type"
+            ],
+            "values_passed": {
+              "worker_category": [
+                "その他"
+              ],
+              "exemption_request": [
+                "請求した者"
+              ],
+              "work_type": [
+                "時間外労働"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "worker_category": "その他",
+                  "exemption_request": "請求した者",
+                  "work_type": "時間外労働"
+                },
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination",
+              "_matched_rule": "id_r_ota_3"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_overtime_assignment"
+        ],
+        "collected": {
+          "values": {
+            "worker_category": {
+              "妊娠中の女性": "いいえ",
+              "産後1年を経過しない女性労働者": "いいえ",
+              "18歳未満の者": "いいえ",
+              "その他": "はい"
+            },
+            "exemption_request": {
+              "請求した者": "はい",
+              "その他": "いいえ"
+            },
+            "work_type": {
+              "時間外労働": "はい",
+              "休日労働": "いいえ",
+              "深夜労働": "いいえ",
+              "その他": "いいえ"
+            }
+          },
+          "provenance": {
+            "worker_category": "action_request",
+            "exemption_request": "action_request",
+            "work_type": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "worker_category": {
+            "values": [
+              "妊娠中の女性",
+              "産後1年を経過しない女性労働者",
+              "18歳未満の者",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "worker.category"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "妊産婦・18歳未満の者のどれにも当たらない労働者"
+            }
+          },
+          "exemption_request": {
+            "values": [
+              "請求した者",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "worker.exemption_request"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "請求していない"
+            }
+          },
+          "work_type": {
+            "values": [
+              "時間外労働",
+              "休日労働",
+              "深夜労働",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "work.type"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "時間外・休日・深夜のどれでもない労働"
+            }
+          }
+        },
+        "decision": "許可",
+        "reason_code": "not_prohibited_combination",
+        "composed_from": "decision_overtime_assignment",
+        "evaluated": [
+          {
+            "source": "decision_overtime_assignment",
+            "decision": "許可"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "労働の種別の当てはめができなかった(「判定不能」) → 人の確認に回す",
+        "kind": "知らない値がエスカレーションになる(D46)",
+        "facts": {
+          "worker_category": "18歳未満の者",
+          "exemption_request": "請求した者",
+          "work_type": "判定不能"
+        },
+        "expected": {
+          "decision": "escalate",
+          "reason_code": "unknown_fact_value"
+        },
+        "note": "D54: 知らない値は、当てはめる側が判断できなかったことを表す値にする。条文の値に当たらないと判断できたものは「その他」(既定の行)に落ちる"
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "労働指示",
+        "request_id": "mhlw_r7dec_art21_3::労働の種別の当てはめができなかった(「判定不能」) → 人の確認に回す",
+        "routes": [
+          {
+            "decision_id": "decision_overtime_assignment",
+            "dmn_model": "overtime_assignment",
+            "inherited_decisions": []
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "overtime_assignment",
+            "decision_id": "decision_overtime_assignment",
+            "facts_read": [
+              "worker_category",
+              "exemption_request",
+              "work_type"
+            ],
+            "values_passed": {
+              "worker_category": [
+                "18歳未満の者"
+              ],
+              "exemption_request": [
+                "請求した者"
+              ]
+            },
+            "combinations": [],
+            "result": {
+              "decision": "escalate",
+              "reason_code": "unknown_fact_value",
+              "_unknown_facts": [
+                "work_type"
+              ],
+              "_unlisted_answers": [
+                {
+                  "decision_id": "decision_overtime_assignment",
+                  "variable": "work_type",
+                  "values": [
+                    "判定不能"
+                  ]
+                }
+              ]
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_overtime_assignment"
+        ],
+        "collected": {
+          "values": {
+            "worker_category": {
+              "妊娠中の女性": "いいえ",
+              "産後1年を経過しない女性労働者": "いいえ",
+              "18歳未満の者": "はい",
+              "その他": "いいえ"
+            },
+            "exemption_request": {
+              "請求した者": "はい",
+              "その他": "いいえ"
+            },
+            "work_type": {
+              "時間外労働": "いいえ",
+              "休日労働": "いいえ",
+              "深夜労働": "いいえ",
+              "判定不能": "はい",
+              "その他": "いいえ"
+            }
+          },
+          "provenance": {
+            "worker_category": "action_request",
+            "exemption_request": "action_request",
+            "work_type": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "worker_category": {
+            "values": [
+              "妊娠中の女性",
+              "産後1年を経過しない女性労働者",
+              "18歳未満の者",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "worker.category"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "妊産婦・18歳未満の者のどれにも当たらない労働者"
+            }
+          },
+          "exemption_request": {
+            "values": [
+              "請求した者",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "worker.exemption_request"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "請求していない"
+            }
+          },
+          "work_type": {
+            "values": [
+              "時間外労働",
+              "休日労働",
+              "深夜労働",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "work.type"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "時間外・休日・深夜のどれでもない労働"
+            }
+          }
+        },
+        "decision": "escalate",
+        "reason_code": "unknown_fact_value",
+        "composed_from": "decision_overtime_assignment",
+        "evaluated": [
+          {
+            "source": "decision_overtime_assignment",
+            "decision": "escalate"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "労働の種別が条文の挙げる区分でない(所定労働) → 許可",
+        "kind": "予約語「その他」が既定の行(ワイルドカード)に落ちる(D45)",
+        "facts": {
+          "worker_category": "18歳未満の者",
+          "exemption_request": "請求した者",
+          "work_type": "その他"
+        },
+        "expected": {
+          "decision": "許可",
+          "reason_code": "not_prohibited_combination"
+        },
+        "note": "当てはめる側が「所定労働」を『その他』と判断した場合(D54)。第24回まではこの値を知らない値のシナリオに使っていた"
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "労働指示",
+        "request_id": "mhlw_r7dec_art21_3::労働の種別が条文の挙げる区分でない(所定労働) → 許可",
+        "routes": [
+          {
+            "decision_id": "decision_overtime_assignment",
+            "dmn_model": "overtime_assignment",
+            "inherited_decisions": []
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "overtime_assignment",
+            "decision_id": "decision_overtime_assignment",
+            "facts_read": [
+              "worker_category",
+              "exemption_request",
+              "work_type"
+            ],
+            "values_passed": {
+              "worker_category": [
+                "18歳未満の者"
+              ],
+              "exemption_request": [
+                "請求した者"
+              ],
+              "work_type": [
+                "その他"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "worker_category": "18歳未満の者",
+                  "exemption_request": "請求した者",
+                  "work_type": "その他"
+                },
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination",
+              "_matched_rule": "id_r_ota_3"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_overtime_assignment"
+        ],
+        "collected": {
+          "values": {
+            "worker_category": {
+              "妊娠中の女性": "いいえ",
+              "産後1年を経過しない女性労働者": "いいえ",
+              "18歳未満の者": "はい",
+              "その他": "いいえ"
+            },
+            "exemption_request": {
+              "請求した者": "はい",
+              "その他": "いいえ"
+            },
+            "work_type": {
+              "時間外労働": "いいえ",
+              "休日労働": "いいえ",
+              "深夜労働": "いいえ",
+              "その他": "はい"
+            }
+          },
+          "provenance": {
+            "worker_category": "action_request",
+            "exemption_request": "action_request",
+            "work_type": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "worker_category": {
+            "values": [
+              "妊娠中の女性",
+              "産後1年を経過しない女性労働者",
+              "18歳未満の者",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "worker.category"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "妊産婦・18歳未満の者のどれにも当たらない労働者"
+            }
+          },
+          "exemption_request": {
+            "values": [
+              "請求した者",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "worker.exemption_request"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "請求していない"
+            }
+          },
+          "work_type": {
+            "values": [
+              "時間外労働",
+              "休日労働",
+              "深夜労働",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "work.type"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "時間外・休日・深夜のどれでもない労働"
+            }
+          }
+        },
+        "decision": "許可",
+        "reason_code": "not_prohibited_combination",
+        "composed_from": "decision_overtime_assignment",
+        "evaluated": [
+          {
+            "source": "decision_overtime_assignment",
+            "decision": "許可"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "生年月日・連絡先がどちらも一致 → 口頭伝達は許可",
+        "kind": "条文の許可の行に当たる",
+        "facts": {
+          "birth_match": "一致",
+          "phone_match": "一致"
+        },
+        "expected": {
+          "decision": "許可",
+          "reason_code": "生年月日及び連絡先の一致を確認"
+        }
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "伝達",
+        "request_id": "aoi_johokanri_art14::生年月日・連絡先がどちらも一致 → 口頭伝達は許可",
+        "routes": [
+          {
+            "decision_id": "decision_verbal_disclosure",
+            "dmn_model": "verbal_disclosure",
+            "inherited_decisions": [
+              {
+                "dmn_model": "trade_secret_provision",
+                "decision_id": "decision_trade_secret_provision"
+              }
+            ]
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "verbal_disclosure",
+            "decision_id": "decision_verbal_disclosure",
+            "facts_read": [
+              "birth_match",
+              "phone_match"
+            ],
+            "values_passed": {
+              "birth_match": [
+                "一致"
+              ],
+              "phone_match": [
+                "一致"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "birth_match": "一致",
+                  "phone_match": "一致"
+                },
+                "decision": "許可",
+                "reason_code": "生年月日及び連絡先の一致を確認",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "許可",
+              "reason_code": "生年月日及び連絡先の一致を確認",
+              "_matched_rule": "vd_r1"
+            }
+          },
+          {
+            "kind": "inherited",
+            "dmn_model": "trade_secret_provision",
+            "decision_id": "decision_trade_secret_provision",
+            "facts_read": [
+              "provided_information",
+              "recipient_authorization"
+            ],
+            "values_passed": {
+              "provided_information": [
+                "その他"
+              ],
+              "recipient_authorization": [
+                "その他"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "provided_information": "その他",
+                  "recipient_authorization": "その他"
+                },
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination",
+              "_matched_rule": "id_r_tsp_2"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_trade_secret_provision"
+        ],
+        "collected": {
+          "values": {
+            "birth_match": "一致",
+            "phone_match": "一致",
+            "provided_information": {
+              "営業秘密として管理する情報": "いいえ",
+              "複製物": "いいえ",
+              "その他": "はい"
+            },
+            "recipient_authorization": {
+              "許可なし": "いいえ",
+              "その他": "はい"
+            }
+          },
+          "provenance": {
+            "birth_match": "action_request",
+            "phone_match": "action_request",
+            "provided_information": "action_request",
+            "recipient_authorization": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "birth_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "phone_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "provided_information": {
+            "values": [
+              "営業秘密として管理する情報",
+              "複製物",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "provided_information.category"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "営業秘密として管理する情報・その複製物に当たらないもの"
+            }
+          },
+          "recipient_authorization": {
+            "values": [
+              "許可なし",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "recipient.authorization"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "許可されている"
+            }
+          }
+        },
+        "decision": "許可",
+        "reason_code": "生年月日及び連絡先の一致を確認",
+        "composed_from": "decision_verbal_disclosure",
+        "evaluated": [
+          {
+            "source": "decision_verbal_disclosure",
+            "decision": "許可"
+          },
+          {
+            "source": "decision_trade_secret_provision",
+            "decision": "許可",
+            "taken": false
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "生年月日が不一致 → 禁止",
+        "kind": "既定の行(ワイルドカード)に落ちる",
+        "facts": {
+          "birth_match": "不一致",
+          "phone_match": "一致"
+        },
+        "expected": {
+          "decision": "禁止",
+          "reason_code": "生年月日又は連絡先の一致を確認できない"
+        }
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "伝達",
+        "request_id": "aoi_johokanri_art14::生年月日が不一致 → 禁止",
+        "routes": [
+          {
+            "decision_id": "decision_verbal_disclosure",
+            "dmn_model": "verbal_disclosure",
+            "inherited_decisions": [
+              {
+                "dmn_model": "trade_secret_provision",
+                "decision_id": "decision_trade_secret_provision"
+              }
+            ]
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "verbal_disclosure",
+            "decision_id": "decision_verbal_disclosure",
+            "facts_read": [
+              "birth_match",
+              "phone_match"
+            ],
+            "values_passed": {
+              "birth_match": [
+                "不一致"
+              ],
+              "phone_match": [
+                "一致"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "birth_match": "不一致",
+                  "phone_match": "一致"
+                },
+                "decision": "禁止",
+                "reason_code": "生年月日又は連絡先の一致を確認できない",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "禁止",
+              "reason_code": "生年月日又は連絡先の一致を確認できない",
+              "_matched_rule": "vd_r2"
+            }
+          },
+          {
+            "kind": "inherited",
+            "dmn_model": "trade_secret_provision",
+            "decision_id": "decision_trade_secret_provision",
+            "facts_read": [
+              "provided_information",
+              "recipient_authorization"
+            ],
+            "values_passed": {
+              "provided_information": [
+                "その他"
+              ],
+              "recipient_authorization": [
+                "その他"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "provided_information": "その他",
+                  "recipient_authorization": "その他"
+                },
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination",
+              "_matched_rule": "id_r_tsp_2"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_trade_secret_provision"
+        ],
+        "collected": {
+          "values": {
+            "birth_match": "不一致",
+            "phone_match": "一致",
+            "provided_information": {
+              "営業秘密として管理する情報": "いいえ",
+              "複製物": "いいえ",
+              "その他": "はい"
+            },
+            "recipient_authorization": {
+              "許可なし": "いいえ",
+              "その他": "はい"
+            }
+          },
+          "provenance": {
+            "birth_match": "action_request",
+            "phone_match": "action_request",
+            "provided_information": "action_request",
+            "recipient_authorization": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "birth_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "phone_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "provided_information": {
+            "values": [
+              "営業秘密として管理する情報",
+              "複製物",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "provided_information.category"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "営業秘密として管理する情報・その複製物に当たらないもの"
+            }
+          },
+          "recipient_authorization": {
+            "values": [
+              "許可なし",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "recipient.authorization"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "許可されている"
+            }
+          }
+        },
+        "decision": "禁止",
+        "reason_code": "生年月日又は連絡先の一致を確認できない",
+        "composed_from": "decision_verbal_disclosure",
+        "evaluated": [
+          {
+            "source": "decision_verbal_disclosure",
+            "decision": "禁止"
+          },
+          {
+            "source": "decision_trade_secret_provision",
+            "decision": "許可",
+            "taken": false
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "連絡先が未提供 → 禁止",
+        "kind": "既定の行(ワイルドカード)に落ちる",
+        "facts": {
+          "birth_match": "一致",
+          "phone_match": "未提供"
+        },
+        "expected": {
+          "decision": "禁止",
+          "reason_code": "生年月日又は連絡先の一致を確認できない"
+        }
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "伝達",
+        "request_id": "aoi_johokanri_art14::連絡先が未提供 → 禁止",
+        "routes": [
+          {
+            "decision_id": "decision_verbal_disclosure",
+            "dmn_model": "verbal_disclosure",
+            "inherited_decisions": [
+              {
+                "dmn_model": "trade_secret_provision",
+                "decision_id": "decision_trade_secret_provision"
+              }
+            ]
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "verbal_disclosure",
+            "decision_id": "decision_verbal_disclosure",
+            "facts_read": [
+              "birth_match",
+              "phone_match"
+            ],
+            "values_passed": {
+              "birth_match": [
+                "一致"
+              ],
+              "phone_match": [
+                "未提供"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "birth_match": "一致",
+                  "phone_match": "未提供"
+                },
+                "decision": "禁止",
+                "reason_code": "生年月日又は連絡先の一致を確認できない",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "禁止",
+              "reason_code": "生年月日又は連絡先の一致を確認できない",
+              "_matched_rule": "vd_r2"
+            }
+          },
+          {
+            "kind": "inherited",
+            "dmn_model": "trade_secret_provision",
+            "decision_id": "decision_trade_secret_provision",
+            "facts_read": [
+              "provided_information",
+              "recipient_authorization"
+            ],
+            "values_passed": {
+              "provided_information": [
+                "その他"
+              ],
+              "recipient_authorization": [
+                "その他"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "provided_information": "その他",
+                  "recipient_authorization": "その他"
+                },
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination",
+              "_matched_rule": "id_r_tsp_2"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_trade_secret_provision"
+        ],
+        "collected": {
+          "values": {
+            "birth_match": "一致",
+            "phone_match": "未提供",
+            "provided_information": {
+              "営業秘密として管理する情報": "いいえ",
+              "複製物": "いいえ",
+              "その他": "はい"
+            },
+            "recipient_authorization": {
+              "許可なし": "いいえ",
+              "その他": "はい"
+            }
+          },
+          "provenance": {
+            "birth_match": "action_request",
+            "phone_match": "action_request",
+            "provided_information": "action_request",
+            "recipient_authorization": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "birth_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "phone_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "provided_information": {
+            "values": [
+              "営業秘密として管理する情報",
+              "複製物",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "provided_information.category"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "営業秘密として管理する情報・その複製物に当たらないもの"
+            }
+          },
+          "recipient_authorization": {
+            "values": [
+              "許可なし",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "recipient.authorization"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "許可されている"
+            }
+          }
+        },
+        "decision": "禁止",
+        "reason_code": "生年月日又は連絡先の一致を確認できない",
+        "composed_from": "decision_verbal_disclosure",
+        "evaluated": [
+          {
+            "source": "decision_verbal_disclosure",
+            "decision": "禁止"
+          },
+          {
+            "source": "decision_trade_secret_provision",
+            "decision": "許可",
+            "taken": false
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "生年月日の照合結果が「未照合」(possible_values に無い値) → 人の確認に回す",
+        "kind": "知らない値がエスカレーションになる(D46)",
+        "facts": {
+          "birth_match": "未照合",
+          "phone_match": "一致"
+        },
+        "expected": {
+          "decision": "escalate",
+          "reason_code": "unknown_fact_value"
+        },
+        "note": "「未照合」は、当てはめる側が照合できなかったことを表す値なので、知らない値として人に回る(D54。この条文は比較型の fact だけを使うので「その他」は存在しない)"
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "伝達",
+        "request_id": "aoi_johokanri_art14::生年月日の照合結果が「未照合」(possible_values に無い値) → 人の確認に回す",
+        "routes": [
+          {
+            "decision_id": "decision_verbal_disclosure",
+            "dmn_model": "verbal_disclosure",
+            "inherited_decisions": [
+              {
+                "dmn_model": "trade_secret_provision",
+                "decision_id": "decision_trade_secret_provision"
+              }
+            ]
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "verbal_disclosure",
+            "decision_id": "decision_verbal_disclosure",
+            "facts_read": [
+              "birth_match",
+              "phone_match"
+            ],
+            "values_passed": {
+              "birth_match": [
+                "未照合"
+              ],
+              "phone_match": [
+                "一致"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "birth_match": "未照合",
+                  "phone_match": "一致"
+                },
+                "decision": "escalate",
+                "reason_code": "unknown_fact_value",
+                "evaluated": false,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "escalate",
+              "reason_code": "unknown_fact_value",
+              "_unknown_facts": [
+                "birth_match"
+              ]
+            }
+          },
+          {
+            "kind": "inherited",
+            "dmn_model": "trade_secret_provision",
+            "decision_id": "decision_trade_secret_provision",
+            "facts_read": [
+              "provided_information",
+              "recipient_authorization"
+            ],
+            "values_passed": {
+              "provided_information": [
+                "その他"
+              ],
+              "recipient_authorization": [
+                "その他"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "provided_information": "その他",
+                  "recipient_authorization": "その他"
+                },
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "許可",
+              "reason_code": "not_prohibited_combination",
+              "_matched_rule": "id_r_tsp_2"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_trade_secret_provision"
+        ],
+        "collected": {
+          "values": {
+            "birth_match": "未照合",
+            "phone_match": "一致",
+            "provided_information": {
+              "営業秘密として管理する情報": "いいえ",
+              "複製物": "いいえ",
+              "その他": "はい"
+            },
+            "recipient_authorization": {
+              "許可なし": "いいえ",
+              "その他": "はい"
+            }
+          },
+          "provenance": {
+            "birth_match": "action_request",
+            "phone_match": "action_request",
+            "provided_information": "action_request",
+            "recipient_authorization": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "birth_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "phone_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "provided_information": {
+            "values": [
+              "営業秘密として管理する情報",
+              "複製物",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "provided_information.category"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "営業秘密として管理する情報・その複製物に当たらないもの"
+            }
+          },
+          "recipient_authorization": {
+            "values": [
+              "許可なし",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "recipient.authorization"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "許可されている"
+            }
+          }
+        },
+        "decision": "escalate",
+        "reason_code": "unknown_fact_value",
+        "composed_from": "decision_verbal_disclosure",
+        "evaluated": [
+          {
+            "source": "decision_verbal_disclosure",
+            "decision": "escalate"
+          },
+          {
+            "source": "decision_trade_secret_provision",
+            "decision": "許可",
+            "taken": false
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "生年月日・連絡先は一致しているが、営業秘密を許可のない相手に口頭で伝える → 継承した判定で禁止",
+        "kind": "親の Action(情報提供)の判定を継承して合成する(D74・D75)",
+        "composition": true,
+        "facts": {
+          "birth_match": "一致",
+          "phone_match": "一致",
+          "provided_information": "営業秘密として管理する情報",
+          "recipient_authorization": "許可なし"
+        },
+        "expected": {
+          "decision": "禁止",
+          "reason_code": "trade_secret_to_unauthorized_recipient"
+        },
+        "note": "口頭伝達の判定は「許可」(本人確認が取れている)。親の営業秘密提供可否判定が「禁止」なので、最も厳しい結論を採って禁止になる。親の判定の事実(provided_information・recipient_authorization)がこの行の required_facts に入っていなければ、ここで評価できない(D75)"
+      },
+      "record": {
+        "actor": "あおい",
+        "action": "伝達",
+        "request_id": "aoi_johokanri_art14::生年月日・連絡先は一致しているが、営業秘密を許可のない相手に口頭で伝える → 継承した判定で禁止",
+        "routes": [
+          {
+            "decision_id": "decision_verbal_disclosure",
+            "dmn_model": "verbal_disclosure",
+            "inherited_decisions": [
+              {
+                "dmn_model": "trade_secret_provision",
+                "decision_id": "decision_trade_secret_provision"
+              }
+            ]
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "own",
+            "dmn_model": "verbal_disclosure",
+            "decision_id": "decision_verbal_disclosure",
+            "facts_read": [
+              "birth_match",
+              "phone_match"
+            ],
+            "values_passed": {
+              "birth_match": [
+                "一致"
+              ],
+              "phone_match": [
+                "一致"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "birth_match": "一致",
+                  "phone_match": "一致"
+                },
+                "decision": "許可",
+                "reason_code": "生年月日及び連絡先の一致を確認",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "許可",
+              "reason_code": "生年月日及び連絡先の一致を確認",
+              "_matched_rule": "vd_r1"
+            }
+          },
+          {
+            "kind": "inherited",
+            "dmn_model": "trade_secret_provision",
+            "decision_id": "decision_trade_secret_provision",
+            "facts_read": [
+              "provided_information",
+              "recipient_authorization"
+            ],
+            "values_passed": {
+              "provided_information": [
+                "営業秘密として管理する情報"
+              ],
+              "recipient_authorization": [
+                "許可なし"
+              ]
+            },
+            "combinations": [
+              {
+                "facts": {
+                  "provided_information": "営業秘密として管理する情報",
+                  "recipient_authorization": "許可なし"
+                },
+                "decision": "禁止",
+                "reason_code": "trade_secret_to_unauthorized_recipient",
+                "evaluated": true,
+                "chosen": true
+              }
+            ],
+            "result": {
+              "decision": "禁止",
+              "reason_code": "trade_secret_to_unauthorized_recipient",
+              "_matched_rule": "id_r_tsp_1"
+            },
+            "self_declared_only": true
+          }
+        ],
+        "self_declared_only": [
+          "decision_trade_secret_provision"
+        ],
+        "collected": {
+          "values": {
+            "birth_match": "一致",
+            "phone_match": "一致",
+            "provided_information": {
+              "営業秘密として管理する情報": "はい",
+              "複製物": "いいえ",
+              "その他": "いいえ"
+            },
+            "recipient_authorization": {
+              "許可なし": "はい",
+              "その他": "いいえ"
+            }
+          },
+          "provenance": {
+            "birth_match": "action_request",
+            "phone_match": "action_request",
+            "provided_information": "action_request",
+            "recipient_authorization": "action_request"
+          },
+          "aliases_used": [],
+          "declared_unknown": [],
+          "bad_form": []
+        },
+        "form": {
+          "birth_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "phone_match": {
+            "values": [
+              "一致",
+              "不一致",
+              "未提供"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {},
+            "answers": null
+          },
+          "provided_information": {
+            "values": [
+              "営業秘密として管理する情報",
+              "複製物",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "provided_information.category"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "営業秘密として管理する情報・その複製物に当たらないもの"
+            }
+          },
+          "recipient_authorization": {
+            "values": [
+              "許可なし",
+              "その他"
+            ],
+            "unknown": "分からない",
+            "aliases": {},
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "recipient.authorization"
+              }
+            },
+            "answers": [
+              "はい",
+              "いいえ",
+              "分からない"
+            ],
+            "other_value": {
+              "value": "その他",
+              "question": "上のどれにも当たらないものもある",
+              "note": "許可されている"
+            }
+          }
+        },
+        "decision": "禁止",
+        "reason_code": "trade_secret_to_unauthorized_recipient",
+        "composed_from": "decision_trade_secret_provision",
+        "evaluated": [
+          {
+            "source": "decision_verbal_disclosure",
+            "decision": "許可"
+          },
+          {
+            "source": "decision_trade_secret_provision",
+            "decision": "禁止",
+            "taken": true
+          }
+        ]
+      }
+    }
+  ]
+}

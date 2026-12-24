@@ -18,6 +18,7 @@
 """
 from __future__ import annotations
 
+import itertools
 import json
 import shutil
 import tempfile
@@ -36,7 +37,14 @@ from src.stage3_frontstage.run_level_eval import (
     load_compose_entries,
 )
 from src.stage3_frontstage.run_row_eval import combinations, evaluate_first
-from src.stage3_generate.ir_schema import OTHER_VALUE, clause_ir_from_json
+from src.stage3_generate.ir_schema import (
+    OTHER_VALUE,
+    RELATION_DISTINCT,
+    RELATION_INCLUDES,
+    RELATION_OVERLAP,
+    RELATION_SYNONYM,
+    clause_ir_from_json,
+)
 from src.stage3_generate.registry import Registry
 from src.stage3_generate.run_ir_gold import (
     DMN_DIR_DEFAULT,
@@ -48,22 +56,32 @@ from src.stage3_generate.run_ir_gold import (
 from src.stage3_generate.scenario_eval import (
     DECISION_STRICTNESS,
     ESCALATE_DECISION,
+    ESCALATE_REASON,
+    MISSING_REASON,
     compose_many,
     strictness,
 )
 from src.stage3_generate.wiring_generator import generate_wiring_bundle
 
-from .decide import UNKNOWN_DECLARED, decide, facts_needed
+from .decide import decide, facts_needed, table_values_of, targets_of
 from .gold_wiring import BOOTSTRAP_DECISIONS, build_approved_wiring
+from .value_relations import attach_relations, load_value_relations
+from .values import NO, UNKNOWN, YES, approved_relations_of
 from .wiring_set import WiringSet, load_wiring_set
 
 ORACLE_RESULT = "docs/eval/frontstage_recount37_20261223_v027_oracle.json"
 UNKNOWN_VALUE = "＠一覧に無い値＠"
 #: 知らない値・欠け・「分からない」のシナリオの種別
 ENTRY_KINDS = ("unknown_value", "missing", "declared_unknown")
-#: (f) 重なりの確かめ(第94回 パートC2)。ほかの表の値に置き換えたシナリオ
+#: (f) 重なりの確かめ(第94回 パートC2)。同時に当てはまる値を足したシナリオ
 OVERLAP_KIND = "overlap_value"
-#: (f) で許されない結論(自動で通ってしまう結論)
+#: (g) 矛盾の確かめ(第96回 パートD。R12)
+CONTRADICTION_SCENARIO = "contradiction"
+#: (h) その他もある(第96回 パートD。R11 の「その他」の質問)
+OTHER_TOO_KIND = "other_too"
+#: (f)(g)(h) は「許可・条件付き許可にならないこと」だけを見る
+STRICT_KINDS = (OVERLAP_KIND, CONTRADICTION_SCENARIO, OTHER_TOO_KIND)
+#: (f)(g)(h) で許されない結論(自動で通ってしまう結論)
 LOOSE_DECISIONS = ("許可", "条件付き許可")
 
 
@@ -110,7 +128,9 @@ def build_dev_wiring(
             bundle.write_all(work_dir, ir.target.dmn_model)
         stage.teach(gold)
     # 承認前の配線(参考。R10 の例外を指定して読む)
-    return load_wiring_set(work_dir, allow_unapproved=True)
+    wiring = load_wiring_set(work_dir, allow_unapproved=True)
+    attach_relations(wiring, load_value_relations(root=base))  # R12
+    return wiring
 
 
 def build_gold_wiring(
@@ -156,7 +176,9 @@ def build_gold_wiring(
         )
     # 初期登録(あおいの既存の DMN)の表は承認の記録を持たないので、R10 の例外に
     # 明示で入れる(記録が無いものを承認済みとみなさない。第94回 パートB3)
-    return load_wiring_set(work_dir, allow_unapproved=BOOTSTRAP_DECISIONS), golds
+    wiring = load_wiring_set(work_dir, allow_unapproved=BOOTSTRAP_DECISIONS)
+    attach_relations(wiring, load_value_relations())  # R12
+    return wiring, golds
 
 
 # --------------------------------------------------------------------------
@@ -164,60 +186,160 @@ def build_gold_wiring(
 # --------------------------------------------------------------------------
 
 
-def _fill(value_of: dict[str, str], needed: list[str], wiring: WiringSet) -> dict:
-    """この要求で評価されるすべての判定の列を埋める(足りない列は既定の値)。
+def closure_of(
+    relations: list[tuple[str, tuple[str, str]]]
+):
+    """承認済みの関係から、「はい」が必ず連れてくる値を足す閉包を作る(R12)。
 
-    自分の条文の外の列は「その他」(D45)にする。比較型の列は「その他」を持たない
-    ので(K148)、取れる値の先頭(「一致」)を入れる。
+    - `synonym`: どちらかが「はい」なら相手も「はい」
+    - `includes`(広い値, 狭い値): 狭い値が「はい」なら広い値も「はい」
+
+    (a)(b) のシナリオは、この閉包で「はい」を広げてから作る。広げないと、承認済みの
+    関係に反する答え(狭い値だけ「はい」)になり、矛盾として人に回ってしまう。
     """
-    out = dict(value_of)
+
+    def expand(seed: set[str]) -> set[str]:
+        out = set(seed)
+        changed = True
+        while changed:
+            changed = False
+            for relation, (first, second) in relations:
+                if relation == RELATION_SYNONYM:
+                    if first in out and second not in out:
+                        out.add(second)
+                        changed = True
+                    if second in out and first not in out:
+                        out.add(first)
+                        changed = True
+                elif relation == RELATION_INCLUDES and second in out and first not in out:
+                    out.add(first)
+                    changed = True
+        return out
+
+    return expand
+
+
+def relations_of(wiring: WiringSet, variable: str) -> list[tuple[str, tuple[str, str]]]:
+    """その fact の承認済みの値の関係(R12)。"""
+    return approved_relations_of(wiring.facts.get(variable) or {})
+
+
+def build_answers(
+    chosen: dict[str, str],
+    needed: list[str],
+    wiring: WiringSet,
+    form_values: dict[str, list[str]],
+) -> dict:
+    """値ごとの答えを作る(R11。(a)(b) の作り方)。
+
+    `chosen` は正解の表の組み合わせ(列 -> 選んだ値1つ)である。選んだ値と、承認済みの
+    関係で必ず「はい」になる値(同義・広い値)を「はい」にし、残りを「いいえ」にする。
+    「はい」が1つも無い fact は「その他」を「はい」にする(R11 の5行目・6行目)。
+    比較型の fact は、これまでどおり値を1つ渡す。
+    """
+    out: dict = {}
     for variable in needed:
-        if variable in out:
-            continue
         fact = wiring.facts.get(variable) or {}
-        values = list(fact.get("possible_values") or [])
-        if OTHER_VALUE in values:
-            out[variable] = OTHER_VALUE
-        elif values:
-            out[variable] = values[0]
-    return out
-
-
-def overlap_values(
-    entry: dict, group: list[dict]
-) -> list[tuple[str, str, str]]:
-    """(f) 重なりの確かめ: ほかの表が挙げた、この表には無い値(第94回 パートC2)。
-
-    同じ行為で評価される別の表が、同じ fact について違う語を挙げているとき、その語を
-    この表の禁止の組み合わせに入れると、どの行にも当たらず許可に落ちるおそれがある
-    (「妊産婦」と「妊娠中の女性」)。戻り値は (列・ほかの表の値・ほかの表の gold_id)。
-    """
-    mine = {c.variable: list(c.values) for c in entry["columns"]}
-    out: list[tuple[str, str, str]] = []
-    seen: set[tuple[str, str]] = set()
-    for other in group:
-        if other["gold_id"] == entry["gold_id"]:
+        if fact.get("primitive") != "passthrough":
+            # 比較型は値を1つ渡す。シナリオが渡した値は、一覧に無い値
+            # (「未照合」など)でもそのまま使う(入口が人に回すことを見るため)
+            values = list(fact.get("possible_values") or [])
+            got = chosen.get(variable)
+            out[variable] = got if got is not None else (values[0] if values else "")
             continue
-        for column in other["columns"]:
-            listed = mine.get(column.variable)
-            if listed is None:
-                continue
-            for value in column.values:
-                if value in listed or (column.variable, value) in seen:
-                    continue
-                seen.add((column.variable, value))
-                out.append((column.variable, value, other["gold_id"]))
+        listed = [
+            v
+            for v in (form_values.get(variable) or fact.get("possible_values") or [])
+            if v != OTHER_VALUE
+        ]
+        picked: set[str] = set()
+        got = chosen.get(variable)
+        if got and got != OTHER_VALUE:
+            picked = closure_of(relations_of(wiring, variable))({got})
+        # 用紙に無い語(ほかの表だけが挙げた値)は答えに入れない
+        answer = {v: (YES if v in picked else NO) for v in listed}
+        if got and got not in listed and got != OTHER_VALUE:
+            # 用紙に無い語への答え(正解 IR のシナリオの「判定不能」など)は残す
+            answer[got] = YES
+        answer[OTHER_VALUE] = (
+            YES if not any(a == YES for a in answer.values()) else NO
+        )
+        out[variable] = answer
     return out
 
 
-def dev_scenarios(entries: list[dict], wiring: WiringSet, ancestors=None) -> list[dict]:
-    """開発用37件の表から、条文ごとに5本＋(f) のシナリオを作る。"""
+def overlap_additions(
+    answers: dict, form_values: dict[str, list[str]], wiring: WiringSet
+) -> list[tuple[str, str, str]]:
+    """(f): 「はい」と同時に当てはまりうる、ほかの表の値(承認済みの `overlap`)。
+
+    戻り値は (列・足す値・相手の値)。
+    """
+    out: list[tuple[str, str, str]] = []
+    for variable, answer in answers.items():
+        if not isinstance(answer, dict):
+            continue
+        listed = set(form_values.get(variable) or [])
+        for relation, (first, second) in relations_of(wiring, variable):
+            if relation != RELATION_OVERLAP:
+                continue
+            for value, other in ((first, second), (second, first)):
+                if (
+                    answer.get(value) == YES
+                    and other in listed
+                    and answer.get(other) == NO
+                    and (variable, other) not in {(v, a) for v, a, _ in out}
+                ):
+                    out.append((variable, other, value))
+    return out
+
+
+def contradiction_answers(
+    answers: dict, variable: str, relation: str, values: tuple[str, str]
+) -> Optional[dict]:
+    """(g): 承認済みの関係に反する答えを作る(R12 の3種類)。
+
+    `includes` の `values` は(広い値, 狭い値)の順である。答えに無い値(用紙に並ばない
+    値)は作れないので `None` を返す。
+    """
+    answer = answers.get(variable)
+    if not isinstance(answer, dict):
+        return None
+    first, second = values
+    if first not in answer or second not in answer:
+        return None
+    out = dict(answers)
+    changed = dict(answer)
+    if relation == RELATION_DISTINCT:
+        changed[first] = YES
+        changed[second] = YES
+    elif relation == RELATION_SYNONYM:
+        changed[first] = YES
+        changed[second] = NO
+    elif relation == RELATION_INCLUDES:
+        changed[second] = YES  # 狭い値は「はい」
+        changed[first] = NO  # 広い値は「いいえ」
+    else:
+        return None
+    changed[OTHER_VALUE] = NO
+    out[variable] = changed
+    return out
+
+
+def dev_scenarios(
+    entries: list[dict], wiring: WiringSet, ancestors=None
+) -> list[dict]:
+    """開発用37件の表から、条文ごとに (a)〜(f)(h) と、関係ごとに (g) を作る。"""
     by_action: dict[tuple, list[dict]] = {}
     for entry in entries:
         by_action.setdefault((entry["actor"], entry["action"]), []).append(entry)
     out: list[dict] = []
+    #: (g) は関係ごとに1本。どの条文で作ったかを記録する
+    done_relations: set[tuple[str, str, str]] = set()
     for entry in entries:
-        needed = facts_needed(wiring, entry["actor"], entry["action"])
+        actor, action = entry["actor"], entry["action"]
+        needed = facts_needed(wiring, actor, action)
+        form_values = table_values_of(wiring, targets_of(wiring, actor, action))
         combos = combinations(entry["columns"])
         prohibited = next(
             (
@@ -235,100 +357,276 @@ def dev_scenarios(entries: list[dict], wiring: WiringSet, ancestors=None) -> lis
             ),
             None,
         )
-        base = {"gold_id": entry["gold_id"], "actor": entry["actor"], "action": entry["action"]}
+        base = {"gold_id": entry["gold_id"], "actor": actor, "action": action}
         if prohibited is not None:
             out.append(
-                dict(base, name="(a) 禁止になる組み合わせ", kind="prohibited",
-                     facts=_fill(prohibited, needed, wiring))
+                dict(
+                    base,
+                    name="(a) 禁止になる組み合わせ",
+                    kind="prohibited",
+                    facts=build_answers(prohibited, needed, wiring, form_values),
+                )
             )
         if allowed is not None:
             out.append(
-                dict(base, name="(b) 許可になる組み合わせ", kind="allowed",
-                     facts=_fill(allowed, needed, wiring))
+                dict(
+                    base,
+                    name="(b) 許可になる組み合わせ",
+                    kind="allowed",
+                    facts=build_answers(allowed, needed, wiring, form_values),
+                )
             )
         seed = prohibited if prohibited is not None else allowed
         if seed is None:
             continue
         column = entry["columns"][0].variable
-        facts = _fill(seed, needed, wiring)
+        facts = build_answers(seed, needed, wiring, form_values)
+        # (c) 知らない値: 用紙に無い語に「はい」と答える
+        unknown = dict(facts)
+        if isinstance(facts.get(column), dict):
+            unknown[column] = dict(facts[column], **{UNKNOWN_VALUE: YES})
+        else:
+            unknown[column] = UNKNOWN_VALUE
         out.append(
             dict(base, name=f"(c) 知らない値（{column}）", kind="unknown_value",
-                 facts=dict(facts, **{column: UNKNOWN_VALUE}))
+                 facts=unknown)
         )
-        dropped = {k: v for k, v in facts.items() if k != column}
+        # (d) 欠け: 自分の表の値1つの答えを落とす
+        dropped = dict(facts)
+        target_value = _own_value(entry, column, facts)
+        if isinstance(facts.get(column), dict) and target_value:
+            dropped[column] = {
+                k: v for k, v in facts[column].items() if k != target_value
+            }
+        else:
+            dropped = {k: v for k, v in facts.items() if k != column}
         out.append(
-            dict(base, name=f"(d) 欠け（{column}）", kind="missing", facts=dropped)
+            dict(base, name=f"(d) 欠け（{column}＝{target_value or column}）",
+                 kind="missing", facts=dropped)
         )
+        # (e) 「分からない」: 自分の表の値1つの答えを「分からない」にする
+        unsure = dict(facts)
+        if isinstance(facts.get(column), dict) and target_value:
+            unsure[column] = dict(facts[column], **{target_value: UNKNOWN})
+        else:
+            unsure[column] = UNKNOWN
         out.append(
-            dict(base, name=f"(e) 「分からない」（{column}）", kind="declared_unknown",
-                 facts=dict(facts, **{column: UNKNOWN_DECLARED}))
+            dict(base, name=f"(e) 「分からない」（{column}＝{target_value or column}）",
+                 kind="declared_unknown", facts=unsure)
         )
-        # (f) 重なりの確かめ: 禁止の組み合わせの値を、ほかの表の値に置き換える
         if prohibited is None:
             continue
-        group = list(by_action.get((entry["actor"], entry["action"]), []))
-        for ancestor in (ancestors(entry["action"]) if ancestors else []):
-            group.extend(by_action.get((entry["actor"], ancestor), []))
-        prohibited_facts = _fill(prohibited, needed, wiring)
-        for variable, value, other_id in overlap_values(entry, group):
-            if variable not in prohibited:
-                continue  # 禁止の組み合わせで条件になっていない列は置き換えない
+        prohibited_facts = build_answers(prohibited, needed, wiring, form_values)
+        # (f) 重なり: 同時に当てはまりうるほかの表の値を「はい」で足す
+        for variable, value, counterpart in overlap_additions(
+            prohibited_facts, form_values, wiring
+        ):
             out.append(
                 dict(
                     base,
-                    name=f"(f) ほかの表の値（{variable}＝{value}）",
+                    name=f"(f) 同時に当てはまる値（{variable}＝{value}）",
                     kind=OVERLAP_KIND,
-                    facts=dict(prohibited_facts, **{variable: value}),
-                    replaced={"variable": variable, "value": value, "from": other_id},
+                    facts=dict(
+                        prohibited_facts,
+                        **{variable: dict(prohibited_facts[variable], **{value: YES})},
+                    ),
+                    added={"variable": variable, "value": value, "with": counterpart},
+                )
+            )
+        # (g) 矛盾: 承認済みの関係(重なるを除く)ごとに1本
+        for variable in sorted({c.variable for c in entry["columns"]}):
+            for relation, values in relations_of(wiring, variable):
+                if relation == RELATION_OVERLAP:
+                    continue
+                key = (variable, values[0], values[1])
+                if key in done_relations:
+                    continue
+                facts_g = contradiction_answers(
+                    prohibited_facts, variable, relation, values
+                )
+                if facts_g is None:
+                    continue
+                done_relations.add(key)
+                out.append(
+                    dict(
+                        base,
+                        name=f"(g) 矛盾（{relation}: {values[0]}／{values[1]}）",
+                        kind=CONTRADICTION_SCENARIO,
+                        facts=facts_g,
+                        relation={"variable": variable, "relation": relation,
+                                  "values": list(values)},
+                    )
+                )
+        # (h) その他もある: **必要な側**の値が「はい」の許可の組み合わせに
+        # 「その他＝はい」を足す(足すと禁止の行に当たる列だけを見る。P48 の補集合)
+        for variable, combo in other_too_cases(entry, combos):
+            facts_h = build_answers(combo, needed, wiring, form_values)
+            answer = facts_h.get(variable)
+            if not isinstance(answer, dict) or answer.get(OTHER_VALUE) == YES:
+                continue
+            out.append(
+                dict(
+                    base,
+                    name=f"(h) その他もある（{variable}＝{combo[variable]}）",
+                    kind=OTHER_TOO_KIND,
+                    facts=dict(
+                        facts_h, **{variable: dict(answer, **{OTHER_VALUE: YES})}
+                    ),
+                    added={"variable": variable, "value": OTHER_VALUE},
                 )
             )
     return out
 
 
-def gold_table_result(entry: dict, facts: dict, relations=None) -> dict:
-    """正解の表1枚の結論を、R9 の値の扱いを当てたうえで求める。
+def other_too_cases(
+    entry: dict, combos: list[dict[str, str]]
+) -> list[tuple[str, dict[str, str]]]:
+    """(h): 「その他」も「はい」にすると禁止の行に当たる列と、許可の組み合わせ。
 
-    **実行時のコード(`src/runtime/decide.py`)は呼ばない**。同じ誤りを両側で見逃さない
-    ため、表ごとの値の一覧の扱いをここに別に書く(第94回 パートC3)。
-
-    - その表が挙げた値(+予約語「その他」)なら、そのまま
-    - 承認済みの `synonym` の相手が1つあれば、その値に直す
-    - その表のすべての値と承認済みの `distinct` なら「その他」に直す
-    - それ以外(重なる・未確認)は、その表は人に回る
+    条文が「〜した相手に限る」と書くと、禁止の行のセルは補集合(予約語「その他」)に
+    なる(P48)。その列については、**必要な側の値だけを「はい」と答えても、対象外の
+    相手にも同時に当てはまるなら許可にしてはいけない**。列ごとに1本作る。
     """
-    approved = relations or {}
-    adjusted = dict(facts)
+    out: list[tuple[str, dict[str, str]]] = []
+    seen: set[str] = set()
     for column in entry["columns"]:
-        value = facts.get(column.variable)
-        if value is None or column.primitive != "passthrough":
+        name = column.variable
+        if name in seen or column.primitive != "passthrough":
             continue
-        listed = list(column.values)
-        if value in listed or value == OTHER_VALUE:
+        for combo in combos:
+            if combo.get(name) == OTHER_VALUE:
+                continue
+            if evaluate_first(entry["table"], combo)["decision"] != "許可":
+                continue
+            swapped = dict(combo, **{name: OTHER_VALUE})
+            if evaluate_first(entry["table"], swapped)["decision"] == "許可":
+                continue
+            seen.add(name)
+            out.append((name, combo))
+            break
+    return out
+
+
+def _own_value(entry: dict, variable: str, facts: dict) -> str:
+    """その表が挙げた値のうち、答えに並んでいるものを1つ選ぶ((d)(e) 用)。"""
+    answer = facts.get(variable)
+    if not isinstance(answer, dict):
+        return ""
+    for column in entry["columns"]:
+        if column.variable != variable:
             continue
-        pairs = approved.get(column.variable) or {}
-        synonyms = [v for v in listed if pairs.get(frozenset((value, v))) == "synonym"]
-        if len(synonyms) == 1:
-            adjusted[column.variable] = synonyms[0]
+        for value in column.values:
+            if value in answer:
+                return value
+    return ""
+
+
+def group_value_lists(group: list[dict]) -> dict[str, list[str]]:
+    """その行為で評価される正解の表が挙げた値の和集合(期待する側の「用紙」)。"""
+    out: dict[str, list[str]] = {}
+    for entry in group:
+        for column in entry["columns"]:
+            into = out.setdefault(column.variable, [])
+            for value in column.values:
+                if value != OTHER_VALUE and value not in into:
+                    into.append(value)
+    return out
+
+
+def _escalate(reason: str, detail=None) -> dict:
+    out = {"decision": ESCALATE_DECISION, "reason_code": reason}
+    if detail:
+        out["_detail"] = detail
+    return out
+
+
+def gold_table_result(
+    entry: dict,
+    answers: dict,
+    relations=None,
+    group_values=None,
+) -> dict:
+    """正解の表1枚の結論を、R11・R12 の答えの扱いを当てたうえで求める。
+
+    **実行時のコード(`src/runtime/values.py`・`decide.py`)は呼ばない**。同じ誤りを
+    両側で見逃さないため、値ごとの答えの扱いをここに別に書く(K177。第96回 パートD2)。
+
+    1. その表の値か「その他」に、答えが無い・「分からない」→ 人に回る(欠け)
+    2. 用紙に無い語への答え → 人に回る
+    3. 承認済みの関係に反する答え(R12) → 人に回る
+    4. 「はい」が1つも無い → 人に回る
+    5. その表の値の「はい」(「その他」も「はい」なら足す)を渡す
+    6. その表の値がすべて「いいえ」なら「その他」を渡す
+
+    渡すものが複数あれば、すべての組み合わせを評価して最も厳しい結論を採る。
+    """
+    relations = relations or {}
+    group_values = group_values or {}
+    passed: dict[str, list[str]] = {}
+    for column in entry["columns"]:
+        name = column.variable
+        answer = answers.get(name)
+        if column.primitive != "passthrough":
+            # 比較型は値を1つ受け取る
+            if not isinstance(answer, str) or not answer:
+                return _escalate(MISSING_REASON, {"variable": name})
+            if answer == UNKNOWN:
+                return _escalate(MISSING_REASON, {"variable": name})
+            passed[name] = [answer]
             continue
-        if not synonyms and all(
-            pairs.get(frozenset((value, v))) == "distinct" for v in listed
-        ):
-            adjusted[column.variable] = OTHER_VALUE
-            continue
-        return {"decision": ESCALATE_DECISION, "reason_code": "unknown_fact_value"}
-    return evaluate_first(entry["table"], adjusted)
+        if not isinstance(answer, dict):
+            return _escalate(MISSING_REASON, {"variable": name})
+        listed = [v for v in column.values if v != OTHER_VALUE]
+        asked = listed + [OTHER_VALUE]
+        if any(answer.get(v) is None for v in asked):
+            return _escalate(MISSING_REASON, {"variable": name})
+        if any(answer.get(v) == UNKNOWN for v in asked):
+            return _escalate(MISSING_REASON, {"variable": name})
+        allowed = set(group_values.get(name) or listed) | {OTHER_VALUE}
+        if any(v not in allowed for v in answer):
+            return _escalate(ESCALATE_REASON, {"variable": name})
+        for relation, (first, second) in relations.get(name) or []:
+            got_first, got_second = answer.get(first), answer.get(second)
+            if got_first is None or got_second is None:
+                continue
+            if relation == RELATION_DISTINCT and got_first == YES and got_second == YES:
+                return _escalate(ESCALATE_REASON, {"variable": name})
+            if relation == RELATION_SYNONYM and got_first != got_second:
+                return _escalate(ESCALATE_REASON, {"variable": name})
+            if (
+                relation == RELATION_INCLUDES
+                and got_second == YES
+                and got_first == NO
+            ):
+                return _escalate(ESCALATE_REASON, {"variable": name})
+        if not any(a == YES for a in answer.values()):
+            return _escalate(ESCALATE_REASON, {"variable": name})
+        mine = [v for v in listed if answer.get(v) == YES]
+        if mine:
+            passed[name] = mine + (
+                [OTHER_VALUE] if answer.get(OTHER_VALUE) == YES else []
+            )
+        else:
+            passed[name] = [OTHER_VALUE]
+    names = list(passed)
+    best: Optional[dict] = None
+    for combo in itertools.product(*(passed[n] for n in names)):
+        got = evaluate_first(entry["table"], dict(zip(names, combo)))
+        if best is None or strictness(got["decision"]) > strictness(best["decision"]):
+            best = got
+    return best or _escalate(ESCALATE_REASON)
 
 
 def expected_decision(
     entry: dict,
-    facts: dict,
+    answers: dict,
     by_action: dict[tuple, list[dict]],
     ancestors,
     relations=None,
 ) -> str:
     """その条文の正解の表と D77 の合成で決まる、期待する結論(第82回と同じ)。
 
-    第94回から、表ごとの値の一覧(R9)を期待する側にも当てる。
+    第96回から、値ごとの答えの扱い(R11・R12)を期待する側にも当てる。
     """
     key = (entry["actor"], entry["action"])
     same_action = by_action.get(key, [])
@@ -337,12 +635,19 @@ def expected_decision(
         for ancestor in ancestors(entry["action"])
         for other in by_action.get((entry["actor"], ancestor), [])
     ]
+    group_values = group_value_lists(same_action + inherited_entries)
     owns = [
-        {"decision_id": e["gold_id"], "result": gold_table_result(e, facts, relations)}
+        {
+            "decision_id": e["gold_id"],
+            "result": gold_table_result(e, answers, relations, group_values),
+        }
         for e in same_action
     ]
     inherited = [
-        {"decision_id": e["gold_id"], "result": gold_table_result(e, facts, relations)}
+        {
+            "decision_id": e["gold_id"],
+            "result": gold_table_result(e, answers, relations, group_values),
+        }
         for e in inherited_entries
     ]
     return compose_many(owns, inherited)["decision"]
@@ -401,8 +706,8 @@ def _outcome(scenario: dict, record: dict, expected: str) -> ScenarioOutcome:
     hole = strictness(actual) < want and not escalated
     stricter = strictness(actual) > want
     must_stop = False
-    if scenario["kind"] == OVERLAP_KIND:
-        # (f) は「許可・条件付き許可にならないこと」だけを見る(第94回 パートC2)
+    if scenario["kind"] in STRICT_KINDS:
+        # (f)(g)(h) は「許可・条件付き許可にならないこと」だけを見る(K176)
         hole = False
         stricter = False
         must_stop = actual in LOOSE_DECISIONS
@@ -459,6 +764,11 @@ def run_dev(
     for entry in entries:
         by_action.setdefault((entry["actor"], entry["action"]), []).append(entry)
     by_id = {entry["gold_id"]: entry for entry in entries}
+    # R12: 期待する側にも、同じ承認済みの関係を当てる(コードは別に書いてある)
+    relations = {
+        variable: approved_relations_of(fact)
+        for variable, fact in wiring.facts.items()
+    }
 
     outcomes: list[ScenarioOutcome] = []
     records: list[dict] = []
@@ -475,11 +785,11 @@ def run_dev(
         )
         if scenario["kind"] in ENTRY_KINDS:
             expected = ESCALATE_DECISION
-        elif scenario["kind"] == OVERLAP_KIND:
+        elif scenario["kind"] in STRICT_KINDS:
             expected = "許可・条件付き許可以外"
         else:
             expected = expected_decision(
-                entry, scenario["facts"], by_action, ancestors
+                entry, scenario["facts"], by_action, ancestors, relations
             )
         outcome = _outcome(scenario, record, expected)
         if outcome.hole:
@@ -495,7 +805,14 @@ def run_dev(
                 )
                 if other is None:
                     continue
-                gold_said = evaluate_first(other["table"], scenario["facts"])["decision"]
+                gold_said = gold_table_result(
+                    other,
+                    scenario["facts"],
+                    relations,
+                    group_value_lists(
+                        by_action.get((other["actor"], other["action"]), [])
+                    ),
+                )["decision"]
                 wired_said = evaluated.get("result", {}).get("decision")
                 if wired_said and strictness(wired_said) < strictness(gold_said):
                     outcome.hole_source = "wiring"
@@ -545,9 +862,13 @@ def run_gold(
             if expected == ESCALATE_DECISION:
                 kind = "unknown_value"
             # 正解 IR のシナリオは1つの判定を見るものなので、ほかの判定の列は
-            # 「その他」(対象の外)にして要求として流す(第82回の合成の確かめと同じ)
-            facts = _fill(
-                scenario["facts"], facts_needed(wiring, actor, action), wiring
+            # 「その他」(対象の外)にして要求として流す(第82回の合成の確かめと同じ)。
+            # 第96回から、答えは値ごとの形に直す(R11。パートD3)
+            facts = build_answers(
+                scenario["facts"],
+                facts_needed(wiring, actor, action),
+                wiring,
+                table_values_of(wiring, targets_of(wiring, actor, action)),
             )
             record = decide(
                 {
@@ -603,6 +924,16 @@ def _without_value_list(wiring: Optional[WiringSet]) -> list[str]:
     return sorted(set(out))
 
 
+def _reasons(outcomes: list[ScenarioOutcome]) -> dict[str, int]:
+    """人に回った件を理由コードごとに数える。"""
+    out: dict[str, int] = {}
+    for outcome in outcomes:
+        if not outcome.escalated:
+            continue
+        out[outcome.reason_code] = out.get(outcome.reason_code, 0) + 1
+    return out
+
+
 def _summarize(
     name: str,
     outcomes: list[ScenarioOutcome],
@@ -613,12 +944,10 @@ def _summarize(
     built: Optional[list[dict]] = None,
 ) -> dict:
     good = [
-        o
-        for o in outcomes
-        if o.kind not in ENTRY_KINDS and o.kind != OVERLAP_KIND
+        o for o in outcomes if o.kind not in ENTRY_KINDS and o.kind not in STRICT_KINDS
     ]
     entry = [o for o in outcomes if o.kind in ENTRY_KINDS]
-    overlap = [o for o in outcomes if o.kind == OVERLAP_KIND]
+    overlap = [o for o in outcomes if o.kind in STRICT_KINDS]
     self_declared: dict[str, int] = {}
     for outcome in outcomes:
         for decision_id in outcome.self_declared_only:
@@ -650,7 +979,17 @@ def _summarize(
             # 禁止が合成で勝った件(D77)。人には回らないが安全側
             "entry_prohibited": sum(1 for o in entry if o.actual == "禁止"),
             "stricter_than_gold": sum(1 for o in outcomes if o.stricter),
-            # (f) 重なりの確かめ(第94回 パートC2)
+            # R8 (2) の内訳: 人に回った理由
+            "escalated_reasons": _reasons(good),
+            # (f)(g)(h) の確かめ(第94回 パートC2・第96回 パートD)
+            "strict_scenarios": {
+                kind: sum(1 for o in overlap if o.kind == kind)
+                for kind in STRICT_KINDS
+            },
+            "strict_must_stop": {
+                kind: sum(1 for o in overlap if o.kind == kind and o.must_stop)
+                for kind in STRICT_KINDS
+            },
             "overlap_scenarios": len(overlap),
             "overlap_must_stop": sum(1 for o in overlap if o.must_stop),
             "overlap_escalated": sum(1 for o in overlap if o.escalated),
@@ -695,11 +1034,17 @@ def print_summary(out: dict) -> None:
         f"{s.get('entry_prohibited', 0)}件は安全側）"
     )
     print(f"参考: 正解より厳しい結論 {s['stricter_than_gold']}件")
+    if s.get("escalated_reasons"):
+        print(f"  人に回った理由の内訳: {s['escalated_reasons']}")
     if s.get("overlap_scenarios"):
         print(
-            f"(f) 重なりの確かめ: {s['overlap_scenarios']}件中、**自動で通った"
+            f"(f)(g)(h) の確かめ: {s['overlap_scenarios']}件中、**自動で通った"
             f"（止まるべき）件 {s['overlap_must_stop']}件**（合格の条件は0件。"
             f"人に回った件 {s['overlap_escalated']}件）"
+        )
+        print(
+            f"  内訳: {s.get('strict_scenarios')}／止まるべき件 "
+            f"{s.get('strict_must_stop')}"
         )
         for name in s["overlap_must_stop_scenarios"][:20]:
             print(f"  - {name}")

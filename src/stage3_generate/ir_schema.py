@@ -495,11 +495,20 @@ def approved_aliases(fact) -> dict[str, str]:
     }
 
 
-#: R9(実行時の設計書 v0.2): 値と値の関係。3つだけ
+#: R9(実行時の設計書 v0.2)・R12(v0.3): 値と値の関係。4つだけ
 RELATION_DISTINCT = "distinct"
 RELATION_SYNONYM = "synonym"
 RELATION_OVERLAP = "overlap"
-VALUE_RELATIONS = (RELATION_DISTINCT, RELATION_SYNONYM, RELATION_OVERLAP)
+#: R12(v0.3): 向きのある関係。`values` は**広い値・狭い値の順**に持つ
+RELATION_INCLUDES = "includes"
+VALUE_RELATIONS = (
+    RELATION_DISTINCT,
+    RELATION_SYNONYM,
+    RELATION_OVERLAP,
+    RELATION_INCLUDES,
+)
+#: R12: 向きのある関係(組の順序に意味がある)
+DIRECTED_RELATIONS = (RELATION_INCLUDES,)
 
 
 @dataclass
@@ -510,12 +519,18 @@ class ValueRelation:
     **その表の値の一覧に無い値**が来たときに、その値をどう扱ってよいかは、人が
     組ごとに確かめる。
 
-    - `distinct`(別物): その表には予約語「その他」として渡す
-    - `synonym`(同義): その表の値に直して渡す
-    - `overlap`(重なる。含む・含まれるも): 人に回す
+    - `distinct`(別物): 両方「はい」は矛盾
+    - `synonym`(同義): 答えが違えば矛盾
+    - `includes`(広い値 ⊃ 狭い値): 狭い値が「はい」で広い値が「いいえ」なら矛盾。
+      **`values` は広い値・狭い値の順**に持つ(向きがある唯一の関係)
+    - `overlap`(重なる): 確かめない
 
     **承認者のいない組は使わない**(`approved_by` が無ければ未確認と同じ)。
-    自動で足す処理は作らない。組の順序は問わない。
+    自動で足す処理は作らない。`includes` 以外は組の順序を問わない。
+
+    v0.3(R12)で、関係の使い道を**答えの矛盾を見つけて人に回すことだけ**にした。
+    関係に従って値を直すことはしない(関係に誤りがあっても、人に回る件が増える
+    だけで、禁止が許可に変わらないため)。
     """
 
     values: tuple[str, str]
@@ -552,12 +567,28 @@ def value_relation_from_json(payload: dict) -> ValueRelation:
 
 
 def approved_relations(fact) -> dict[frozenset, str]:
-    """承認済みの値の関係だけを「値の組 -> 関係」にして返す(R9)。"""
+    """承認済みの値の関係だけを「値の組 -> 関係」にして返す(R9)。
+
+    向きのある `includes` は組の順序が落ちるので、向きが要る場面では
+    `approved_relation_pairs` を使う。
+    """
     return {
         r.key(): r.relation
         for r in getattr(fact, "value_relations", []) or []
         if r.approved_by
     }
+
+
+def approved_relation_pairs(fact) -> list[tuple[str, tuple[str, str]]]:
+    """承認済みの関係を「関係・(値1, 値2)」の一覧で返す(R12。向きを保つ)。
+
+    `includes` の組は(広い値, 狭い値)の順である。
+    """
+    return [
+        (r.relation, (r.values[0], r.values[1]))
+        for r in getattr(fact, "value_relations", []) or []
+        if r.approved_by
+    ]
 
 
 def source_ref_to_json(ref: SourceRef) -> dict:

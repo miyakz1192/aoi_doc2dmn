@@ -106,8 +106,12 @@ def pairs_to_confirm(
 def count_blocked(pairs: list[dict], result_path: str | Path) -> list[dict]:
     """シナリオの結果から、その組が未確認のために人に回った件を数える。"""
     payload = json.loads(Path(result_path).read_text(encoding="utf-8"))
+    # 組は順序を問わないので、索引も引き当ても (min, max) の順にそろえる
+    # (第94回は索引だけ (value_a, value_b) の順で作っていたため、順が逆の21組が
+    # 見つからず0件と数えていた。第96回 パートB5)
     index = {
-        (p["variable"], p["value_a"], p["value_b"]): p for p in pairs
+        (p["variable"], min(p["value_a"], p["value_b"]), max(p["value_a"], p["value_b"])): p
+        for p in pairs
     }
     for item in payload.get("records", []):
         scenario, record = item["scenario"], item["record"]

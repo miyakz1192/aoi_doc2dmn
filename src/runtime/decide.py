@@ -1,12 +1,13 @@
-"""行動要求を1件さばく(実行時の設計書 v0.1。R1〜R7)。
+"""行動要求を1件さばく(実行時の設計書 v0.3。R1〜R7・R11・R12)。
 
 ```
-あおいの行動要求（actor・action・状況）
+あおいの行動要求（actor・action・値ごとの答え）
   -> ① ルーティング表で判定を引く（actor × action。継承する判定も）
-  -> ② 判定が読む fact の値を集める（取得元：行動要求・マスタ・固定値）
-  -> ③ 値を表の語にそろえる（承認済みの同義語だけ。R3）
-  -> ④ 入口（D46・P70）：知らない値・欠け・「分からない」があれば人に回す
-  -> ⑤ DMN を評価し、D77 の順序で合成する
+  -> ② 判定が読む fact の答えを集める（取得元：行動要求・マスタ・固定値）
+  -> ③ 承認済みの同義語で、用紙の語にそろえる（R3）
+  -> ④ 入口（R11・R12）：判定ごと・列ごとに渡すものを決め、
+        答えが無い・「分からない」・用紙に無い語・矛盾があれば人に回す
+  -> ⑤ 渡すものの**すべての組み合わせ**で DMN を評価し、D77 の順序で合成する
   -> ⑥ 結論を返し、記録を残す
 ```
 
@@ -14,12 +15,14 @@
 """
 from __future__ import annotations
 
+import itertools
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
 from src.stage3_generate.dmn_engine import DmnEvalError
+from src.stage3_generate.ir_schema import OTHER_VALUE
 from src.stage3_generate.scenario_eval import (
     ESCALATE_DECISION,
     ESCALATE_REASON,
@@ -27,25 +30,36 @@ from src.stage3_generate.scenario_eval import (
     compose_many,
     evaluate_scenario,
     required_facts_of,
+    strictness,
 )
 
 from .values import (
-    UNCONFIRMED_KIND,
-    align_for_table,
+    CONTRADICTION_KIND,
+    OTHER_QUESTION,
+    UNKNOWN,
+    UNKNOWN_DECLARED_KIND,
+    UNLISTED_KIND,
+    AnswerFormError,
+    ColumnResolution,
+    answers_for_table,
     approved_relations_of,
+    normalize_answer,
 )
 from .wiring_set import WiringSet, load_wiring_set
 
-#: R2: あおいが「選べない」と答えるための予約語。欠け(P70)と同じに扱う
-UNKNOWN_DECLARED = "分からない"
-#: R2: 「分からない」で人に回った件の内訳の名前(理由コードは missing_fact_value)
-UNKNOWN_DECLARED_KIND = "unknown_declared"
+#: R2: あおいが「選べない」と答えるための予約語(欠け P70 と同じに扱う)
+UNKNOWN_DECLARED = UNKNOWN
 #: ルーティング表に行が1つも無い要求(規制する条文が無い)。安全側に倒して人に回す
 NO_ROUTE_REASON = "no_route"
 #: DMN の評価そのものが失敗した(どの行にも当たらない表など)。安全側に倒して人に回す
 EVAL_ERROR_REASON = "evaluation_error"
-#: R9: 表の値の一覧に無い値で、関係が未確認のもの(理由コードは unknown_fact_value)
+#: R11(d)・R12: 用紙に無い語・矛盾した答え(理由コードは unknown_fact_value)
 UNCONFIRMED_REASON = ESCALATE_REASON
+#: K173: 同じ列を読む表の間で、渡すものが食い違った
+VALUE_CONFLICT_KIND = "value_conflicts"
+#: R11(b): 評価する組み合わせの上限。超えたら打ち切らずに人に回す
+MAX_COMBINATIONS = 64
+TOO_MANY_KIND = "too_many_combinations"
 #: 取得元(R4)
 SOURCE_REQUEST = "action_request"
 SOURCE_MASTER = "master"
@@ -55,38 +69,8 @@ RESTRICTIVE = ("禁止", "条件付き許可", ESCALATE_DECISION)
 
 
 # --------------------------------------------------------------------------
-# ② 値の収集と ③ 語の照合
+# ① 判定を引く
 # --------------------------------------------------------------------------
-
-
-def choices_for(wiring: WiringSet, variables: list[str]) -> dict[str, dict]:
-    """判定が読む fact ごとに、取れる値の一覧を返す(R2 の「用紙」)。
-
-    あおいに示す選択肢である。`values` は表の値(passthrough なら予約語「その他」を
-    含む。D45)で、これに「分からない」を加えたものが答えてよい値のすべてになる。
-    承認済みの同義語は併記してよいが、寄せるのは承認済みのものだけ(R3)。
-    """
-    out: dict[str, dict] = {}
-    for variable in variables:
-        fact = wiring.facts.get(variable)
-        if fact is None:
-            continue
-        out[variable] = {
-            "values": list(fact.get("possible_values") or []),
-            "unknown": UNKNOWN_DECLARED,
-            "aliases": approved_aliases_of(fact),
-            "sources": fact.get("sources") or {},
-        }
-    return out
-
-
-def approved_aliases_of(fact: dict) -> dict[str, str]:
-    """バインディング設定の fact から、承認済みの同義語だけを取り出す(R3)。"""
-    return {
-        a["alias"]: a["value"]
-        for a in fact.get("value_aliases") or []
-        if a.get("approved_by")
-    }
 
 
 def targets_of(wiring: WiringSet, actor: str, action: str) -> list[dict]:
@@ -134,91 +118,11 @@ def facts_needed(wiring: WiringSet, actor: str, action: str) -> list[str]:
     return out
 
 
-def form_for_request(wiring: WiringSet, actor: str, action: str) -> dict[str, dict]:
-    """あおいに示す「用紙」(R2)。その要求で答えるべき fact と、取れる値の一覧。"""
-    return choices_for(wiring, facts_needed(wiring, actor, action))
-
-
-@dataclass
-class Collected:
-    """集めた値と、その出どころ(R4)・そろえた語(R3)。"""
-
-    values: dict[str, str] = field(default_factory=dict)
-    provenance: dict[str, str] = field(default_factory=dict)
-    aliases_used: list[dict] = field(default_factory=list)
-    declared_unknown: list[str] = field(default_factory=list)
-
-    def to_json(self) -> dict:
-        return {
-            "values": dict(self.values),
-            "provenance": dict(self.provenance),
-            "aliases_used": list(self.aliases_used),
-            "declared_unknown": list(self.declared_unknown),
-        }
-
-
-def collect_values(
-    request: dict, wiring: WiringSet, variables: list[str]
-) -> Collected:
-    """判定が読む fact の値を集め、承認済みの同義語で表の値にそろえる(②・③)。
-
-    取得元は3つ(R4)。**固定値 > マスタ > 行動要求**の順に採る(固定値は配線が
-    決めた値、マスタは社内の記録なので、あおいの自己申告より強い)。
-
-    「分からない」(R2)は値として渡さず、`declared_unknown` に記録する。入口は
-    値が無い列として扱うので、欠け(P70)と同じく人に回る。
-    """
-    out = Collected()
-    declared = request.get("facts") or {}
-    master = request.get("master") or {}
-    for variable in variables:
-        fact = wiring.facts.get(variable) or {}
-        literal = _literal_of(fact)
-        if literal is not None:
-            raw, source = literal, SOURCE_LITERAL
-        elif variable in master:
-            raw, source = master[variable], SOURCE_MASTER
-        elif variable in declared:
-            raw, source = declared[variable], SOURCE_REQUEST
-        else:
-            continue
-        raw = str(raw)
-        if raw == UNKNOWN_DECLARED:
-            out.declared_unknown.append(variable)
-            out.provenance[variable] = source
-            continue
-        aliases = approved_aliases_of(fact)
-        if raw not in (fact.get("possible_values") or []) and raw in aliases:
-            # R3: 承認済みの同義語だけを表の値に直す
-            out.aliases_used.append(
-                {"variable": variable, "from": raw, "to": aliases[raw]}
-            )
-            raw = aliases[raw]
-        out.values[variable] = raw
-        out.provenance[variable] = source
-    return out
-
-
-def _literal_of(fact: dict) -> Optional[str]:
-    """バインディング設定の `sources` に固定値があれば、その値(R4)。"""
-    for ref in (fact.get("sources") or {}).values():
-        if isinstance(ref, dict) and ref.get("from") == SOURCE_LITERAL:
-            value = ref.get("value")
-            if value is not None:
-                return str(value)
-    return None
-
-
-# --------------------------------------------------------------------------
-# R9: 表ごとの値の一覧に合わせる
-# --------------------------------------------------------------------------
-
-
 def decisions_under(model, decision_id: str) -> list[tuple[str, list[str]]]:
     """その判定と、たどる先の中間判定の「ID と、その表が直に読む列」(宣言順)。
 
-    実行時の入口は、**評価する表ごとに**自分の値の一覧を見る(R9)。中間判定の列も
-    同じ扱いにするため、情報要件をたどって表ごとの列に分ける。
+    実行時の入口は、**評価する表ごとに**自分の値の一覧を見る(R9・R11)。中間判定の
+    列も同じ扱いにするため、情報要件をたどって表ごとの列に分ける。
     """
     decisions = getattr(model, "decisions", None) or {}
     names = getattr(model, "input_data_by_id", None) or {}
@@ -243,69 +147,405 @@ def decisions_under(model, decision_id: str) -> list[tuple[str, list[str]]]:
     return out
 
 
-def align_values(
-    wiring: WiringSet, model, decision_id: str, values: dict[str, str]
-) -> tuple[dict[str, str], list[dict], list[dict]]:
-    """1つの判定に渡す値を、その判定の表の値の一覧に合わせる(R9)。
+# --------------------------------------------------------------------------
+# R2・R11: 用紙(値ごとに答える)
+# --------------------------------------------------------------------------
 
-    戻り値は `(渡す値, 直した記録, 未確認で人に回す列)`。**直すのはこの判定に渡す値
-    だけ**で、ほかの判定に渡す値は変えない。1つの列を複数の表(自分の表と中間判定の
-    表)が読んでいて、直す先が食い違う場合も人に回す(1つの要求に1つの値しか渡せない
-    ので、どちらかの表が誤った行に当たる)。
+
+def table_values_of(wiring: WiringSet, targets: list[dict]) -> dict[str, list[str]]:
+    """用紙に並べる値: その要求で評価するすべての表が挙げた値の和集合(R11(2))。
+
+    一覧の無い表(初期登録のあおいの DMN など)では層3の値を使う。予約語「その他」は
+    ここには入れない(用紙を組むときに必ず1問として足す)。
     """
-    adjusted = dict(values)
-    notes: list[dict] = []
-    unconfirmed: list[dict] = []
-    wanted: dict[str, dict[str, dict]] = {}
-    for sub_id, columns in decisions_under(model, decision_id):
-        for variable in columns:
-            if variable not in values:
+    out: dict[str, list[str]] = {}
+    seen_list: set[str] = set()
+    for target in targets:
+        for sub_id, columns in decisions_under(target["model"], target["decision_id"]):
+            for variable in columns:
+                listed = wiring.values_of(sub_id, variable)
+                if listed is None:
+                    continue
+                seen_list.add(variable)
+                into = out.setdefault(variable, [])
+                for value in listed:
+                    if value != OTHER_VALUE and value not in into:
+                        into.append(value)
+    for target in targets:
+        for variable in target["facts"]:
+            if variable in seen_list:
                 continue
             fact = wiring.facts.get(variable) or {}
+            into = out.setdefault(variable, [])
+            for value in fact.get("possible_values") or []:
+                if value != OTHER_VALUE and value not in into:
+                    into.append(value)
+    return out
+
+
+def approved_aliases_of(fact: dict) -> dict[str, str]:
+    """バインディング設定の fact から、承認済みの同義語だけを取り出す(R3)。"""
+    return {
+        a["alias"]: a["value"]
+        for a in fact.get("value_aliases") or []
+        if a.get("approved_by")
+    }
+
+
+def choices_for(
+    wiring: WiringSet,
+    variables: list[str],
+    table_values: Optional[dict[str, list[str]]] = None,
+) -> dict[str, dict]:
+    """判定が読む fact ごとに、答える値の一覧を返す(R2・R11 の「用紙」)。
+
+    passthrough の fact は**値ごとに**「はい／いいえ／分からない」で答える。並ぶのは
+    その要求で評価する表が挙げた値(`table_values`)と、予約語「その他」である。
+    比較型の fact は、これまでどおり値を1つ答える。
+    """
+    out: dict[str, dict] = {}
+    for variable in variables:
+        fact = wiring.facts.get(variable)
+        if fact is None:
+            continue
+        passthrough = fact.get("primitive") == "passthrough"
+        if table_values is not None and variable in table_values:
+            values = list(table_values[variable])
+        else:
+            values = [
+                v
+                for v in (fact.get("possible_values") or [])
+                if not passthrough or v != OTHER_VALUE
+            ]
+        entry: dict = {
+            "values": values,
+            "unknown": UNKNOWN,
+            "aliases": approved_aliases_of(fact),
+            "sources": fact.get("sources") or {},
+        }
+        if passthrough:
+            # R11: 値ごとに答える。「その他」も必ず尋ねる
+            entry["values"] = values + [OTHER_VALUE]
+            entry["answers"] = ["はい", "いいえ", UNKNOWN]
+            entry["other_value"] = {
+                "value": OTHER_VALUE,
+                "question": OTHER_QUESTION,
+                "note": fact.get("other_value_note") or "",
+            }
+        else:
+            entry["answers"] = None
+        out[variable] = entry
+    return out
+
+
+def form_for_request(wiring: WiringSet, actor: str, action: str) -> dict[str, dict]:
+    """あおいに示す「用紙」(R2・R11)。その要求で答える fact と、並べる値。"""
+    targets = targets_of(wiring, actor, action)
+    variables: list[str] = []
+    for target in targets:
+        for variable in target["facts"]:
+            if variable not in variables:
+                variables.append(variable)
+    return choices_for(wiring, variables, table_values_of(wiring, targets))
+
+
+# --------------------------------------------------------------------------
+# ②③ 答えを集めて、承認済みの同義語でそろえる
+# --------------------------------------------------------------------------
+
+
+@dataclass
+class Collected:
+    """集めた答えと、その出どころ(R4)・そろえた語(R3)。"""
+
+    values: dict = field(default_factory=dict)
+    provenance: dict[str, str] = field(default_factory=dict)
+    aliases_used: list[dict] = field(default_factory=list)
+    declared_unknown: list[str] = field(default_factory=list)
+    #: R11(5): 値を1つだけ渡す古い形で来た fact
+    bad_form: list[str] = field(default_factory=list)
+
+    def to_json(self) -> dict:
+        return {
+            "values": json.loads(json.dumps(self.values, ensure_ascii=False)),
+            "provenance": dict(self.provenance),
+            "aliases_used": list(self.aliases_used),
+            "declared_unknown": list(self.declared_unknown),
+            "bad_form": list(self.bad_form),
+        }
+
+
+def collect_values(
+    request: dict,
+    wiring: WiringSet,
+    variables: list[str],
+    table_values: Optional[dict[str, list[str]]] = None,
+) -> Collected:
+    """判定が読む fact の答えを集め、承認済みの同義語で用紙の語にそろえる(②・③)。
+
+    取得元は3つ(R4)。**固定値 > マスタ > 行動要求**の順に採る(固定値は配線が
+    決めた値、マスタは社内の記録なので、あおいの自己申告より強い)。マスタと固定値も
+    passthrough では値ごとの答えで受け取る(R11(5))。
+    """
+    out = Collected()
+    declared = request.get("facts") or {}
+    master = request.get("master") or {}
+    for variable in variables:
+        fact = wiring.facts.get(variable) or {}
+        literal = _literal_of(fact)
+        if literal is not None:
+            raw, source = literal, SOURCE_LITERAL
+        elif variable in master:
+            raw, source = master[variable], SOURCE_MASTER
+        elif variable in declared:
+            raw, source = declared[variable], SOURCE_REQUEST
+        else:
+            continue
+        aliases = approved_aliases_of(fact)
+        if fact.get("primitive") == "passthrough":
+            values = (
+                table_values.get(variable)
+                if table_values is not None
+                else fact.get("possible_values")
+            ) or []
+            try:
+                answer, used = normalize_answer(
+                    raw, aliases=aliases, values=list(values) + [OTHER_VALUE]
+                )
+            except AnswerFormError:
+                # R11(5): 値を1つだけ渡す古い形。どの値に「いいえ」と答えたのかが
+                # 分からないので受け付けない(入口で人に回る)
+                out.bad_form.append(variable)
+                out.provenance[variable] = source
+                continue
+            for item in used:
+                out.aliases_used.append(dict(item, variable=variable))
+            out.values[variable] = answer
+            if UNKNOWN in answer.values():
+                out.declared_unknown.append(variable)
+            out.provenance[variable] = source
+            continue
+        raw = str(raw)
+        if raw == UNKNOWN:
+            out.declared_unknown.append(variable)
+            out.provenance[variable] = source
+            continue
+        if raw not in (fact.get("possible_values") or []) and raw in aliases:
+            # R3: 承認済みの同義語だけを表の値に直す
+            out.aliases_used.append(
+                {"variable": variable, "from": raw, "to": aliases[raw]}
+            )
+            raw = aliases[raw]
+        out.values[variable] = raw
+        out.provenance[variable] = source
+    return out
+
+
+def _literal_of(fact: dict):
+    """バインディング設定の `sources` に固定値があれば、その値(R4)。"""
+    for ref in (fact.get("sources") or {}).values():
+        if isinstance(ref, dict) and ref.get("from") == SOURCE_LITERAL:
+            value = ref.get("value")
+            if value is not None:
+                return value
+    return None
+
+
+# --------------------------------------------------------------------------
+# ④ R11・R12: 判定ごと・列ごとに渡すものを決める
+# --------------------------------------------------------------------------
+
+
+@dataclass
+class TargetValues:
+    """1つの判定に渡すもの(R11)と、人に回す理由。"""
+
+    #: 列 -> 渡す値(1つとは限らない)
+    passed: dict[str, list[str]] = field(default_factory=dict)
+    missing: list[dict] = field(default_factory=list)
+    unknown_declared: list[dict] = field(default_factory=list)
+    unlisted: list[dict] = field(default_factory=list)
+    contradictions: list[dict] = field(default_factory=list)
+    conflicts: list[dict] = field(default_factory=list)
+
+    @property
+    def stopped(self) -> bool:
+        return bool(
+            self.missing
+            or self.unknown_declared
+            or self.unlisted
+            or self.contradictions
+            or self.conflicts
+        )
+
+
+def resolve_for_target(
+    wiring: WiringSet,
+    model,
+    decision_id: str,
+    collected: Collected,
+    table_values: dict[str, list[str]],
+) -> TargetValues:
+    """1つの判定に渡すものを、表ごとの値の一覧と答えから決める(R11(3))。
+
+    同じ列を1つの判定の中の複数の表(自分の表と中間判定の表)が読み、渡すものが
+    食い違うときは人に回す(K173)。
+    """
+    out = TargetValues()
+    wanted: dict[str, dict[tuple, str]] = {}
+    for sub_id, columns in decisions_under(model, decision_id):
+        for variable in columns:
+            fact = wiring.facts.get(variable) or {}
             if fact.get("primitive") != "passthrough":
-                continue  # 比較型の列は対象外(R9)
+                # 比較型の fact は、これまでどおり値を1つ渡す(R11)
+                if variable in collected.values:
+                    out.passed[variable] = [collected.values[variable]]
+                continue
             listed = wiring.values_of(sub_id, variable)
             if listed is None:
-                continue  # 一覧の無い表は、いまの動き(層3の値で見る)
-            value = values[variable]
-            new_value, kind, counterparts = align_for_table(
-                value, listed, approved_relations_of(fact)
-            )
-            if new_value is None:
-                unconfirmed.append(
+                # 一覧の無い表(初期登録など)は層3の値で見る
+                listed = [
+                    v for v in (fact.get("possible_values") or []) if v != OTHER_VALUE
+                ]
+            answer = collected.values.get(variable)
+            if not isinstance(answer, dict):
+                # 答えが無い(渡されていない・古い形で来た)。欠けと同じに扱う(P70)
+                out.missing.append(
                     {
                         "decision_id": sub_id,
                         "variable": variable,
-                        "value": value,
-                        "unconfirmed_with": counterparts,
+                        "values": list(listed) + [OTHER_VALUE],
                     }
                 )
                 continue
-            wanted.setdefault(variable, {})[new_value] = {
-                "decision_id": sub_id,
-                "variable": variable,
-                "from": value,
-                "to": new_value,
-                "kind": kind,
-            }
+            resolution = answers_for_table(
+                answer,
+                list(listed),
+                table_values.get(variable, listed),
+                approved_relations_of(fact),
+            )
+            _record_resolution(out, sub_id, variable, resolution)
+            if resolution.values:
+                wanted.setdefault(variable, {})[tuple(resolution.values)] = sub_id
     for variable, choices in wanted.items():
         if len(choices) > 1:
-            unconfirmed.append(
+            out.conflicts.append(
                 {
-                    "decision_id": decision_id,
                     "variable": variable,
-                    "value": values[variable],
-                    "unconfirmed_with": sorted(choices),
-                    "note": "同じ列を読む表の間で、直す先が食い違う",
+                    "wanted": [list(v) for v in choices],
+                    "decisions": list(choices.values()),
+                    "note": "同じ列を読む表の間で、渡すものが食い違う",
                 }
             )
             continue
-        new_value, note = next(iter(choices.items()))
-        if new_value == values[variable]:
-            continue
-        adjusted[variable] = new_value
-        notes.append(note)
-    return adjusted, notes, unconfirmed
+        out.passed[variable] = list(next(iter(choices)))
+    return out
+
+
+def _record_resolution(
+    out: TargetValues, sub_id: str, variable: str, resolution: ColumnResolution
+) -> None:
+    """人に回る理由を、内訳ごとに記録に移す(R7)。"""
+    base = {"decision_id": sub_id, "variable": variable}
+    if resolution.missing:
+        out.missing.append(dict(base, values=list(resolution.missing)))
+    if resolution.unknown_declared:
+        out.unknown_declared.append(
+            dict(base, values=list(resolution.unknown_declared))
+        )
+    if resolution.unlisted:
+        out.unlisted.append(dict(base, values=list(resolution.unlisted)))
+    for item in resolution.contradictions:
+        out.contradictions.append(dict(base, **item))
+
+
+def _stop_result(values: TargetValues) -> dict:
+    """人に回る結果を組み立てる(内訳を分けて記録に残す。R7)。"""
+    if values.missing or values.unknown_declared:
+        out = {"decision": ESCALATE_DECISION, "reason_code": MISSING_REASON}
+        if values.missing:
+            out["_missing_facts"] = sorted({i["variable"] for i in values.missing})
+            out["_missing_values"] = values.missing
+        if values.unknown_declared:
+            out[f"_{UNKNOWN_DECLARED_KIND}"] = sorted(
+                {i["variable"] for i in values.unknown_declared}
+            )
+            out["_unknown_declared_values"] = values.unknown_declared
+        return out
+    out = {"decision": ESCALATE_DECISION, "reason_code": UNCONFIRMED_REASON}
+    if values.unlisted:
+        out["_unknown_facts"] = sorted({i["variable"] for i in values.unlisted})
+        out[f"_{UNLISTED_KIND}"] = values.unlisted
+    if values.contradictions:
+        out[f"_{CONTRADICTION_KIND}"] = values.contradictions
+    if values.conflicts:
+        out[f"_{VALUE_CONFLICT_KIND}"] = values.conflicts
+    return out
+
+
+# --------------------------------------------------------------------------
+# ⑤ R11(b): すべての組み合わせで評価し、最も厳しい結論を採る
+# --------------------------------------------------------------------------
+
+
+def combinations_of(passed: dict[str, list[str]]) -> list[dict[str, str]]:
+    """渡すものの組み合わせをすべて並べる(宣言順)。"""
+    names = list(passed)
+    return [
+        dict(zip(names, combo))
+        for combo in itertools.product(*(passed[name] for name in names))
+    ]
+
+
+def evaluate_combinations(
+    model,
+    decision_id: str,
+    combos: list[dict[str, str]],
+    bindings: dict,
+    facts: list[str],
+) -> tuple[dict, list[dict]]:
+    """組み合わせごとに評価し、D77 の順序で最も厳しい結論を採る(R11(b))。
+
+    戻り値は `(採った結果, 組み合わせごとの記録)`。記録には、評価した値と結論、
+    どれを採ったか(`chosen`)を残す(R7)。
+    """
+    evaluated: list[dict] = []
+    results: list[dict] = []
+    best: Optional[tuple[int, int]] = None
+    for index, combo in enumerate(combos):
+        try:
+            result = evaluate_scenario(
+                model, decision_id, combo, bindings=bindings, required_facts=facts
+            )
+        except DmnEvalError as exc:
+            # 既定の行が無い表(初期登録の表など)では、知っている値でもどの行にも
+            # 当たらないことがある(K162)。黙って通さず、安全側に倒して人に回す
+            result = {
+                "decision": ESCALATE_DECISION,
+                "reason_code": EVAL_ERROR_REASON,
+                "_error": str(exc)[:200],
+            }
+        results.append(result)
+        evaluated.append(
+            {
+                "facts": dict(combo),
+                "decision": result.get("decision"),
+                "reason_code": result.get("reason_code"),
+                # DMN まで進んだか(入口で止まった組み合わせは突き合わせに出さない)
+                "evaluated": "_matched_rule" in result,
+                "chosen": False,
+            }
+        )
+        rank = strictness(str(result.get("decision")))
+        if best is None or rank > best[0]:
+            best = (rank, index)
+    if best is None:
+        return (
+            {"decision": ESCALATE_DECISION, "reason_code": EVAL_ERROR_REASON},
+            evaluated,
+        )
+    evaluated[best[1]]["chosen"] = True
+    return results[best[1]], evaluated
 
 
 # --------------------------------------------------------------------------
@@ -419,61 +659,57 @@ def decide(request: dict, wiring: WiringSet) -> dict:
         for variable in target["facts"]:
             if variable not in variables:
                 variables.append(variable)
-    collected = collect_values(request, wiring, variables)
+    table_values = table_values_of(wiring, targets)
+    collected = collect_values(request, wiring, variables, table_values)
     record["collected"] = collected.to_json()
-    record["form"] = choices_for(wiring, variables)
+    record["form"] = choices_for(wiring, variables, table_values)
 
     # ④⑤ 入口を通してから評価し、D77 の順序で合成する
     owns: list[dict] = []
     inherited_results: list[dict] = []
     for target in targets:
         bindings = wiring.bindings_for(target["facts"])
-        # R9: この判定の表の値の一覧に合わせる(直すのはこの判定に渡す値だけ)
-        values, adjustments, unconfirmed = align_values(
-            wiring, target["model"], target["decision_id"], collected.values
+        values = resolve_for_target(
+            wiring, target["model"], target["decision_id"], collected, table_values
         )
-        try:
-            if unconfirmed:
-                # 表の一覧に無い値で、人が関係を確認していない。DMN に渡さず人に回す
-                result = {
-                    "decision": ESCALATE_DECISION,
-                    "reason_code": UNCONFIRMED_REASON,
-                    f"_{UNCONFIRMED_KIND}": unconfirmed,
-                }
-            else:
-                result = evaluate_scenario(
-                    target["model"],
-                    target["decision_id"],
-                    values,
-                    bindings=bindings,
-                    required_facts=target["facts"],
-                )
-        except DmnEvalError as exc:
-            # 既定の行が無い表(初期登録の表など)では、知っている値でもどの行にも
-            # 当たらないことがある(K162)。黙って通さず、安全側に倒して人に回す
+        combos = combinations_of(values.passed)
+        evaluated: list[dict] = []
+        if values.stopped:
+            result = _stop_result(values)
+        elif len(combos) > MAX_COMBINATIONS:
+            # R11(b): 組み合わせが多すぎるときは、打ち切らずに人に回す
             result = {
                 "decision": ESCALATE_DECISION,
-                "reason_code": EVAL_ERROR_REASON,
-                "_error": str(exc)[:200],
+                "reason_code": UNCONFIRMED_REASON,
+                f"_{TOO_MANY_KIND}": len(combos),
             }
+        else:
+            result, evaluated = evaluate_combinations(
+                target["model"],
+                target["decision_id"],
+                combos,
+                bindings,
+                target["facts"],
+            )
         declared_unknown = [
             v for v in collected.declared_unknown if v in target["facts"]
         ]
         if declared_unknown and result.get("reason_code") == MISSING_REASON:
-            # R2: 「分からない」で人に回った分を内訳で分ける
+            # R2: 「分からない」で人に回った分を内訳で分ける(比較型の fact もここで拾う)
             result = dict(result)
-            result[f"_{UNKNOWN_DECLARED_KIND}"] = declared_unknown
+            known = list(result.get(f"_{UNKNOWN_DECLARED_KIND}") or [])
+            result[f"_{UNKNOWN_DECLARED_KIND}"] = sorted(
+                set(known) | set(declared_unknown)
+            )
         entry = {
             "kind": target["kind"],
             "dmn_model": target["dmn_model"],
             "decision_id": target["decision_id"],
             "facts_read": list(target["facts"]),
+            "values_passed": {k: list(v) for k, v in values.passed.items()},
+            "combinations": evaluated,
             "result": result,
         }
-        if adjustments:
-            # R7: 表の値に直したことを記録に残す(R9)
-            entry["values_adjusted"] = adjustments
-            record.setdefault("values_adjusted", []).extend(adjustments)
         if restrictive_rows_are_self_declared(
             target["model"], target["decision_id"], collected.provenance
         ):
@@ -521,7 +757,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     import argparse
 
     parser = argparse.ArgumentParser(
-        description="行動要求を1件さばく（実行時の仕組みの最初の版。R1）"
+        description="行動要求を1件さばく（実行時の仕組み。R1・R11）"
     )
     parser.add_argument("request", help="行動要求の JSON ファイル")
     parser.add_argument(
@@ -541,12 +777,20 @@ def main(argv: Optional[list[str]] = None) -> int:
         args.request, args.wiring, allow_unapproved=args.allow_unapproved
     )
     print(f"結論: {record['decision']}（{record['reason_code']}）")
+    for variable in record.get("collected", {}).get("bad_form", []):
+        # R11(5): 古い形で来た fact は、用紙の形で入れ直してもらう
+        print(
+            f"  [要修正] {variable}: 値を1つ渡す形は受け付けません。"
+            "値ごとに「はい／いいえ／分からない」で答えてください（R11）"
+        )
     for entry in record.get("decisions", []):
         result = entry["result"]
         mark = "（自己申告だけで決まる）" if entry.get("self_declared_only") else ""
+        combos = len(entry.get("combinations") or [])
+        note = f"／組み合わせ {combos}通り" if combos > 1 else ""
         print(
             f"  [{entry['kind']}] {entry['decision_id']}: "
-            f"{result.get('decision')}（{result.get('reason_code')}）{mark}"
+            f"{result.get('decision')}（{result.get('reason_code')}）{mark}{note}"
         )
     if record.get("self_declared_only"):
         print(f"  自己申告だけで決まる判定: {record['self_declared_only']}")

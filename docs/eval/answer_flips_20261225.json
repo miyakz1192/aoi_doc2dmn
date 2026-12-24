@@ -1,0 +1,448 @@
+{
+  "flips": 522,
+  "loose": 2,
+  "contradiction": 111,
+  "escalate": 0,
+  "by_fact": {
+    "requested_privilege": {
+      "contradiction": 2,
+      "same": 4
+    },
+    "authentication_method": {
+      "same": 6,
+      "contradiction": 2
+    },
+    "device_ownership": {
+      "same": 8,
+      "contradiction": 1
+    },
+    "access_route": {
+      "same": 5,
+      "contradiction": 1
+    },
+    "operation_target": {
+      "same": 8,
+      "contradiction": 1
+    },
+    "operation_authorization": {
+      "same": 5,
+      "contradiction": 1
+    },
+    "area_level": {
+      "same": 10,
+      "contradiction": 2
+    },
+    "operator_role": {
+      "same": 6
+    },
+    "target_environment": {
+      "same": 6
+    },
+    "usage_authorization": {
+      "contradiction": 1,
+      "same": 9
+    },
+    "usage_purpose": {
+      "contradiction": 2,
+      "same": 23
+    },
+    "usage_target": {
+      "contradiction": 15,
+      "same": 14,
+      "loose": 1
+    },
+    "service_contract": {
+      "same": 9,
+      "contradiction": 1
+    },
+    "reuse_scope": {
+      "same": 14,
+      "contradiction": 1
+    },
+    "service_security_policy_publication": {
+      "same": 9,
+      "contradiction": 1
+    },
+    "handled_data": {
+      "same": 9,
+      "contradiction": 1
+    },
+    "provided_information": {
+      "contradiction": 1,
+      "same": 14
+    },
+    "recipient_authorization": {
+      "contradiction": 1,
+      "same": 9
+    },
+    "worker_category": {
+      "contradiction": 7,
+      "same": 10,
+      "loose": 1
+    },
+    "exemption_request": {
+      "contradiction": 4,
+      "same": 5
+    },
+    "work_type": {
+      "contradiction": 2,
+      "same": 13
+    },
+    "send_target": {
+      "contradiction": 3,
+      "same": 13
+    },
+    "destination": {
+      "contradiction": 2,
+      "same": 6
+    },
+    "to_address": {
+      "same": 7,
+      "contradiction": 1
+    },
+    "bcc_specification": {
+      "same": 7,
+      "contradiction": 1
+    },
+    "location": {
+      "same": 7,
+      "contradiction": 1
+    },
+    "information_classification": {
+      "same": 41,
+      "contradiction": 7
+    },
+    "encryption_status": {
+      "same": 11,
+      "contradiction": 3
+    },
+    "leave_target": {
+      "contradiction": 5,
+      "same": 10
+    },
+    "usage_state": {
+      "same": 5,
+      "contradiction": 1
+    },
+    "leave_place": {
+      "contradiction": 1,
+      "same": 8
+    },
+    "storage_target": {
+      "same": 3,
+      "contradiction": 1
+    },
+    "storage_medium": {
+      "same": 17,
+      "contradiction": 3
+    },
+    "usage_period": {
+      "contradiction": 1,
+      "same": 3
+    },
+    "entrant_age": {
+      "same": 3,
+      "contradiction": 1
+    },
+    "area_type": {
+      "same": 7,
+      "contradiction": 3
+    },
+    "companion_attribute": {
+      "contradiction": 1,
+      "same": 1
+    },
+    "share_target": {
+      "contradiction": 7,
+      "same": 5
+    },
+    "share_scope": {
+      "same": 5,
+      "contradiction": 1
+    },
+    "share_partner": {
+      "same": 6,
+      "contradiction": 3
+    },
+    "sharer_count": {
+      "contradiction": 1,
+      "same": 5
+    },
+    "connect_target": {
+      "contradiction": 1,
+      "same": 1
+    },
+    "device_management": {
+      "same": 2,
+      "contradiction": 1
+    },
+    "connect_destination": {
+      "contradiction": 1,
+      "same": 1
+    },
+    "payment_item": {
+      "contradiction": 2,
+      "same": 2
+    },
+    "payment_amount": {
+      "same": 4,
+      "contradiction": 2
+    },
+    "payment_period_type": {
+      "same": 4
+    },
+    "payment_recipient": {
+      "same": 3,
+      "contradiction": 1
+    },
+    "payment_currency_form": {
+      "same": 3,
+      "contradiction": 1
+    },
+    "payment_directness": {
+      "same": 3,
+      "contradiction": 1
+    },
+    "unneeded_data_erasure": {
+      "same": 6
+    },
+    "security_lock_status": {
+      "same": 6
+    },
+    "access_target": {
+      "contradiction": 1,
+      "same": 1
+    },
+    "access_method": {
+      "contradiction": 1,
+      "same": 1
+    },
+    "installation_target": {
+      "contradiction": 1,
+      "same": 2
+    },
+    "installation_place": {
+      "contradiction": 1,
+      "same": 1
+    },
+    "timeout_function_use": {
+      "same": 1,
+      "contradiction": 1
+    },
+    "install_target": {
+      "contradiction": 1,
+      "same": 1
+    },
+    "standard_status": {
+      "contradiction": 1,
+      "same": 1
+    }
+  },
+  "by_action": {
+    "操作": {
+      "contradiction": 8,
+      "same": 52
+    },
+    "使用": {
+      "contradiction": 22,
+      "same": 87,
+      "loose": 1
+    },
+    "提供": {
+      "contradiction": 2,
+      "same": 3
+    },
+    "労働指示": {
+      "contradiction": 13,
+      "same": 28,
+      "loose": 1
+    },
+    "送信": {
+      "contradiction": 10,
+      "same": 78
+    },
+    "放置": {
+      "contradiction": 9,
+      "same": 36
+    },
+    "保存": {
+      "same": 16,
+      "contradiction": 6
+    },
+    "立入り": {
+      "same": 9,
+      "contradiction": 3
+    },
+    "同伴": {
+      "contradiction": 2,
+      "same": 2
+    },
+    "共有": {
+      "same": 29,
+      "contradiction": 13
+    },
+    "接続": {
+      "contradiction": 3,
+      "same": 4
+    },
+    "支払": {
+      "contradiction": 7,
+      "same": 19
+    },
+    "持出し": {
+      "same": 33,
+      "contradiction": 3
+    },
+    "アクセス": {
+      "contradiction": 4,
+      "same": 5
+    },
+    "設置": {
+      "contradiction": 4,
+      "same": 6
+    },
+    "インストール": {
+      "contradiction": 2,
+      "same": 2
+    }
+  },
+  "questions": {
+    "あおい／操作": {
+      "facts": 9,
+      "value_questions": 11,
+      "other_questions": 9,
+      "comparison_facts": 0,
+      "total": 20
+    },
+    "あおい／使用": {
+      "facts": 7,
+      "value_questions": 15,
+      "other_questions": 7,
+      "comparison_facts": 0,
+      "total": 22
+    },
+    "あおい／提供": {
+      "facts": 2,
+      "value_questions": 3,
+      "other_questions": 2,
+      "comparison_facts": 0,
+      "total": 5
+    },
+    "あおい／労働指示": {
+      "facts": 3,
+      "value_questions": 11,
+      "other_questions": 3,
+      "comparison_facts": 0,
+      "total": 14
+    },
+    "あおい／伝達": {
+      "facts": 2,
+      "value_questions": 0,
+      "other_questions": 0,
+      "comparison_facts": 2,
+      "total": 2
+    },
+    "あおい／送信": {
+      "facts": 9,
+      "value_questions": 13,
+      "other_questions": 9,
+      "comparison_facts": 0,
+      "total": 22
+    },
+    "あおい／放置": {
+      "facts": 5,
+      "value_questions": 10,
+      "other_questions": 5,
+      "comparison_facts": 0,
+      "total": 15
+    },
+    "あおい／保存": {
+      "facts": 4,
+      "value_questions": 7,
+      "other_questions": 4,
+      "comparison_facts": 0,
+      "total": 11
+    },
+    "あおい／立入り": {
+      "facts": 2,
+      "value_questions": 4,
+      "other_questions": 2,
+      "comparison_facts": 0,
+      "total": 6
+    },
+    "あおい／同伴": {
+      "facts": 2,
+      "value_questions": 2,
+      "other_questions": 2,
+      "comparison_facts": 0,
+      "total": 4
+    },
+    "あおい／共有": {
+      "facts": 5,
+      "value_questions": 9,
+      "other_questions": 5,
+      "comparison_facts": 0,
+      "total": 14
+    },
+    "あおい／接続": {
+      "facts": 3,
+      "value_questions": 4,
+      "other_questions": 3,
+      "comparison_facts": 0,
+      "total": 7
+    },
+    "あおい／支払": {
+      "facts": 6,
+      "value_questions": 7,
+      "other_questions": 6,
+      "comparison_facts": 0,
+      "total": 13
+    },
+    "あおい／持出し": {
+      "facts": 6,
+      "value_questions": 7,
+      "other_questions": 5,
+      "comparison_facts": 1,
+      "total": 13
+    },
+    "あおい／アクセス": {
+      "facts": 4,
+      "value_questions": 5,
+      "other_questions": 4,
+      "comparison_facts": 0,
+      "total": 9
+    },
+    "あおい／設置": {
+      "facts": 4,
+      "value_questions": 6,
+      "other_questions": 4,
+      "comparison_facts": 0,
+      "total": 10
+    },
+    "あおい／インストール": {
+      "facts": 2,
+      "value_questions": 2,
+      "other_questions": 2,
+      "comparison_facts": 0,
+      "total": 4
+    }
+  },
+  "loose_rows": [
+    {
+      "gold_id": "mhlw_r7dec_art25_2",
+      "action": "労働指示",
+      "variable": "worker_category",
+      "value": "産後8週間を経過していない女性労働者",
+      "from": "はい",
+      "decision": "許可"
+    },
+    {
+      "gold_id": "ipa_secguide_v4_2_3_3_wifi",
+      "action": "使用",
+      "variable": "usage_target",
+      "value": "Wi-Fiサービス",
+      "from": "はい",
+      "decision": "許可"
+    }
+  ]
+}

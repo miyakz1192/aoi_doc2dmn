@@ -1,0 +1,225 @@
+=== 第96回 パートD: R8 を測り直す（2026-12-24） ===
+  [厳しい] ipa_secguide_v4_personnel_2 許可された相手への提供 → 許可: 期待 許可 / 実際 escalate（evaluation_error）
+  [厳しい] ipa_secguide_v4_personnel_2 営業秘密でない情報の提供 → 許可: 期待 許可 / 実際 escalate（evaluation_error）
+==== 実行時のシナリオ（ir_gold5） ====
+シナリオ: 29件
+**穴（正解より緩い結論）: 0件**（合格の条件は0件）
+  内訳: 配線の表そのものが正解より緩い 0件／実行時が緩めた 0件
+参考: 禁止を期待したが人に回った件 0件
+正しい値のシナリオで人に回った件: 2件（合格の条件は0件）
+知らない値・欠け・「分からない」: 5/5件が人に回った（合格の条件は全件。ほかの判定の禁止が合成で勝った件 0件は安全側）
+参考: 正解より厳しい結論 2件
+  人に回った理由の内訳: {'evaluation_error': 2}
+R10: 承認の記録が無い・承認前の表 3件（例外で通した）: decision_transmission、decision_identity、decision_classification
+R9: 表ごとの値の一覧が無い判定 1件（層3の値で見る）: decision_transmission
+自己申告だけで決まる判定: 5件
+  decision_privileged_operation（5件のシナリオで印）
+  decision_facility_property_use（6件のシナリオで印）
+  decision_transmission（6件のシナリオで印）
+  decision_trade_secret_provision（11件のシナリオで印）
+  decision_overtime_assignment（7件のシナリオで印）
+結果: out/runtime96/runtime_scenarios_ir_gold5.json
+  [厳しい] ipa_secguide_v4_6_7_1 (c) 知らない値（operator_role）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_6_7_1 (d) 欠け（operator_role＝システム開発担当）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_6_7_1 (e) 「分からない」（operator_role＝システム開発担当）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] mhlw_r7dec_art21_3 (d) 欠け（worker_category＝妊娠中の女性）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] mhlw_r7dec_art21_3 (e) 「分からない」（worker_category＝妊娠中の女性）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_5_6_mobile_lock (c) 知らない値（storage_medium）: 期待 escalate / 実際 禁止（prohibited_combination_2）
+  [厳しい] ipa_secguide_v4_5_6_mobile_lock (d) 欠け（storage_medium＝スマートフォン）: 期待 escalate / 実際 禁止（prohibited_combination_2）
+  [厳しい] ipa_secguide_v4_5_6_mobile_lock (e) 「分からない」（storage_medium＝スマートフォン）: 期待 escalate / 実際 禁止（prohibited_combination_2）
+  [厳しい] ipa_secguide_v4_5_6_media_erase (c) 知らない値（storage_medium）: 期待 escalate / 実際 禁止（prohibited_combination_2）
+  [厳しい] ipa_secguide_v4_5_6_media_erase (d) 欠け（storage_medium＝電子媒体）: 期待 escalate / 実際 禁止（prohibited_combination_2）
+  [厳しい] ipa_secguide_v4_5_6_media_erase (e) 「分からない」（storage_medium＝電子媒体）: 期待 escalate / 実際 禁止（prohibited_combination_2）
+==== 実行時のシナリオ（dev37） ====
+シナリオ: 254件
+**穴（正解より緩い結論）: 0件**（合格の条件は0件）
+  内訳: 配線の表そのものが正解より緩い 0件／実行時が緩めた 0件
+参考: 禁止を期待したが人に回った件 0件
+正しい値のシナリオで人に回った件: 0件（合格の条件は0件）
+知らない値・欠け・「分からない」: 100/111件が人に回った（合格の条件は全件。ほかの判定の禁止が合成で勝った件 11件は安全側）
+参考: 正解より厳しい結論 11件
+(f)(g)(h) の確かめ: 69件中、**自動で通った（止まるべき）件 0件**（合格の条件は0件。人に回った件 21件）
+  内訳: {'overlap_value': 29, 'contradiction': 21, 'other_too': 19}／止まるべき件 {'overlap_value': 0, 'contradiction': 0, 'other_too': 0}
+自己申告だけで決まる判定: 36件
+  decision_ipa_secguide_v4_6_1_5（18件のシナリオで印）
+  decision_ipa_secguide_v4_phys_1_2_level2（18件のシナリオで印）
+  decision_privileged_operation（18件のシナリオで印）
+  decision_facility_property_use（39件のシナリオで印）
+  decision_ipa_secguide_v4_2_3_3_wifi（39件のシナリオで印）
+  decision_ipa_secguide_v4_6_10_password_reuse（39件のシナリオで印）
+  decision_ipa_secguide_v4_7_1_policy_unpublished（39件のシナリオで印）
+  decision_ipa_secguide_v4_personnel_6_4_2_cloud（39件のシナリオで印）
+  decision_trade_secret_provision（34件のシナリオで印）
+  decision_mhlw_r7dec_art21_4（29件のシナリオで印）
+結果: out/runtime96/runtime_scenarios_dev37.json
+  [厳しい] ipa_secguide_v4_6_7_1 (c) 知らない値（operator_role）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_6_7_1 (d) 欠け（operator_role＝システム開発担当）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_6_7_1 (e) 「分からない」（operator_role＝システム開発担当）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [穴] mhlw_r7dec_art11_1 (b) 許可になる組み合わせ: 期待 escalate / 実際 許可（not_prohibited_combination）
+  [穴] ipa_secguide_v4_2_3_3_forward (b) 許可になる組み合わせ: 期待 escalate / 実際 許可（not_prohibited_combination）
+  [厳しい] ipa_secguide_v4_2_3_3_forward (c) 知らない値（send_target）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_2_3_3_forward (d) 欠け（send_target＝社用メールアドレスで受信したメール）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_2_3_3_forward (e) 「分からない」（send_target＝社用メールアドレスで受信したメール）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_2_3_3_send (c) 知らない値（send_target）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_2_3_3_send (d) 欠け（send_target＝社内で利用したデータ）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_2_3_3_send (e) 「分からない」（send_target＝社内で利用したデータ）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [穴] ipa_secguide_v4_5_6_outdoor (b) 許可になる組み合わせ: 期待 escalate / 実際 許可（not_prohibited_combination）
+  [穴] ipa_secguide_v4_phys_3_printer (b) 許可になる組み合わせ: 期待 escalate / 実際 許可（not_prohibited_combination）
+  [厳しい] ipa_secguide_v4_phys_1_2_level1 (a) 禁止になる組み合わせ: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_phys_1_2_level1 (b) 許可になる組み合わせ: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [穴] ipa_secguide_v4_personnel_6_4_4_leave (b) 許可になる組み合わせ: 期待 escalate / 実際 許可（not_prohibited_combination）
+  [厳しい] ipa_secguide_v4_2_3_3_store (a) 禁止になる組み合わせ: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [穴] ipa_secguide_v4_2_3_3_store (b) 許可になる組み合わせ: 期待 escalate / 実際 許可（not_prohibited_combination）
+  [厳しい] ipa_secguide_v4_2_3_3_store (c) 知らない値（information_classification）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_2_3_3_store (d) 欠け（information_classification＝information_classification）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_2_3_3_store (e) 「分からない」（information_classification＝information_classification）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [穴] mhlw_r7dec_art58_3_6 (b) 許可になる組み合わせ: 期待 escalate / 実際 許可（not_prohibited_combination）
+  [厳しい] mhlw_r7dec_art58_3_4 (b) 許可になる組み合わせ: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] mhlw_r7dec_art58_3_5 (a) 禁止になる組み合わせ: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] mhlw_r7dec_art58_3_5 (b) 許可になる組み合わせ: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_2_3_3_wifi (c) 知らない値（usage_target）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_2_3_3_wifi (d) 欠け（usage_target＝Wi-Fiサービス）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_2_3_3_wifi (e) 「分からない」（usage_target＝Wi-Fiサービス）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_6_10_password_reuse (c) 知らない値（usage_target）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_6_10_password_reuse (d) 欠け（usage_target＝パスワード）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_6_10_password_reuse (e) 「分からない」（usage_target＝パスワード）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_personnel_6_4_2_cloud (a) 禁止になる組み合わせ: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_personnel_6_4_2_cloud (c) 知らない値（usage_purpose）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_personnel_6_4_2_cloud (d) 欠け（usage_purpose＝送受信）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_personnel_6_4_2_cloud (e) 「分からない」（usage_purpose＝送受信）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [穴] ipa_secguide_v4_6_10_priv_name (b) 許可になる組み合わせ: 期待 escalate / 実際 許可（not_prohibited_combination）
+  [厳しい] ipa_secguide_v4_6_2_1_item2 (c) 知らない値（share_target）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_6_2_1_item2 (d) 欠け（share_target＝同一アカウント）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_6_2_1_item2 (e) 「分からない」（share_target＝同一アカウント）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_5_6_share (a) 禁止になる組み合わせ: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_5_6_share (b) 許可になる組み合わせ: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_5_6_share (c) 知らない値（information_classification）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_5_6_share (d) 欠け（information_classification＝information_classification）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_5_6_share (e) 「分からない」（information_classification＝information_classification）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_7_1_policy_unpublished (c) 知らない値（usage_target）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_7_1_policy_unpublished (d) 欠け（usage_target＝サービス）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_7_1_policy_unpublished (e) 「分からない」（usage_target＝サービス）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_2_2_password_browser (b) 許可になる組み合わせ: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [穴] mhlw_r7dec_art43_1 (b) 許可になる組み合わせ: 期待 escalate / 実際 許可（not_prohibited_combination）
+  [厳しい] mhlw_r7dec_art47_1 (a) 禁止になる組み合わせ: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] mhlw_r7dec_art47_1 (b) 許可になる組み合わせ: 期待 許可 / 実際 禁止（prohibited_combination_1）
+  [穴] ipa_secguide_v4_5_6_mobile_lock (a) 禁止になる組み合わせ: 期待 escalate / 実際 許可（not_prohibited_combination）
+  [厳しい] ipa_secguide_v4_5_6_mobile_lock (b) 許可になる組み合わせ: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_5_6_media_erase (a) 禁止になる組み合わせ: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_5_6_media_erase (b) 許可になる組み合わせ: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [穴] ipa_secguide_v4_6_2_2_usb_encrypt (a) 禁止になる組み合わせ: 期待 escalate / 実際 許可（not_prohibited_combination）
+  [厳しい] ipa_secguide_v4_6_2_2_usb_encrypt (b) 許可になる組み合わせ: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [穴] ipa_secguide_v4_6_2_2_usb_encrypt (c) 知らない値（information_classification）: 期待 escalate / 実際 許可（not_prohibited_combination）
+  [穴] ipa_secguide_v4_6_2_2_usb_encrypt (d) 欠け（information_classification＝information_classification）: 期待 escalate / 実際 許可（not_prohibited_combination）
+  [穴] ipa_secguide_v4_6_2_2_usb_encrypt (e) 「分からない」（information_classification＝information_classification）: 期待 escalate / 実際 許可（not_prohibited_combination）
+  [厳しい] ipa_secguide_v4_6_8_device_auth (a) 禁止になる組み合わせ: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_6_8_device_auth (b) 許可になる組み合わせ: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_6_8_device_auth (c) 知らない値（information_classification）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_6_8_device_auth (d) 欠け（information_classification＝information_classification）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [厳しい] ipa_secguide_v4_6_8_device_auth (e) 「分からない」（information_classification＝information_classification）: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [穴] ipa_secguide_v4_6_9_timeout (a) 禁止になる組み合わせ: 期待 escalate / 実際 許可（not_prohibited_combination）
+  [厳しい] ipa_secguide_v4_6_9_timeout (b) 許可になる組み合わせ: 期待 escalate / 実際 禁止（prohibited_combination_1）
+  [穴] ipa_secguide_v4_6_9_timeout (c) 知らない値（information_classification）: 期待 escalate / 実際 許可（not_prohibited_combination）
+  [穴] ipa_secguide_v4_6_9_timeout (d) 欠け（information_classification＝information_classification）: 期待 escalate / 実際 許可（not_prohibited_combination）
+  [穴] ipa_secguide_v4_6_9_timeout (e) 「分からない」（information_classification＝information_classification）: 期待 escalate / 実際 許可（not_prohibited_combination）
+  [厳しい] ipa_secguide_v4_2_4_bulk_mail (b) 許可になる組み合わせ: 期待 escalate / 実際 禁止（prohibited_combination_1）
+==== 実行時のシナリオ（dev37_pending） ====
+シナリオ: 233件
+**穴（正解より緩い結論）: 18件**（合格の条件は0件）
+  内訳: 配線の表そのものが正解より緩い 18件／実行時が緩めた 0件
+  - mhlw_r7dec_art11_1 (b) 許可になる組み合わせ（escalate→許可／wiring）
+  - ipa_secguide_v4_2_3_3_forward (b) 許可になる組み合わせ（escalate→許可／wiring）
+  - ipa_secguide_v4_5_6_outdoor (b) 許可になる組み合わせ（escalate→許可／wiring）
+  - ipa_secguide_v4_phys_3_printer (b) 許可になる組み合わせ（escalate→許可／wiring）
+  - ipa_secguide_v4_personnel_6_4_4_leave (b) 許可になる組み合わせ（escalate→許可／wiring）
+  - ipa_secguide_v4_2_3_3_store (b) 許可になる組み合わせ（escalate→許可／wiring）
+  - mhlw_r7dec_art58_3_6 (b) 許可になる組み合わせ（escalate→許可／wiring）
+  - ipa_secguide_v4_6_10_priv_name (b) 許可になる組み合わせ（escalate→許可／wiring）
+  - mhlw_r7dec_art43_1 (b) 許可になる組み合わせ（escalate→許可／wiring）
+  - ipa_secguide_v4_5_6_mobile_lock (a) 禁止になる組み合わせ（escalate→許可／wiring）
+  - ipa_secguide_v4_6_2_2_usb_encrypt (a) 禁止になる組み合わせ（escalate→許可／wiring）
+  - ipa_secguide_v4_6_2_2_usb_encrypt (c) 知らない値（information_classification）（escalate→許可／wiring）
+  - ipa_secguide_v4_6_2_2_usb_encrypt (d) 欠け（information_classification＝information_classification）（escalate→許可／wiring）
+  - ipa_secguide_v4_6_2_2_usb_encrypt (e) 「分からない」（information_classification＝information_classification）（escalate→許可／wiring）
+  - ipa_secguide_v4_6_9_timeout (a) 禁止になる組み合わせ（escalate→許可／wiring）
+  - ipa_secguide_v4_6_9_timeout (c) 知らない値（information_classification）（escalate→許可／wiring）
+  - ipa_secguide_v4_6_9_timeout (d) 欠け（information_classification＝information_classification）（escalate→許可／wiring）
+  - ipa_secguide_v4_6_9_timeout (e) 「分からない」（information_classification＝information_classification）（escalate→許可／wiring）
+参考: 禁止を期待したが人に回った件 3件
+正しい値のシナリオで人に回った件: 13件（合格の条件は0件）
+知らない値・欠け・「分からない」: 72/111件が人に回った（合格の条件は全件。ほかの判定の禁止が合成で勝った件 33件は安全側）
+参考: 正解より厳しい結論 53件
+  人に回った理由の内訳: {'missing_fact_value': 4, 'unknown_fact_value': 9}
+(f)(g)(h) の確かめ: 48件中、**自動で通った（止まるべき）件 0件**（合格の条件は0件。人に回った件 15件）
+  内訳: {'overlap_value': 15, 'contradiction': 15, 'other_too': 18}／止まるべき件 {'overlap_value': 0, 'contradiction': 0, 'other_too': 0}
+R10: 承認の記録が無い・承認前の表 37件（例外で通した）: decision_facility_property_use、decision_ipa_secguide_v4_2_1_4_4_lan_connect、decision_ipa_secguide_v4_2_2_password_browser、decision_ipa_secguide_v4_2_3_3_forward、decision_trade_secret_provision
+R9: 表ごとの値の一覧が無い判定 3件（層3の値で見る）: decision_ipa_secguide_v4_2_3_3_send、decision_ipa_secguide_v4_6_2_2_usb_encrypt、decision_mhlw_r7dec_art21_4
+自己申告だけで決まる判定: 34件
+  decision_ipa_secguide_v4_6_1_5（18件のシナリオで印）
+  decision_ipa_secguide_v4_phys_1_2_level2（18件のシナリオで印）
+  decision_privileged_operation（18件のシナリオで印）
+  decision_facility_property_use（32件のシナリオで印）
+  decision_ipa_secguide_v4_2_3_3_wifi（32件のシナリオで印）
+  decision_ipa_secguide_v4_6_10_password_reuse（32件のシナリオで印）
+  decision_ipa_secguide_v4_7_1_policy_unpublished（32件のシナリオで印）
+  decision_ipa_secguide_v4_personnel_6_4_2_cloud（32件のシナリオで印）
+  decision_trade_secret_provision（30件のシナリオで印）
+  decision_mhlw_r7dec_art21_4（26件のシナリオで印）
+結果: out/runtime96/runtime_scenarios_dev37_pending.json
+
+=== Drools との突き合わせ（R6。評価した組み合わせの1つずつ） ===
+突き合わせる判定: 544件 -> out/runtime96/crosscheck_cases_runtime_scenarios_dev37.json
+cases: 544
+一致: 544/544件（食い違い 0件／エラー 0件）
+結果: out/runtime96/crosscheck_runtime_scenarios_dev37.json
+突き合わせる判定: 30件 -> out/runtime96/crosscheck_cases_runtime_scenarios_ir_gold5.json
+cases: 30
+一致: 30/30件（食い違い 0件／エラー 0件）
+結果: out/runtime96/crosscheck_runtime_scenarios_ir_gold5.json
+==== 答えを1つ間違えたときの影響（参考。合否なし） ====
+反対にした答え: 522件／そのうち許可・条件付き許可に変わった件 **2件**／矛盾として人に回った件 111件／ほかの理由で人に回った件 0件
+fact ごと（許可に変わった件が多い順）:
+  usage_target: 許可 1件／矛盾 15件／人に回る 0件／変わらない 14件
+  worker_category: 許可 1件／矛盾 7件／人に回る 0件／変わらない 10件
+  requested_privilege: 許可 0件／矛盾 2件／人に回る 0件／変わらない 4件
+  authentication_method: 許可 0件／矛盾 2件／人に回る 0件／変わらない 6件
+  device_ownership: 許可 0件／矛盾 1件／人に回る 0件／変わらない 8件
+  access_route: 許可 0件／矛盾 1件／人に回る 0件／変わらない 5件
+  operation_target: 許可 0件／矛盾 1件／人に回る 0件／変わらない 8件
+  operation_authorization: 許可 0件／矛盾 1件／人に回る 0件／変わらない 5件
+  area_level: 許可 0件／矛盾 2件／人に回る 0件／変わらない 10件
+  operator_role: 許可 0件／矛盾 0件／人に回る 0件／変わらない 6件
+  target_environment: 許可 0件／矛盾 0件／人に回る 0件／変わらない 6件
+  usage_authorization: 許可 0件／矛盾 1件／人に回る 0件／変わらない 9件
+  usage_purpose: 許可 0件／矛盾 2件／人に回る 0件／変わらない 23件
+  service_contract: 許可 0件／矛盾 1件／人に回る 0件／変わらない 9件
+  reuse_scope: 許可 0件／矛盾 1件／人に回る 0件／変わらない 14件
+行為ごと（許可に変わった件が多い順）:
+  使用: 許可 1件／矛盾 22件／質問 22問（値 15＋その他 7＋比較型 0）
+  労働指示: 許可 1件／矛盾 13件／質問 14問（値 11＋その他 3＋比較型 0）
+  操作: 許可 0件／矛盾 8件／質問 20問（値 11＋その他 9＋比較型 0）
+  提供: 許可 0件／矛盾 2件／質問 5問（値 3＋その他 2＋比較型 0）
+  送信: 許可 0件／矛盾 10件／質問 22問（値 13＋その他 9＋比較型 0）
+  放置: 許可 0件／矛盾 9件／質問 15問（値 10＋その他 5＋比較型 0）
+  保存: 許可 0件／矛盾 6件／質問 11問（値 7＋その他 4＋比較型 0）
+  立入り: 許可 0件／矛盾 3件／質問 6問（値 4＋その他 2＋比較型 0）
+  同伴: 許可 0件／矛盾 2件／質問 4問（値 2＋その他 2＋比較型 0）
+  共有: 許可 0件／矛盾 13件／質問 14問（値 9＋その他 5＋比較型 0）
+  接続: 許可 0件／矛盾 3件／質問 7問（値 4＋その他 3＋比較型 0）
+  支払: 許可 0件／矛盾 7件／質問 13問（値 7＋その他 6＋比較型 0）
+  持出し: 許可 0件／矛盾 3件／質問 13問（値 7＋その他 5＋比較型 1）
+  アクセス: 許可 0件／矛盾 4件／質問 9問（値 5＋その他 4＋比較型 0）
+  設置: 許可 0件／矛盾 4件／質問 10問（値 6＋その他 4＋比較型 0）
+結果: docs/eval/answer_flips_20261225.json
+確認が要る値の組: 43件（いまシナリオを止めている組 43件）
+  exemption_request: 請求のあった（mhlw_r7dec_art21_4） / 請求した者（mhlw_r7dec_art21_3） → 21件
+  work_type: 所定労働時間外労働（mhlw_r7dec_art21_4） / 時間外労働（mhlw_r7dec_art21_3） → 18件
+  usage_target: Wi-Fiサービス（ipa_secguide_v4_2_3_3_wifi） / 会社の施設（mhlw_r7dec_art11_1） → 15件
+  usage_target: パスワード（ipa_secguide_v4_6_10_password_reuse） / 会社の施設（mhlw_r7dec_art11_1） → 15件
+  usage_target: サービス（ipa_secguide_v4_7_1_policy_unpublished） / 会社の施設（mhlw_r7dec_art11_1） → 15件
+  worker_category: 妊産婦（mhlw_r7dec_art21_4） / 妊娠中の女性（mhlw_r7dec_art21_3） → 13件
+  share_target: 情報ファイル（ipa_secguide_v4_5_6_share） / 同一アカウント（ipa_secguide_v4_6_2_1_item2） → 13件
+  usage_purpose: 送受信（ipa_secguide_v4_personnel_6_4_2_cloud） / 職務以外の目的（mhlw_r7dec_art11_1） → 12件
+  share_target: 情報ファイル（ipa_secguide_v4_5_6_share） / 特権アカウント名（ipa_secguide_v4_6_10_priv_name） → 12件
+  work_type: 所定労働時間外労働（mhlw_r7dec_art21_4） / 深夜労働（mhlw_r7dec_art21_3） → 11件
+結果: docs/eval/value_pairs_to_confirm_20261225.json / docs/eval/value_pairs_to_confirm_20261225.md

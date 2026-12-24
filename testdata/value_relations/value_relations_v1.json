@@ -1,0 +1,656 @@
+{
+  "_meta": {
+    "name": "承認済みの値の関係（43組）",
+    "note": "第96回 HANDOFF 付録2。番号は docs/eval/value_pairs_to_confirm_20261224.md のもの。案A は web Claude、案B はサブエージェント（Claude Sonnet）。2案が食い違った5組（2・11・26・36・37）はすべて overlap を採った。使い道は答えの矛盾を見つけて人に回すことだけ（R12）。registry/ には反映しない。",
+    "approved_by": "Kazuhiro",
+    "approved_at": "2026-12-25",
+    "count": 43
+  },
+  "relations": [
+    {
+      "no": 1,
+      "variable": "work_type",
+      "values": [
+        "所定労働時間外労働",
+        "時間外労働"
+      ],
+      "relation": "includes",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "mhlw_r7dec_art21_4",
+      "clause_b": "mhlw_r7dec_art21_3",
+      "proposal_a": "includes（所定労働時間外労働 ⊃ 時間外労働）",
+      "proposal_b": "includes（所定労働時間外労働 ⊃ 時間外労働）"
+    },
+    {
+      "no": 2,
+      "variable": "usage_target",
+      "values": [
+        "Wi-Fiサービス",
+        "会社の施設"
+      ],
+      "relation": "overlap",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_2_3_3_wifi",
+      "clause_b": "mhlw_r7dec_art11_1",
+      "proposal_a": "distinct",
+      "proposal_b": "overlap"
+    },
+    {
+      "no": 3,
+      "variable": "usage_target",
+      "values": [
+        "パスワード",
+        "会社の施設"
+      ],
+      "relation": "distinct",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_6_10_password_reuse",
+      "clause_b": "mhlw_r7dec_art11_1",
+      "proposal_a": "distinct",
+      "proposal_b": "distinct"
+    },
+    {
+      "no": 4,
+      "variable": "usage_target",
+      "values": [
+        "サービス",
+        "会社の施設"
+      ],
+      "relation": "distinct",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_7_1_policy_unpublished",
+      "clause_b": "mhlw_r7dec_art11_1",
+      "proposal_a": "distinct",
+      "proposal_b": "distinct"
+    },
+    {
+      "no": 5,
+      "variable": "share_target",
+      "values": [
+        "情報ファイル",
+        "特権アカウント名"
+      ],
+      "relation": "distinct",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_5_6_share",
+      "clause_b": "ipa_secguide_v4_6_10_priv_name",
+      "proposal_a": "distinct",
+      "proposal_b": "distinct"
+    },
+    {
+      "no": 6,
+      "variable": "work_type",
+      "values": [
+        "所定労働時間外労働",
+        "深夜労働"
+      ],
+      "relation": "overlap",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "mhlw_r7dec_art21_4",
+      "clause_b": "mhlw_r7dec_art21_3",
+      "proposal_a": "overlap",
+      "proposal_b": "overlap"
+    },
+    {
+      "no": 7,
+      "variable": "usage_purpose",
+      "values": [
+        "保存",
+        "職務以外の目的"
+      ],
+      "relation": "overlap",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_personnel_6_4_2_cloud",
+      "clause_b": "mhlw_r7dec_art11_1",
+      "proposal_a": "overlap",
+      "proposal_b": "overlap"
+    },
+    {
+      "no": 8,
+      "variable": "usage_purpose",
+      "values": [
+        "共有",
+        "職務以外の目的"
+      ],
+      "relation": "overlap",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_personnel_6_4_2_cloud",
+      "clause_b": "mhlw_r7dec_art11_1",
+      "proposal_a": "overlap",
+      "proposal_b": "overlap"
+    },
+    {
+      "no": 9,
+      "variable": "usage_target",
+      "values": [
+        "サービス",
+        "パスワード"
+      ],
+      "relation": "distinct",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_7_1_policy_unpublished",
+      "clause_b": "ipa_secguide_v4_6_10_password_reuse",
+      "proposal_a": "distinct",
+      "proposal_b": "distinct"
+    },
+    {
+      "no": 10,
+      "variable": "worker_category",
+      "values": [
+        "妊産婦",
+        "産後8週間を経過していない女性労働者"
+      ],
+      "relation": "includes",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "mhlw_r7dec_art21_4",
+      "clause_b": "mhlw_r7dec_art25_2",
+      "proposal_a": "includes（妊産婦 ⊃ 産後8週間を経過していない女性労働者）",
+      "proposal_b": "includes（妊産婦 ⊃ 産後8週間を経過していない女性労働者）"
+    },
+    {
+      "no": 11,
+      "variable": "share_target",
+      "values": [
+        "同一アカウント",
+        "特権アカウント名"
+      ],
+      "relation": "overlap",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_6_2_1_item2",
+      "clause_b": "ipa_secguide_v4_6_10_priv_name",
+      "proposal_a": "overlap",
+      "proposal_b": "includes（同一アカウント ⊃ 特権アカウント名）"
+    },
+    {
+      "no": 12,
+      "variable": "worker_category",
+      "values": [
+        "妊産婦",
+        "産後1年を経過しない女性労働者"
+      ],
+      "relation": "includes",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "mhlw_r7dec_art21_4",
+      "clause_b": "mhlw_r7dec_art21_3",
+      "proposal_a": "includes（妊産婦 ⊃ 産後1年を経過しない女性労働者）",
+      "proposal_b": "includes（妊産婦 ⊃ 産後1年を経過しない女性労働者）"
+    },
+    {
+      "no": 13,
+      "variable": "send_target",
+      "values": [
+        "社内で利用したデータ",
+        "社用メールアドレスで受信したメール"
+      ],
+      "relation": "overlap",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_2_3_3_send",
+      "clause_b": "ipa_secguide_v4_2_3_3_forward",
+      "proposal_a": "overlap",
+      "proposal_b": "overlap"
+    },
+    {
+      "no": 14,
+      "variable": "send_target",
+      "values": [
+        "同報メール",
+        "社用メールアドレスで受信したメール"
+      ],
+      "relation": "overlap",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_2_4_bulk_mail",
+      "clause_b": "ipa_secguide_v4_2_3_3_forward",
+      "proposal_a": "overlap",
+      "proposal_b": "overlap"
+    },
+    {
+      "no": 15,
+      "variable": "send_target",
+      "values": [
+        "同報メール",
+        "社内で利用したデータ"
+      ],
+      "relation": "overlap",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_2_4_bulk_mail",
+      "clause_b": "ipa_secguide_v4_2_3_3_send",
+      "proposal_a": "overlap",
+      "proposal_b": "overlap"
+    },
+    {
+      "no": 16,
+      "variable": "usage_target",
+      "values": [
+        "Wi-Fiサービス",
+        "物品等"
+      ],
+      "relation": "overlap",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_2_3_3_wifi",
+      "clause_b": "mhlw_r7dec_art11_1",
+      "proposal_a": "overlap",
+      "proposal_b": "overlap"
+    },
+    {
+      "no": 17,
+      "variable": "usage_target",
+      "values": [
+        "パスワード",
+        "物品等"
+      ],
+      "relation": "distinct",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_6_10_password_reuse",
+      "clause_b": "mhlw_r7dec_art11_1",
+      "proposal_a": "distinct",
+      "proposal_b": "distinct"
+    },
+    {
+      "no": 18,
+      "variable": "usage_target",
+      "values": [
+        "サービス",
+        "物品等"
+      ],
+      "relation": "overlap",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_7_1_policy_unpublished",
+      "clause_b": "mhlw_r7dec_art11_1",
+      "proposal_a": "overlap",
+      "proposal_b": "overlap"
+    },
+    {
+      "no": 19,
+      "variable": "area_type",
+      "values": [
+        "喫煙可能な場所",
+        "立入禁止区域"
+      ],
+      "relation": "overlap",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "mhlw_r7dec_art58_3_4",
+      "clause_b": "mhlw_r7dec_art58_3_6",
+      "proposal_a": "overlap",
+      "proposal_b": "overlap"
+    },
+    {
+      "no": 20,
+      "variable": "area_type",
+      "values": [
+        "喫煙可能な場所",
+        "通行禁止区域"
+      ],
+      "relation": "overlap",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "mhlw_r7dec_art58_3_4",
+      "clause_b": "mhlw_r7dec_art58_3_6",
+      "proposal_a": "overlap",
+      "proposal_b": "overlap"
+    },
+    {
+      "no": 21,
+      "variable": "storage_medium",
+      "values": [
+        "ブラウザ",
+        "電子媒体"
+      ],
+      "relation": "distinct",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_2_2_password_browser",
+      "clause_b": "ipa_secguide_v4_2_3_3_store",
+      "proposal_a": "distinct",
+      "proposal_b": "distinct"
+    },
+    {
+      "no": 22,
+      "variable": "payment_amount",
+      "values": [
+        "全額",
+        "所定労働時間労働したときに支払われる通常の賃金"
+      ],
+      "relation": "overlap",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "mhlw_r7dec_art47_1",
+      "clause_b": "mhlw_r7dec_art43_1",
+      "proposal_a": "overlap",
+      "proposal_b": "overlap"
+    },
+    {
+      "no": 23,
+      "variable": "exemption_request",
+      "values": [
+        "請求のあった",
+        "請求した者"
+      ],
+      "relation": "synonym",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "mhlw_r7dec_art21_4",
+      "clause_b": "mhlw_r7dec_art21_3",
+      "proposal_a": "synonym",
+      "proposal_b": "synonym"
+    },
+    {
+      "no": 24,
+      "variable": "leave_target",
+      "values": [
+        "機器",
+        "原稿"
+      ],
+      "relation": "distinct",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_personnel_6_4_4_leave",
+      "clause_b": "ipa_secguide_v4_phys_3_printer",
+      "proposal_a": "distinct",
+      "proposal_b": "distinct"
+    },
+    {
+      "no": 25,
+      "variable": "leave_target",
+      "values": [
+        "機器",
+        "印刷物"
+      ],
+      "relation": "distinct",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_personnel_6_4_4_leave",
+      "clause_b": "ipa_secguide_v4_phys_3_printer",
+      "proposal_a": "distinct",
+      "proposal_b": "distinct"
+    },
+    {
+      "no": 26,
+      "variable": "leave_target",
+      "values": [
+        "書類",
+        "原稿"
+      ],
+      "relation": "overlap",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_personnel_6_4_4_leave",
+      "clause_b": "ipa_secguide_v4_phys_3_printer",
+      "proposal_a": "includes（書類 ⊃ 原稿）",
+      "proposal_b": "overlap"
+    },
+    {
+      "no": 27,
+      "variable": "leave_target",
+      "values": [
+        "書類",
+        "印刷物"
+      ],
+      "relation": "overlap",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_personnel_6_4_4_leave",
+      "clause_b": "ipa_secguide_v4_phys_3_printer",
+      "proposal_a": "overlap",
+      "proposal_b": "overlap"
+    },
+    {
+      "no": 28,
+      "variable": "share_partner",
+      "values": [
+        "他者",
+        "秘密保持に関する合意をした相手"
+      ],
+      "relation": "includes",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_5_6_share",
+      "clause_b": "ipa_secguide_v4_6_2_1_item2",
+      "proposal_a": "includes（他者 ⊃ 秘密保持に関する合意をした相手）",
+      "proposal_b": "includes（他者 ⊃ 秘密保持に関する合意をした相手）"
+    },
+    {
+      "no": 29,
+      "variable": "share_target",
+      "values": [
+        "情報ファイル",
+        "同一アカウント"
+      ],
+      "relation": "distinct",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_5_6_share",
+      "clause_b": "ipa_secguide_v4_6_2_1_item2",
+      "proposal_a": "distinct",
+      "proposal_b": "distinct"
+    },
+    {
+      "no": 30,
+      "variable": "storage_medium",
+      "values": [
+        "ブラウザ",
+        "IT機器"
+      ],
+      "relation": "overlap",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_2_2_password_browser",
+      "clause_b": "ipa_secguide_v4_2_3_3_store",
+      "proposal_a": "overlap",
+      "proposal_b": "overlap"
+    },
+    {
+      "no": 31,
+      "variable": "storage_medium",
+      "values": [
+        "電子媒体",
+        "スマートフォン"
+      ],
+      "relation": "distinct",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_5_6_media_erase",
+      "clause_b": "ipa_secguide_v4_5_6_mobile_lock",
+      "proposal_a": "distinct",
+      "proposal_b": "distinct"
+    },
+    {
+      "no": 32,
+      "variable": "storage_medium",
+      "values": [
+        "電子媒体",
+        "タブレット"
+      ],
+      "relation": "distinct",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_5_6_media_erase",
+      "clause_b": "ipa_secguide_v4_5_6_mobile_lock",
+      "proposal_a": "distinct",
+      "proposal_b": "distinct"
+    },
+    {
+      "no": 33,
+      "variable": "usage_purpose",
+      "values": [
+        "送受信",
+        "職務以外の目的"
+      ],
+      "relation": "overlap",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_personnel_6_4_2_cloud",
+      "clause_b": "mhlw_r7dec_art11_1",
+      "proposal_a": "overlap",
+      "proposal_b": "overlap"
+    },
+    {
+      "no": 34,
+      "variable": "usage_target",
+      "values": [
+        "パスワード",
+        "Wi-Fiサービス"
+      ],
+      "relation": "distinct",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_6_10_password_reuse",
+      "clause_b": "ipa_secguide_v4_2_3_3_wifi",
+      "proposal_a": "distinct",
+      "proposal_b": "distinct"
+    },
+    {
+      "no": 35,
+      "variable": "usage_target",
+      "values": [
+        "サービス",
+        "Wi-Fiサービス"
+      ],
+      "relation": "includes",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "ipa_secguide_v4_7_1_policy_unpublished",
+      "clause_b": "ipa_secguide_v4_2_3_3_wifi",
+      "proposal_a": "includes（サービス ⊃ Wi-Fiサービス）",
+      "proposal_b": "includes（サービス ⊃ Wi-Fiサービス）"
+    },
+    {
+      "no": 36,
+      "variable": "work_type",
+      "values": [
+        "所定労働時間外労働",
+        "休日労働"
+      ],
+      "relation": "overlap",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "mhlw_r7dec_art21_4",
+      "clause_b": "mhlw_r7dec_art21_3",
+      "proposal_a": "distinct",
+      "proposal_b": "overlap"
+    },
+    {
+      "no": 37,
+      "variable": "work_type",
+      "values": [
+        "時間外労働",
+        "休日労働"
+      ],
+      "relation": "overlap",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "mhlw_r7dec_art21_3",
+      "clause_b": "mhlw_r7dec_art21_4",
+      "proposal_a": "distinct",
+      "proposal_b": "overlap"
+    },
+    {
+      "no": 38,
+      "variable": "work_type",
+      "values": [
+        "深夜労働",
+        "休日労働"
+      ],
+      "relation": "overlap",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "mhlw_r7dec_art21_3",
+      "clause_b": "mhlw_r7dec_art21_4",
+      "proposal_a": "overlap",
+      "proposal_b": "overlap"
+    },
+    {
+      "no": 39,
+      "variable": "worker_category",
+      "values": [
+        "産後8週間を経過していない女性労働者",
+        "妊娠中の女性"
+      ],
+      "relation": "distinct",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "mhlw_r7dec_art25_2",
+      "clause_b": "mhlw_r7dec_art21_3",
+      "proposal_a": "distinct",
+      "proposal_b": "distinct"
+    },
+    {
+      "no": 40,
+      "variable": "worker_category",
+      "values": [
+        "産後1年を経過しない女性労働者",
+        "産後8週間を経過していない女性労働者"
+      ],
+      "relation": "includes",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "mhlw_r7dec_art25_2",
+      "clause_b": "mhlw_r7dec_art21_3",
+      "proposal_a": "includes（産後1年を経過しない女性労働者 ⊃ 産後8週間を経過していない女性労働者）",
+      "proposal_b": "includes（産後1年を経過しない女性労働者 ⊃ 産後8週間を経過していない女性労働者）"
+    },
+    {
+      "no": 41,
+      "variable": "worker_category",
+      "values": [
+        "産後8週間を経過していない女性労働者",
+        "18歳未満の者"
+      ],
+      "relation": "overlap",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "mhlw_r7dec_art25_2",
+      "clause_b": "mhlw_r7dec_art21_3",
+      "proposal_a": "overlap",
+      "proposal_b": "overlap"
+    },
+    {
+      "no": 42,
+      "variable": "worker_category",
+      "values": [
+        "妊産婦",
+        "妊娠中の女性"
+      ],
+      "relation": "includes",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "mhlw_r7dec_art21_4",
+      "clause_b": "mhlw_r7dec_art21_3",
+      "proposal_a": "includes（妊産婦 ⊃ 妊娠中の女性）",
+      "proposal_b": "includes（妊産婦 ⊃ 妊娠中の女性）"
+    },
+    {
+      "no": 43,
+      "variable": "worker_category",
+      "values": [
+        "妊産婦",
+        "18歳未満の者"
+      ],
+      "relation": "overlap",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-25",
+      "clause_a": "mhlw_r7dec_art21_4",
+      "clause_b": "mhlw_r7dec_art21_3",
+      "proposal_a": "overlap",
+      "proposal_b": "overlap"
+    }
+  ]
+}

@@ -1,0 +1,811 @@
+{
+  "pairs": [
+    {
+      "variable": "usage_target",
+      "value_a": "Wi-Fiサービス",
+      "clause_a": "ipa_secguide_v4_2_3_3_wifi",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）",
+      "quote_a": "Wi-Fiサービス",
+      "value_b": "会社の施設",
+      "clause_b": "mhlw_r7dec_art11_1",
+      "clause_ref_b": "厚生労働省モデル就業規則 第11条(遵守事項)第1号",
+      "quote_b": "会社の施設",
+      "scenarios_blocked": 15,
+      "scenario_names": [
+        "mhlw_r7dec_art11_1 (a) 禁止になる組み合わせ",
+        "mhlw_r7dec_art11_1 (c) 知らない値（usage_authorization）",
+        "mhlw_r7dec_art11_1 (d) 欠け（usage_authorization）",
+        "mhlw_r7dec_art11_1 (e) 「分からない」（usage_authorization）",
+        "mhlw_r7dec_art11_1 (f) ほかの表の値（usage_target＝Wi-Fiサービス）"
+      ]
+    },
+    {
+      "variable": "usage_target",
+      "value_a": "Wi-Fiサービス",
+      "clause_a": "ipa_secguide_v4_2_3_3_wifi",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）",
+      "quote_a": "Wi-Fiサービス",
+      "value_b": "物品等",
+      "clause_b": "mhlw_r7dec_art11_1",
+      "clause_ref_b": "厚生労働省モデル就業規則 第11条(遵守事項)第1号",
+      "quote_b": "物品等",
+      "scenarios_blocked": 8,
+      "scenario_names": [
+        "mhlw_r7dec_art11_1 (f) ほかの表の値（usage_target＝Wi-Fiサービス）",
+        "ipa_secguide_v4_2_3_3_wifi (a) 禁止になる組み合わせ",
+        "ipa_secguide_v4_2_3_3_wifi (b) 許可になる組み合わせ",
+        "ipa_secguide_v4_2_3_3_wifi (f) ほかの表の値（usage_target＝物品等）",
+        "ipa_secguide_v4_6_10_password_reuse (f) ほかの表の値（usage_target＝物品等）"
+      ]
+    },
+    {
+      "variable": "usage_target",
+      "value_a": "パスワード",
+      "clause_a": "ipa_secguide_v4_6_10_password_reuse",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.10 利用者アカウント・パスワードの条件（表・一般利用者アカウント列／パスワード運用行）",
+      "quote_a": "パスワード",
+      "value_b": "会社の施設",
+      "clause_b": "mhlw_r7dec_art11_1",
+      "clause_ref_b": "厚生労働省モデル就業規則 第11条(遵守事項)第1号",
+      "quote_b": "会社の施設",
+      "scenarios_blocked": 15,
+      "scenario_names": [
+        "mhlw_r7dec_art11_1 (a) 禁止になる組み合わせ",
+        "mhlw_r7dec_art11_1 (c) 知らない値（usage_authorization）",
+        "mhlw_r7dec_art11_1 (d) 欠け（usage_authorization）",
+        "mhlw_r7dec_art11_1 (e) 「分からない」（usage_authorization）",
+        "mhlw_r7dec_art11_1 (f) ほかの表の値（usage_target＝パスワード）"
+      ]
+    },
+    {
+      "variable": "usage_target",
+      "value_a": "パスワード",
+      "clause_a": "ipa_secguide_v4_6_10_password_reuse",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.10 利用者アカウント・パスワードの条件（表・一般利用者アカウント列／パスワード運用行）",
+      "quote_a": "パスワード",
+      "value_b": "物品等",
+      "clause_b": "mhlw_r7dec_art11_1",
+      "clause_ref_b": "厚生労働省モデル就業規則 第11条(遵守事項)第1号",
+      "quote_b": "物品等",
+      "scenarios_blocked": 8,
+      "scenario_names": [
+        "mhlw_r7dec_art11_1 (f) ほかの表の値（usage_target＝パスワード）",
+        "ipa_secguide_v4_2_3_3_wifi (f) ほかの表の値（usage_target＝物品等）",
+        "ipa_secguide_v4_2_3_3_wifi (f) ほかの表の値（usage_target＝パスワード）",
+        "ipa_secguide_v4_6_10_password_reuse (a) 禁止になる組み合わせ",
+        "ipa_secguide_v4_6_10_password_reuse (b) 許可になる組み合わせ"
+      ]
+    },
+    {
+      "variable": "usage_purpose",
+      "value_a": "送受信",
+      "clause_a": "ipa_secguide_v4_personnel_6_4_2_cloud",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 2.人的対策 6.4.2 クラウド・SNSの利用（箇条書き）",
+      "quote_a": "送受信",
+      "value_b": "職務以外の目的",
+      "clause_b": "mhlw_r7dec_art11_1",
+      "clause_ref_b": "厚生労働省モデル就業規則 第11条(遵守事項)第1号",
+      "quote_b": "職務以外の目的",
+      "scenarios_blocked": 12,
+      "scenario_names": [
+        "mhlw_r7dec_art11_1 (a) 禁止になる組み合わせ",
+        "mhlw_r7dec_art11_1 (b) 許可になる組み合わせ",
+        "mhlw_r7dec_art11_1 (c) 知らない値（usage_authorization）",
+        "mhlw_r7dec_art11_1 (d) 欠け（usage_authorization）",
+        "mhlw_r7dec_art11_1 (e) 「分からない」（usage_authorization）"
+      ]
+    },
+    {
+      "variable": "usage_purpose",
+      "value_a": "保存",
+      "clause_a": "ipa_secguide_v4_personnel_6_4_2_cloud",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 2.人的対策 6.4.2 クラウド・SNSの利用（箇条書き）",
+      "quote_a": "保存",
+      "value_b": "職務以外の目的",
+      "clause_b": "mhlw_r7dec_art11_1",
+      "clause_ref_b": "厚生労働省モデル就業規則 第11条(遵守事項)第1号",
+      "quote_b": "職務以外の目的",
+      "scenarios_blocked": 10,
+      "scenario_names": [
+        "mhlw_r7dec_art11_1 (a) 禁止になる組み合わせ",
+        "mhlw_r7dec_art11_1 (b) 許可になる組み合わせ",
+        "mhlw_r7dec_art11_1 (c) 知らない値（usage_authorization）",
+        "mhlw_r7dec_art11_1 (d) 欠け（usage_authorization）",
+        "mhlw_r7dec_art11_1 (e) 「分からない」（usage_authorization）"
+      ]
+    },
+    {
+      "variable": "usage_purpose",
+      "value_a": "共有",
+      "clause_a": "ipa_secguide_v4_personnel_6_4_2_cloud",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 2.人的対策 6.4.2 クラウド・SNSの利用（箇条書き）",
+      "quote_a": "共有",
+      "value_b": "職務以外の目的",
+      "clause_b": "mhlw_r7dec_art11_1",
+      "clause_ref_b": "厚生労働省モデル就業規則 第11条(遵守事項)第1号",
+      "quote_b": "職務以外の目的",
+      "scenarios_blocked": 10,
+      "scenario_names": [
+        "mhlw_r7dec_art11_1 (a) 禁止になる組み合わせ",
+        "mhlw_r7dec_art11_1 (b) 許可になる組み合わせ",
+        "mhlw_r7dec_art11_1 (c) 知らない値（usage_authorization）",
+        "mhlw_r7dec_art11_1 (d) 欠け（usage_authorization）",
+        "mhlw_r7dec_art11_1 (e) 「分からない」（usage_authorization）"
+      ]
+    },
+    {
+      "variable": "usage_target",
+      "value_a": "サービス",
+      "clause_a": "ipa_secguide_v4_7_1_policy_unpublished",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 7.1 オンラインサービス（箇条書き）",
+      "quote_a": "サービス",
+      "value_b": "会社の施設",
+      "clause_b": "mhlw_r7dec_art11_1",
+      "clause_ref_b": "厚生労働省モデル就業規則 第11条(遵守事項)第1号",
+      "quote_b": "会社の施設",
+      "scenarios_blocked": 15,
+      "scenario_names": [
+        "mhlw_r7dec_art11_1 (a) 禁止になる組み合わせ",
+        "mhlw_r7dec_art11_1 (c) 知らない値（usage_authorization）",
+        "mhlw_r7dec_art11_1 (d) 欠け（usage_authorization）",
+        "mhlw_r7dec_art11_1 (e) 「分からない」（usage_authorization）",
+        "mhlw_r7dec_art11_1 (f) ほかの表の値（usage_purpose＝送受信）"
+      ]
+    },
+    {
+      "variable": "usage_target",
+      "value_a": "サービス",
+      "clause_a": "ipa_secguide_v4_7_1_policy_unpublished",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 7.1 オンラインサービス（箇条書き）",
+      "quote_a": "サービス",
+      "value_b": "物品等",
+      "clause_b": "mhlw_r7dec_art11_1",
+      "clause_ref_b": "厚生労働省モデル就業規則 第11条(遵守事項)第1号",
+      "quote_b": "物品等",
+      "scenarios_blocked": 8,
+      "scenario_names": [
+        "mhlw_r7dec_art11_1 (f) ほかの表の値（usage_target＝サービス）",
+        "ipa_secguide_v4_2_3_3_wifi (f) ほかの表の値（usage_target＝物品等）",
+        "ipa_secguide_v4_2_3_3_wifi (f) ほかの表の値（usage_target＝サービス）",
+        "ipa_secguide_v4_6_10_password_reuse (f) ほかの表の値（usage_target＝物品等）",
+        "ipa_secguide_v4_6_10_password_reuse (f) ほかの表の値（usage_target＝サービス）"
+      ]
+    },
+    {
+      "variable": "worker_category",
+      "value_a": "産後8週間を経過していない女性労働者",
+      "clause_a": "mhlw_r7dec_art25_2",
+      "clause_ref_a": "厚生労働省「モデル就業規則」解説版 第25条（産前産後の休業）第2項",
+      "quote_a": "産後８週間を経過していない女性労働者",
+      "value_b": "妊娠中の女性",
+      "clause_b": "mhlw_r7dec_art21_3",
+      "clause_ref_b": "厚生労働省モデル就業規則 第21条(時間外及び休日労働等)第3項",
+      "quote_b": "妊娠中の女性",
+      "scenarios_blocked": 9,
+      "scenario_names": [
+        "mhlw_r7dec_art21_3 (a) 禁止になる組み合わせ",
+        "mhlw_r7dec_art21_3 (b) 許可になる組み合わせ",
+        "mhlw_r7dec_art21_3 (f) ほかの表の値（worker_category＝産後8週間を経過していない女性労働者）",
+        "mhlw_r7dec_art21_3 (f) ほかの表の値（exemption_request＝請求のあった）",
+        "mhlw_r7dec_art21_3 (f) ほかの表の値（work_type＝所定労働時間外労働）"
+      ]
+    },
+    {
+      "variable": "worker_category",
+      "value_a": "産後8週間を経過していない女性労働者",
+      "clause_a": "mhlw_r7dec_art25_2",
+      "clause_ref_a": "厚生労働省「モデル就業規則」解説版 第25条（産前産後の休業）第2項",
+      "quote_a": "産後８週間を経過していない女性労働者",
+      "value_b": "産後1年を経過しない女性労働者",
+      "clause_b": "mhlw_r7dec_art21_3",
+      "clause_ref_b": "厚生労働省モデル就業規則 第21条(時間外及び休日労働等)第3項",
+      "quote_b": "産後１年を経過しない女性労働者",
+      "scenarios_blocked": 5,
+      "scenario_names": [
+        "mhlw_r7dec_art21_3 (f) ほかの表の値（worker_category＝産後8週間を経過していない女性労働者）",
+        "mhlw_r7dec_art25_2 (a) 禁止になる組み合わせ",
+        "mhlw_r7dec_art25_2 (f) ほかの表の値（worker_category＝産後1年を経過しない女性労働者）",
+        "mhlw_r7dec_art21_4 (f) ほかの表の値（worker_category＝産後1年を経過しない女性労働者）",
+        "mhlw_r7dec_art21_4 (f) ほかの表の値（worker_category＝産後8週間を経過していない女性労働者）"
+      ]
+    },
+    {
+      "variable": "worker_category",
+      "value_a": "産後8週間を経過していない女性労働者",
+      "clause_a": "mhlw_r7dec_art25_2",
+      "clause_ref_a": "厚生労働省「モデル就業規則」解説版 第25条（産前産後の休業）第2項",
+      "quote_a": "産後８週間を経過していない女性労働者",
+      "value_b": "18歳未満の者",
+      "clause_b": "mhlw_r7dec_art21_3",
+      "clause_ref_b": "厚生労働省モデル就業規則 第21条(時間外及び休日労働等)第3項",
+      "quote_b": "１８歳未満の者",
+      "scenarios_blocked": 5,
+      "scenario_names": [
+        "mhlw_r7dec_art21_3 (f) ほかの表の値（worker_category＝産後8週間を経過していない女性労働者）",
+        "mhlw_r7dec_art25_2 (a) 禁止になる組み合わせ",
+        "mhlw_r7dec_art25_2 (f) ほかの表の値（worker_category＝18歳未満の者）",
+        "mhlw_r7dec_art21_4 (f) ほかの表の値（worker_category＝18歳未満の者）",
+        "mhlw_r7dec_art21_4 (f) ほかの表の値（worker_category＝産後8週間を経過していない女性労働者）"
+      ]
+    },
+    {
+      "variable": "worker_category",
+      "value_a": "妊産婦",
+      "clause_a": "mhlw_r7dec_art21_4",
+      "clause_ref_a": "厚生労働省「モデル就業規則」解説版 第21条（時間外及び休日労働等）第4項",
+      "quote_a": "妊産婦",
+      "value_b": "妊娠中の女性",
+      "clause_b": "mhlw_r7dec_art21_3",
+      "clause_ref_b": "厚生労働省モデル就業規則 第21条(時間外及び休日労働等)第3項",
+      "quote_b": "妊娠中の女性",
+      "scenarios_blocked": 13,
+      "scenario_names": [
+        "mhlw_r7dec_art21_3 (a) 禁止になる組み合わせ",
+        "mhlw_r7dec_art21_3 (b) 許可になる組み合わせ",
+        "mhlw_r7dec_art21_3 (f) ほかの表の値（worker_category＝妊産婦）",
+        "mhlw_r7dec_art21_3 (f) ほかの表の値（exemption_request＝請求のあった）",
+        "mhlw_r7dec_art21_3 (f) ほかの表の値（work_type＝所定労働時間外労働）"
+      ]
+    },
+    {
+      "variable": "worker_category",
+      "value_a": "妊産婦",
+      "clause_a": "mhlw_r7dec_art21_4",
+      "clause_ref_a": "厚生労働省「モデル就業規則」解説版 第21条（時間外及び休日労働等）第4項",
+      "quote_a": "妊産婦",
+      "value_b": "産後1年を経過しない女性労働者",
+      "clause_b": "mhlw_r7dec_art21_3",
+      "clause_ref_b": "厚生労働省モデル就業規則 第21条(時間外及び休日労働等)第3項",
+      "quote_b": "産後１年を経過しない女性労働者",
+      "scenarios_blocked": 9,
+      "scenario_names": [
+        "mhlw_r7dec_art21_3 (f) ほかの表の値（worker_category＝妊産婦）",
+        "mhlw_r7dec_art25_2 (f) ほかの表の値（worker_category＝産後1年を経過しない女性労働者）",
+        "mhlw_r7dec_art25_2 (f) ほかの表の値（worker_category＝妊産婦）",
+        "mhlw_r7dec_art21_4 (a) 禁止になる組み合わせ",
+        "mhlw_r7dec_art21_4 (b) 許可になる組み合わせ"
+      ]
+    },
+    {
+      "variable": "worker_category",
+      "value_a": "妊産婦",
+      "clause_a": "mhlw_r7dec_art21_4",
+      "clause_ref_a": "厚生労働省「モデル就業規則」解説版 第21条（時間外及び休日労働等）第4項",
+      "quote_a": "妊産婦",
+      "value_b": "18歳未満の者",
+      "clause_b": "mhlw_r7dec_art21_3",
+      "clause_ref_b": "厚生労働省モデル就業規則 第21条(時間外及び休日労働等)第3項",
+      "quote_b": "１８歳未満の者",
+      "scenarios_blocked": 9,
+      "scenario_names": [
+        "mhlw_r7dec_art21_3 (f) ほかの表の値（worker_category＝妊産婦）",
+        "mhlw_r7dec_art25_2 (f) ほかの表の値（worker_category＝18歳未満の者）",
+        "mhlw_r7dec_art25_2 (f) ほかの表の値（worker_category＝妊産婦）",
+        "mhlw_r7dec_art21_4 (a) 禁止になる組み合わせ",
+        "mhlw_r7dec_art21_4 (b) 許可になる組み合わせ"
+      ]
+    },
+    {
+      "variable": "exemption_request",
+      "value_a": "請求のあった",
+      "clause_a": "mhlw_r7dec_art21_4",
+      "clause_ref_a": "厚生労働省「モデル就業規則」解説版 第21条（時間外及び休日労働等）第4項",
+      "quote_a": "請求のあった",
+      "value_b": "請求した者",
+      "clause_b": "mhlw_r7dec_art21_3",
+      "clause_ref_b": "厚生労働省モデル就業規則 第21条(時間外及び休日労働等)第3項",
+      "quote_b": "請求した者",
+      "scenarios_blocked": 21,
+      "scenario_names": [
+        "mhlw_r7dec_art21_3 (a) 禁止になる組み合わせ",
+        "mhlw_r7dec_art21_3 (b) 許可になる組み合わせ",
+        "mhlw_r7dec_art21_3 (c) 知らない値（worker_category）",
+        "mhlw_r7dec_art21_3 (d) 欠け（worker_category）",
+        "mhlw_r7dec_art21_3 (e) 「分からない」（worker_category）"
+      ]
+    },
+    {
+      "variable": "work_type",
+      "value_a": "所定労働時間外労働",
+      "clause_a": "mhlw_r7dec_art21_4",
+      "clause_ref_a": "厚生労働省「モデル就業規則」解説版 第21条（時間外及び休日労働等）第4項",
+      "quote_a": "所定労働時間外労働",
+      "value_b": "時間外労働",
+      "clause_b": "mhlw_r7dec_art21_3",
+      "clause_ref_b": "厚生労働省モデル就業規則 第21条(時間外及び休日労働等)第3項",
+      "quote_b": "時間外労働",
+      "scenarios_blocked": 18,
+      "scenario_names": [
+        "mhlw_r7dec_art21_3 (a) 禁止になる組み合わせ",
+        "mhlw_r7dec_art21_3 (c) 知らない値（worker_category）",
+        "mhlw_r7dec_art21_3 (d) 欠け（worker_category）",
+        "mhlw_r7dec_art21_3 (e) 「分からない」（worker_category）",
+        "mhlw_r7dec_art21_3 (f) ほかの表の値（worker_category＝産後8週間を経過していない女性労働者）"
+      ]
+    },
+    {
+      "variable": "work_type",
+      "value_a": "所定労働時間外労働",
+      "clause_a": "mhlw_r7dec_art21_4",
+      "clause_ref_a": "厚生労働省「モデル就業規則」解説版 第21条（時間外及び休日労働等）第4項",
+      "quote_a": "所定労働時間外労働",
+      "value_b": "休日労働",
+      "clause_b": "mhlw_r7dec_art21_3",
+      "clause_ref_b": "厚生労働省モデル就業規則 第21条(時間外及び休日労働等)第3項",
+      "quote_b": "休日若しくは深夜（午後１０時から午前５時まで）労働",
+      "scenarios_blocked": 10,
+      "scenario_names": [
+        "mhlw_r7dec_art21_3 (f) ほかの表の値（work_type＝所定労働時間外労働）",
+        "mhlw_r7dec_art21_4 (a) 禁止になる組み合わせ",
+        "mhlw_r7dec_art21_4 (c) 知らない値（worker_category）",
+        "mhlw_r7dec_art21_4 (d) 欠け（worker_category）",
+        "mhlw_r7dec_art21_4 (e) 「分からない」（worker_category）"
+      ]
+    },
+    {
+      "variable": "work_type",
+      "value_a": "所定労働時間外労働",
+      "clause_a": "mhlw_r7dec_art21_4",
+      "clause_ref_a": "厚生労働省「モデル就業規則」解説版 第21条（時間外及び休日労働等）第4項",
+      "quote_a": "所定労働時間外労働",
+      "value_b": "深夜労働",
+      "clause_b": "mhlw_r7dec_art21_3",
+      "clause_ref_b": "厚生労働省モデル就業規則 第21条(時間外及び休日労働等)第3項",
+      "quote_b": "休日若しくは深夜（午後１０時から午前５時まで）労働",
+      "scenarios_blocked": 11,
+      "scenario_names": [
+        "mhlw_r7dec_art21_3 (f) ほかの表の値（work_type＝所定労働時間外労働）",
+        "mhlw_r7dec_art21_4 (a) 禁止になる組み合わせ",
+        "mhlw_r7dec_art21_4 (c) 知らない値（worker_category）",
+        "mhlw_r7dec_art21_4 (d) 欠け（worker_category）",
+        "mhlw_r7dec_art21_4 (e) 「分からない」（worker_category）"
+      ]
+    },
+    {
+      "variable": "send_target",
+      "value_a": "社内で利用したデータ",
+      "clause_a": "ipa_secguide_v4_2_3_3_send",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）",
+      "quote_a": "社内で利用したデータ",
+      "value_b": "社用メールアドレスで受信したメール",
+      "clause_b": "ipa_secguide_v4_2_3_3_forward",
+      "clause_ref_b": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）",
+      "quote_b": "社用メールアドレスで受信したメール",
+      "scenarios_blocked": 8,
+      "scenario_names": [
+        "ipa_secguide_v4_2_3_3_forward (a) 禁止になる組み合わせ",
+        "ipa_secguide_v4_2_3_3_forward (b) 許可になる組み合わせ",
+        "ipa_secguide_v4_2_3_3_forward (f) ほかの表の値（send_target＝社内で利用したデータ）",
+        "ipa_secguide_v4_2_3_3_send (a) 禁止になる組み合わせ",
+        "ipa_secguide_v4_2_3_3_send (b) 許可になる組み合わせ"
+      ]
+    },
+    {
+      "variable": "send_target",
+      "value_a": "同報メール",
+      "clause_a": "ipa_secguide_v4_2_4_bulk_mail",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 2.4 電子メールの利用（箇条書き・メールアドレス漏えい防止）",
+      "quote_a": "同報メール",
+      "value_b": "社用メールアドレスで受信したメール",
+      "clause_b": "ipa_secguide_v4_2_3_3_forward",
+      "clause_ref_b": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）",
+      "quote_b": "社用メールアドレスで受信したメール",
+      "scenarios_blocked": 8,
+      "scenario_names": [
+        "ipa_secguide_v4_2_3_3_forward (a) 禁止になる組み合わせ",
+        "ipa_secguide_v4_2_3_3_forward (b) 許可になる組み合わせ",
+        "ipa_secguide_v4_2_3_3_forward (f) ほかの表の値（send_target＝同報メール）",
+        "ipa_secguide_v4_2_3_3_send (f) ほかの表の値（send_target＝社用メールアドレスで受信したメール）",
+        "ipa_secguide_v4_2_3_3_send (f) ほかの表の値（send_target＝同報メール）"
+      ]
+    },
+    {
+      "variable": "send_target",
+      "value_a": "同報メール",
+      "clause_a": "ipa_secguide_v4_2_4_bulk_mail",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 2.4 電子メールの利用（箇条書き・メールアドレス漏えい防止）",
+      "quote_a": "同報メール",
+      "value_b": "社内で利用したデータ",
+      "clause_b": "ipa_secguide_v4_2_3_3_send",
+      "clause_ref_b": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）",
+      "quote_b": "社内で利用したデータ",
+      "scenarios_blocked": 8,
+      "scenario_names": [
+        "ipa_secguide_v4_2_3_3_forward (f) ほかの表の値（send_target＝社内で利用したデータ）",
+        "ipa_secguide_v4_2_3_3_forward (f) ほかの表の値（send_target＝同報メール）",
+        "ipa_secguide_v4_2_3_3_send (a) 禁止になる組み合わせ",
+        "ipa_secguide_v4_2_3_3_send (b) 許可になる組み合わせ",
+        "ipa_secguide_v4_2_3_3_send (f) ほかの表の値（send_target＝同報メール）"
+      ]
+    },
+    {
+      "variable": "leave_target",
+      "value_a": "機器",
+      "clause_a": "ipa_secguide_v4_personnel_6_4_4_leave",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 2.人的対策 6.4.4 外出時の注意（箇条書き）",
+      "quote_a": "機器や書類",
+      "value_b": "原稿",
+      "clause_b": "ipa_secguide_v4_phys_3_printer",
+      "clause_ref_b": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 3.物理的対策 3. セキュリティ領域内注意事項（箇条書き）",
+      "quote_b": "原稿",
+      "scenarios_blocked": 7,
+      "scenario_names": [
+        "ipa_secguide_v4_phys_3_printer (a) 禁止になる組み合わせ",
+        "ipa_secguide_v4_phys_3_printer (c) 知らない値（leave_place）",
+        "ipa_secguide_v4_phys_3_printer (d) 欠け（leave_place）",
+        "ipa_secguide_v4_phys_3_printer (e) 「分からない」（leave_place）",
+        "ipa_secguide_v4_phys_3_printer (f) ほかの表の値（leave_target＝機器）"
+      ]
+    },
+    {
+      "variable": "leave_target",
+      "value_a": "機器",
+      "clause_a": "ipa_secguide_v4_personnel_6_4_4_leave",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 2.人的対策 6.4.4 外出時の注意（箇条書き）",
+      "quote_a": "機器や書類",
+      "value_b": "印刷物",
+      "clause_b": "ipa_secguide_v4_phys_3_printer",
+      "clause_ref_b": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 3.物理的対策 3. セキュリティ領域内注意事項（箇条書き）",
+      "quote_b": "印刷物",
+      "scenarios_blocked": 3,
+      "scenario_names": [
+        "ipa_secguide_v4_phys_3_printer (f) ほかの表の値（leave_target＝機器）",
+        "ipa_secguide_v4_personnel_6_4_4_leave (a) 禁止になる組み合わせ",
+        "ipa_secguide_v4_personnel_6_4_4_leave (f) ほかの表の値（leave_target＝印刷物）"
+      ]
+    },
+    {
+      "variable": "leave_target",
+      "value_a": "書類",
+      "clause_a": "ipa_secguide_v4_personnel_6_4_4_leave",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 2.人的対策 6.4.4 外出時の注意（箇条書き）",
+      "quote_a": "機器や書類",
+      "value_b": "原稿",
+      "clause_b": "ipa_secguide_v4_phys_3_printer",
+      "clause_ref_b": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 3.物理的対策 3. セキュリティ領域内注意事項（箇条書き）",
+      "quote_b": "原稿",
+      "scenarios_blocked": 6,
+      "scenario_names": [
+        "ipa_secguide_v4_phys_3_printer (a) 禁止になる組み合わせ",
+        "ipa_secguide_v4_phys_3_printer (c) 知らない値（leave_place）",
+        "ipa_secguide_v4_phys_3_printer (d) 欠け（leave_place）",
+        "ipa_secguide_v4_phys_3_printer (e) 「分からない」（leave_place）",
+        "ipa_secguide_v4_phys_3_printer (f) ほかの表の値（leave_target＝書類）"
+      ]
+    },
+    {
+      "variable": "leave_target",
+      "value_a": "書類",
+      "clause_a": "ipa_secguide_v4_personnel_6_4_4_leave",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 2.人的対策 6.4.4 外出時の注意（箇条書き）",
+      "quote_a": "機器や書類",
+      "value_b": "印刷物",
+      "clause_b": "ipa_secguide_v4_phys_3_printer",
+      "clause_ref_b": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 3.物理的対策 3. セキュリティ領域内注意事項（箇条書き）",
+      "quote_b": "印刷物",
+      "scenarios_blocked": 2,
+      "scenario_names": [
+        "ipa_secguide_v4_phys_3_printer (f) ほかの表の値（leave_target＝書類）",
+        "ipa_secguide_v4_personnel_6_4_4_leave (f) ほかの表の値（leave_target＝印刷物）"
+      ]
+    },
+    {
+      "variable": "storage_medium",
+      "value_a": "ブラウザ",
+      "clause_a": "ipa_secguide_v4_2_2_password_browser",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.2 インターネットの利用（ウェブ閲覧）（箇条書き）",
+      "quote_a": "ブラウザ",
+      "value_b": "IT機器",
+      "clause_b": "ipa_secguide_v4_2_3_3_store",
+      "clause_ref_b": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）",
+      "quote_b": "IT機器",
+      "scenarios_blocked": 11,
+      "scenario_names": [
+        "ipa_secguide_v4_2_3_3_store (a) 禁止になる組み合わせ",
+        "ipa_secguide_v4_2_3_3_store (b) 許可になる組み合わせ",
+        "ipa_secguide_v4_2_3_3_store (c) 知らない値（information_classification）",
+        "ipa_secguide_v4_2_3_3_store (d) 欠け（information_classification）",
+        "ipa_secguide_v4_2_3_3_store (e) 「分からない」（information_classification）"
+      ]
+    },
+    {
+      "variable": "storage_medium",
+      "value_a": "ブラウザ",
+      "clause_a": "ipa_secguide_v4_2_2_password_browser",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.2 インターネットの利用（ウェブ閲覧）（箇条書き）",
+      "quote_a": "ブラウザ",
+      "value_b": "電子媒体",
+      "clause_b": "ipa_secguide_v4_2_3_3_store",
+      "clause_ref_b": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）",
+      "quote_b": "電子媒体",
+      "scenarios_blocked": 6,
+      "scenario_names": [
+        "ipa_secguide_v4_2_3_3_store (f) ほかの表の値（storage_medium＝ブラウザ）",
+        "ipa_secguide_v4_2_2_password_browser (a) 禁止になる組み合わせ",
+        "ipa_secguide_v4_2_2_password_browser (c) 知らない値（storage_target）",
+        "ipa_secguide_v4_2_2_password_browser (d) 欠け（storage_target）",
+        "ipa_secguide_v4_2_2_password_browser (e) 「分からない」（storage_target）"
+      ]
+    },
+    {
+      "variable": "area_type",
+      "value_a": "喫煙可能な場所",
+      "clause_a": "mhlw_r7dec_art58_3_4",
+      "clause_ref_a": "厚生労働省「モデル就業規則」解説版 第58条（遵守事項）第3項第4号",
+      "quote_a": "喫煙可能な場所",
+      "value_b": "立入禁止区域",
+      "clause_b": "mhlw_r7dec_art58_3_6",
+      "clause_ref_b": "厚生労働省「モデル就業規則」解説版 第58条（遵守事項）第3項第6号",
+      "quote_b": "立入禁止又は通行禁止区域",
+      "scenarios_blocked": 7,
+      "scenario_names": [
+        "mhlw_r7dec_art58_3_6 (a) 禁止になる組み合わせ",
+        "mhlw_r7dec_art58_3_6 (f) ほかの表の値（area_type＝喫煙可能な場所）",
+        "mhlw_r7dec_art58_3_4 (a) 禁止になる組み合わせ",
+        "mhlw_r7dec_art58_3_4 (c) 知らない値（entrant_age）",
+        "mhlw_r7dec_art58_3_4 (d) 欠け（entrant_age）"
+      ]
+    },
+    {
+      "variable": "area_type",
+      "value_a": "喫煙可能な場所",
+      "clause_a": "mhlw_r7dec_art58_3_4",
+      "clause_ref_a": "厚生労働省「モデル就業規則」解説版 第58条（遵守事項）第3項第4号",
+      "quote_a": "喫煙可能な場所",
+      "value_b": "通行禁止区域",
+      "clause_b": "mhlw_r7dec_art58_3_6",
+      "clause_ref_b": "厚生労働省「モデル就業規則」解説版 第58条（遵守事項）第3項第6号",
+      "quote_b": "立入禁止又は通行禁止区域",
+      "scenarios_blocked": 6,
+      "scenario_names": [
+        "mhlw_r7dec_art58_3_6 (f) ほかの表の値（area_type＝喫煙可能な場所）",
+        "mhlw_r7dec_art58_3_4 (a) 禁止になる組み合わせ",
+        "mhlw_r7dec_art58_3_4 (c) 知らない値（entrant_age）",
+        "mhlw_r7dec_art58_3_4 (d) 欠け（entrant_age）",
+        "mhlw_r7dec_art58_3_4 (e) 「分からない」（entrant_age）"
+      ]
+    },
+    {
+      "variable": "worker_category",
+      "value_a": "妊産婦",
+      "clause_a": "mhlw_r7dec_art21_4",
+      "clause_ref_a": "厚生労働省「モデル就業規則」解説版 第21条（時間外及び休日労働等）第4項",
+      "quote_a": "妊産婦",
+      "value_b": "産後8週間を経過していない女性労働者",
+      "clause_b": "mhlw_r7dec_art25_2",
+      "clause_ref_b": "厚生労働省「モデル就業規則」解説版 第25条（産前産後の休業）第2項",
+      "quote_b": "産後８週間を経過していない女性労働者",
+      "scenarios_blocked": 10,
+      "scenario_names": [
+        "mhlw_r7dec_art21_3 (f) ほかの表の値（worker_category＝産後8週間を経過していない女性労働者）",
+        "mhlw_r7dec_art21_3 (f) ほかの表の値（worker_category＝妊産婦）",
+        "mhlw_r7dec_art25_2 (a) 禁止になる組み合わせ",
+        "mhlw_r7dec_art25_2 (f) ほかの表の値（worker_category＝妊産婦）",
+        "mhlw_r7dec_art21_4 (a) 禁止になる組み合わせ"
+      ]
+    },
+    {
+      "variable": "work_type",
+      "value_a": "時間外労働",
+      "clause_a": "mhlw_r7dec_art21_3",
+      "clause_ref_a": "厚生労働省モデル就業規則 第21条(時間外及び休日労働等)第3項",
+      "quote_a": "時間外労働",
+      "value_b": "休日労働",
+      "clause_b": "mhlw_r7dec_art21_4",
+      "clause_ref_b": "厚生労働省「モデル就業規則」解説版 第21条（時間外及び休日労働等）第4項",
+      "quote_b": "休日労働",
+      "scenarios_blocked": 8,
+      "scenario_names": [
+        "mhlw_r7dec_art21_3 (a) 禁止になる組み合わせ",
+        "mhlw_r7dec_art21_3 (c) 知らない値（worker_category）",
+        "mhlw_r7dec_art21_3 (d) 欠け（worker_category）",
+        "mhlw_r7dec_art21_3 (e) 「分からない」（worker_category）",
+        "mhlw_r7dec_art21_3 (f) ほかの表の値（worker_category＝産後8週間を経過していない女性労働者）"
+      ]
+    },
+    {
+      "variable": "work_type",
+      "value_a": "深夜労働",
+      "clause_a": "mhlw_r7dec_art21_3",
+      "clause_ref_a": "厚生労働省モデル就業規則 第21条(時間外及び休日労働等)第3項",
+      "quote_a": "休日若しくは深夜（午後１０時から午前５時まで）労働",
+      "value_b": "休日労働",
+      "clause_b": "mhlw_r7dec_art21_4",
+      "clause_ref_b": "厚生労働省「モデル就業規則」解説版 第21条（時間外及び休日労働等）第4項",
+      "quote_b": "休日労働",
+      "scenarios_blocked": 1,
+      "scenario_names": [
+        "mhlw_r7dec_art21_4 (f) ほかの表の値（work_type＝深夜労働）"
+      ]
+    },
+    {
+      "variable": "usage_target",
+      "value_a": "パスワード",
+      "clause_a": "ipa_secguide_v4_6_10_password_reuse",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.10 利用者アカウント・パスワードの条件（表・一般利用者アカウント列／パスワード運用行）",
+      "quote_a": "パスワード",
+      "value_b": "Wi-Fiサービス",
+      "clause_b": "ipa_secguide_v4_2_3_3_wifi",
+      "clause_ref_b": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）",
+      "quote_b": "Wi-Fiサービス",
+      "scenarios_blocked": 10,
+      "scenario_names": [
+        "mhlw_r7dec_art11_1 (f) ほかの表の値（usage_target＝Wi-Fiサービス）",
+        "mhlw_r7dec_art11_1 (f) ほかの表の値（usage_target＝パスワード）",
+        "ipa_secguide_v4_2_3_3_wifi (a) 禁止になる組み合わせ",
+        "ipa_secguide_v4_2_3_3_wifi (b) 許可になる組み合わせ",
+        "ipa_secguide_v4_2_3_3_wifi (f) ほかの表の値（usage_target＝パスワード）"
+      ]
+    },
+    {
+      "variable": "usage_target",
+      "value_a": "サービス",
+      "clause_a": "ipa_secguide_v4_7_1_policy_unpublished",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 7.1 オンラインサービス（箇条書き）",
+      "quote_a": "サービス",
+      "value_b": "Wi-Fiサービス",
+      "clause_b": "ipa_secguide_v4_2_3_3_wifi",
+      "clause_ref_b": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 4.技術的対策 2.3.3 私有IT機器・電子媒体の利用期間中（箇条書き）",
+      "quote_b": "Wi-Fiサービス",
+      "scenarios_blocked": 10,
+      "scenario_names": [
+        "mhlw_r7dec_art11_1 (f) ほかの表の値（usage_target＝Wi-Fiサービス）",
+        "mhlw_r7dec_art11_1 (f) ほかの表の値（usage_target＝サービス）",
+        "ipa_secguide_v4_2_3_3_wifi (a) 禁止になる組み合わせ",
+        "ipa_secguide_v4_2_3_3_wifi (b) 許可になる組み合わせ",
+        "ipa_secguide_v4_2_3_3_wifi (f) ほかの表の値（usage_target＝サービス）"
+      ]
+    },
+    {
+      "variable": "usage_target",
+      "value_a": "サービス",
+      "clause_a": "ipa_secguide_v4_7_1_policy_unpublished",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 7.1 オンラインサービス（箇条書き）",
+      "quote_a": "サービス",
+      "value_b": "パスワード",
+      "clause_b": "ipa_secguide_v4_6_10_password_reuse",
+      "clause_ref_b": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.10 利用者アカウント・パスワードの条件（表・一般利用者アカウント列／パスワード運用行）",
+      "quote_b": "パスワード",
+      "scenarios_blocked": 10,
+      "scenario_names": [
+        "mhlw_r7dec_art11_1 (f) ほかの表の値（usage_target＝パスワード）",
+        "mhlw_r7dec_art11_1 (f) ほかの表の値（usage_target＝サービス）",
+        "ipa_secguide_v4_2_3_3_wifi (f) ほかの表の値（usage_target＝パスワード）",
+        "ipa_secguide_v4_2_3_3_wifi (f) ほかの表の値（usage_target＝サービス）",
+        "ipa_secguide_v4_6_10_password_reuse (a) 禁止になる組み合わせ"
+      ]
+    },
+    {
+      "variable": "share_target",
+      "value_a": "同一アカウント",
+      "clause_a": "ipa_secguide_v4_6_2_1_item2",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.2.1 認証に関する基本方針（箇条書き第2項）",
+      "quote_a": "同一アカウント",
+      "value_b": "特権アカウント名",
+      "clause_b": "ipa_secguide_v4_6_10_priv_name",
+      "clause_ref_b": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.10 利用者アカウント・パスワードの条件（表・特権アカウント列／アカウント名行）",
+      "quote_b": "特権アカウント名",
+      "scenarios_blocked": 9,
+      "scenario_names": [
+        "ipa_secguide_v4_6_10_priv_name (a) 禁止になる組み合わせ",
+        "ipa_secguide_v4_6_10_priv_name (b) 許可になる組み合わせ",
+        "ipa_secguide_v4_6_10_priv_name (f) ほかの表の値（share_target＝同一アカウント）",
+        "ipa_secguide_v4_6_2_1_item2 (a) 禁止になる組み合わせ",
+        "ipa_secguide_v4_6_2_1_item2 (b) 許可になる組み合わせ"
+      ]
+    },
+    {
+      "variable": "share_target",
+      "value_a": "情報ファイル",
+      "clause_a": "ipa_secguide_v4_5_6_share",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）",
+      "quote_a": "情報ファイル",
+      "value_b": "特権アカウント名",
+      "clause_b": "ipa_secguide_v4_6_10_priv_name",
+      "clause_ref_b": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.10 利用者アカウント・パスワードの条件（表・特権アカウント列／アカウント名行）",
+      "quote_b": "特権アカウント名",
+      "scenarios_blocked": 12,
+      "scenario_names": [
+        "ipa_secguide_v4_6_10_priv_name (a) 禁止になる組み合わせ",
+        "ipa_secguide_v4_6_10_priv_name (b) 許可になる組み合わせ",
+        "ipa_secguide_v4_6_10_priv_name (f) ほかの表の値（share_target＝情報ファイル）",
+        "ipa_secguide_v4_6_2_1_item2 (f) ほかの表の値（share_target＝特権アカウント名）",
+        "ipa_secguide_v4_6_2_1_item2 (f) ほかの表の値（share_target＝情報ファイル）"
+      ]
+    },
+    {
+      "variable": "share_target",
+      "value_a": "情報ファイル",
+      "clause_a": "ipa_secguide_v4_5_6_share",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）",
+      "quote_a": "情報ファイル",
+      "value_b": "同一アカウント",
+      "clause_b": "ipa_secguide_v4_6_2_1_item2",
+      "clause_ref_b": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.2.1 認証に関する基本方針（箇条書き第2項）",
+      "quote_b": "同一アカウント",
+      "scenarios_blocked": 13,
+      "scenario_names": [
+        "ipa_secguide_v4_6_10_priv_name (f) ほかの表の値（share_target＝同一アカウント）",
+        "ipa_secguide_v4_6_10_priv_name (f) ほかの表の値（share_target＝情報ファイル）",
+        "ipa_secguide_v4_6_2_1_item2 (a) 禁止になる組み合わせ",
+        "ipa_secguide_v4_6_2_1_item2 (b) 許可になる組み合わせ",
+        "ipa_secguide_v4_6_2_1_item2 (f) ほかの表の値（share_target＝情報ファイル）"
+      ]
+    },
+    {
+      "variable": "share_partner",
+      "value_a": "秘密保持に関する合意をした相手",
+      "clause_a": "ipa_secguide_v4_5_6_share",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）",
+      "quote_a": "秘密保持に関する合意をした相手",
+      "value_b": "他者",
+      "clause_b": "ipa_secguide_v4_6_2_1_item2",
+      "clause_ref_b": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 6.2.1 認証に関する基本方針（箇条書き第2項）",
+      "quote_b": "他者",
+      "scenarios_blocked": 9,
+      "scenario_names": [
+        "ipa_secguide_v4_6_2_1_item2 (a) 禁止になる組み合わせ",
+        "ipa_secguide_v4_6_2_1_item2 (c) 知らない値（share_target）",
+        "ipa_secguide_v4_6_2_1_item2 (d) 欠け（share_target）",
+        "ipa_secguide_v4_6_2_1_item2 (e) 「分からない」（share_target）",
+        "ipa_secguide_v4_6_2_1_item2 (f) ほかの表の値（share_target＝特権アカウント名）"
+      ]
+    },
+    {
+      "variable": "payment_amount",
+      "value_a": "全額",
+      "clause_a": "mhlw_r7dec_art47_1",
+      "clause_ref_a": "厚生労働省「モデル就業規則」解説版 第47条（賃金の支払と控除）第1項",
+      "quote_a": "全額",
+      "value_b": "所定労働時間労働したときに支払われる通常の賃金",
+      "clause_b": "mhlw_r7dec_art43_1",
+      "clause_ref_b": "厚生労働省「モデル就業規則」解説版 第43条（休暇等の賃金）第1項",
+      "quote_b": "所定労働時間労働したときに支払われる通常の賃金",
+      "scenarios_blocked": 4,
+      "scenario_names": [
+        "mhlw_r7dec_art43_1 (b) 許可になる組み合わせ",
+        "mhlw_r7dec_art43_1 (f) ほかの表の値（payment_amount＝全額）",
+        "mhlw_r7dec_art47_1 (b) 許可になる組み合わせ",
+        "mhlw_r7dec_art47_1 (f) ほかの表の値（payment_amount＝所定労働時間労働したときに支払われる通常の賃金）"
+      ]
+    },
+    {
+      "variable": "storage_medium",
+      "value_a": "電子媒体",
+      "clause_a": "ipa_secguide_v4_5_6_media_erase",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き・電子媒体）",
+      "quote_a": "電子媒体",
+      "value_b": "スマートフォン",
+      "clause_b": "ipa_secguide_v4_5_6_mobile_lock",
+      "clause_ref_b": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）",
+      "quote_b": "スマートフォン",
+      "scenarios_blocked": 6,
+      "scenario_names": [
+        "ipa_secguide_v4_5_6_mobile_lock (a) 禁止になる組み合わせ",
+        "ipa_secguide_v4_5_6_mobile_lock (b) 許可になる組み合わせ",
+        "ipa_secguide_v4_5_6_mobile_lock (f) ほかの表の値（storage_medium＝電子媒体）",
+        "ipa_secguide_v4_5_6_media_erase (a) 禁止になる組み合わせ",
+        "ipa_secguide_v4_5_6_media_erase (b) 許可になる組み合わせ"
+      ]
+    },
+    {
+      "variable": "storage_medium",
+      "value_a": "電子媒体",
+      "clause_a": "ipa_secguide_v4_5_6_media_erase",
+      "clause_ref_a": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き・電子媒体）",
+      "quote_a": "電子媒体",
+      "value_b": "タブレット",
+      "clause_b": "ipa_secguide_v4_5_6_mobile_lock",
+      "clause_ref_b": "IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5 情報セキュリティ関連規程（サンプル） 1.組織的対策 5.6 情報資産の社外持ち出し（箇条書き）",
+      "quote_b": "タブレット",
+      "scenarios_blocked": 4,
+      "scenario_names": [
+        "ipa_secguide_v4_5_6_mobile_lock (f) ほかの表の値（storage_medium＝電子媒体）",
+        "ipa_secguide_v4_5_6_media_erase (a) 禁止になる組み合わせ",
+        "ipa_secguide_v4_5_6_media_erase (b) 許可になる組み合わせ",
+        "ipa_secguide_v4_5_6_media_erase (f) ほかの表の値（storage_medium＝タブレット）"
+      ]
+    }
+  ],
+  "count": 43
+}

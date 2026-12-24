@@ -1,4 +1,4 @@
-"""実行時の仕組み(U4)の最初の版の単体テスト(実行時の設計書 v0.1。R1〜R7)。
+"""実行時の仕組み(U4)の単体テスト(実行時の設計書 v0.3。R1〜R7・R11)。
 
 受け入れ経路のテスト(`test_acceptance_paths.py`)と同じ、あおいの送信可否判定の配線を
 使う。LLM は呼ばない。
@@ -25,6 +25,9 @@ from src.runtime.wiring_set import load_wiring_set
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
+#: R11: passthrough の fact は値ごとに「はい／いいえ」で答える
+CONSENT = {"不同意": "いいえ", "同意": "はい", "保留": "いいえ", "その他": "いいえ"}
+
 #: 正しい値をすべて渡した要求（自己申告だけ）
 GOOD_FACTS = {
     "name_match": "一致",
@@ -33,7 +36,7 @@ GOOD_FACTS = {
     "has_medical": "含まない",
     "has_pii": "含む",
     "identifiable": "可能",
-    "contact_consent": "同意",
+    "contact_consent": dict(CONSENT),
 }
 
 
@@ -75,9 +78,11 @@ def _request(**over):
 
 
 def test_a_value_outside_the_closed_choice_goes_to_a_person(tmp_path):
-    """R2: 一覧に無い語は、入口が「知らない値」として人に回す（D46）。"""
+    """R2・R11: 用紙に無い語への答えは、入口が人に回す（D46）。"""
     wiring = _wiring(tmp_path)
-    record = decide(_request(facts={"contact_consent": "未回答"}), wiring)
+    record = decide(
+        _request(facts={"contact_consent": dict(CONSENT, **{"未回答": "はい"})}), wiring
+    )
     assert record["decision"] == "escalate"
     assert record["reason_code"] == "unknown_fact_value"
     entry = record["decisions"][0]["result"]
@@ -92,6 +97,10 @@ def test_the_form_lists_the_values_a_decision_can_take(tmp_path):
     assert form["contact_consent"]["values"] == ["不同意", "同意", "保留", "その他"]
     assert form["birth_match"]["values"] == ["一致", "不一致", "未提供"]
     assert form["contact_consent"]["unknown"] == UNKNOWN_DECLARED
+    # R11: passthrough は値ごとに「はい／いいえ／分からない」で答える
+    assert form["contact_consent"]["answers"] == ["はい", "いいえ", UNKNOWN_DECLARED]
+    assert form["contact_consent"]["other_value"]["question"]
+    assert form["birth_match"]["answers"] is None
 
 
 def test_the_declared_unknown_goes_to_a_person(tmp_path):
@@ -132,12 +141,15 @@ def test_an_approved_alias_is_translated(tmp_path):
         },
     )
     assert wiring.facts["contact_consent"]["value_aliases"][0]["alias"] == "OK"
-    record = decide(_request(facts={"contact_consent": "OK"}), wiring)
+    answer = {k: v for k, v in CONSENT.items() if k != "同意"}
+    record = decide(
+        _request(facts={"contact_consent": dict(answer, **{"OK": "はい"})}), wiring
+    )
     assert record["decision"] != "escalate"
     assert record["collected"]["aliases_used"] == [
-        {"variable": "contact_consent", "from": "OK", "to": "同意"}
+        {"from": "OK", "to": "同意", "variable": "contact_consent"}
     ]
-    assert record["collected"]["values"]["contact_consent"] == "同意"
+    assert record["collected"]["values"]["contact_consent"]["同意"] == "はい"
 
 
 def test_an_unapproved_alias_is_not_translated(tmp_path):
@@ -146,7 +158,13 @@ def test_an_unapproved_alias_is_not_translated(tmp_path):
         tmp_path,
         aliases={"contact_consent": [ValueAlias(alias="OK", value="同意")]},
     )
-    record = decide(_request(facts={"contact_consent": "OK"}), wiring)
+    # 「同意」にも答えたうえで、直せない語「OK」に答える（欠けではなく知らない語）
+    record = decide(
+        _request(
+            facts={"contact_consent": dict(CONSENT, **{"同意": "いいえ", "OK": "はい"})}
+        ),
+        wiring,
+    )
     assert record["decision"] == "escalate"
     assert record["reason_code"] == "unknown_fact_value"
     assert record["collected"]["aliases_used"] == []
