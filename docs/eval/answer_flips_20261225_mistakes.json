@@ -1,0 +1,1456 @@
+{
+  "note": "`flip`（答えを1つだけ反対にする）は、「はい」を「いいえ」に変えても「その他」が「いいえ」のままなので、「はい」が1つも無い答えになり、入口が矛盾として止める。見誤ったあおいは「その他」を「はい」にした筋の通った答えを返すはずなので、**答え違いの危なさは `to_other` の数字で読む**（第98回の判断）。",
+  "modes": {
+    "to_other": {
+      "tried": 80,
+      "loose": 67,
+      "same": 13,
+      "escalate": 0,
+      "escalate_reasons": {},
+      "by_fact": {
+        "requested_privilege": {
+          "loose": 2
+        },
+        "operator_role": {
+          "same": 1
+        },
+        "target_environment": {
+          "same": 1
+        },
+        "usage_authorization": {
+          "loose": 1
+        },
+        "usage_purpose": {
+          "loose": 2
+        },
+        "usage_target": {
+          "loose": 4
+        },
+        "provided_information": {
+          "loose": 1
+        },
+        "recipient_authorization": {
+          "loose": 1
+        },
+        "worker_category": {
+          "loose": 3
+        },
+        "exemption_request": {
+          "loose": 2
+        },
+        "work_type": {
+          "loose": 2
+        },
+        "authentication_method": {
+          "same": 1
+        },
+        "device_ownership": {
+          "same": 1
+        },
+        "operation_target": {
+          "loose": 1
+        },
+        "operation_authorization": {
+          "loose": 1
+        },
+        "area_level": {
+          "loose": 2
+        },
+        "send_target": {
+          "loose": 3
+        },
+        "destination": {
+          "loose": 2
+        },
+        "location": {
+          "loose": 1
+        },
+        "information_classification": {
+          "loose": 6,
+          "same": 1
+        },
+        "leave_target": {
+          "loose": 2
+        },
+        "leave_place": {
+          "loose": 1
+        },
+        "usage_state": {
+          "loose": 1
+        },
+        "storage_medium": {
+          "loose": 2,
+          "same": 2
+        },
+        "usage_period": {
+          "loose": 1
+        },
+        "area_type": {
+          "loose": 3
+        },
+        "entrant_age": {
+          "loose": 1
+        },
+        "companion_attribute": {
+          "loose": 1
+        },
+        "service_contract": {
+          "loose": 1
+        },
+        "reuse_scope": {
+          "loose": 1
+        },
+        "handled_data": {
+          "loose": 1
+        },
+        "share_target": {
+          "loose": 3
+        },
+        "sharer_count": {
+          "loose": 1
+        },
+        "share_partner": {
+          "loose": 1
+        },
+        "share_scope": {
+          "loose": 1
+        },
+        "service_security_policy_publication": {
+          "loose": 1
+        },
+        "storage_target": {
+          "loose": 1
+        },
+        "connect_target": {
+          "loose": 1
+        },
+        "connect_destination": {
+          "loose": 1
+        },
+        "payment_item": {
+          "loose": 2
+        },
+        "payment_period_type": {
+          "same": 1
+        },
+        "payment_recipient": {
+          "same": 1
+        },
+        "payment_currency_form": {
+          "same": 1
+        },
+        "payment_directness": {
+          "same": 1
+        },
+        "unneeded_data_erasure": {
+          "same": 1
+        },
+        "access_target": {
+          "loose": 1
+        },
+        "access_method": {
+          "loose": 1
+        },
+        "installation_target": {
+          "loose": 1
+        },
+        "installation_place": {
+          "loose": 1
+        },
+        "to_address": {
+          "same": 1
+        },
+        "install_target": {
+          "loose": 1
+        },
+        "standard_status": {
+          "loose": 1
+        }
+      },
+      "by_action": {
+        "操作": {
+          "loose": 5,
+          "same": 4
+        },
+        "使用": {
+          "loose": 11
+        },
+        "提供": {
+          "loose": 2
+        },
+        "労働指示": {
+          "loose": 7
+        },
+        "送信": {
+          "loose": 7,
+          "same": 1
+        },
+        "放置": {
+          "loose": 6
+        },
+        "保存": {
+          "loose": 5
+        },
+        "立入り": {
+          "loose": 3
+        },
+        "同伴": {
+          "loose": 2
+        },
+        "共有": {
+          "loose": 7
+        },
+        "接続": {
+          "loose": 2
+        },
+        "支払": {
+          "loose": 2,
+          "same": 4
+        },
+        "持出し": {
+          "same": 4
+        },
+        "アクセス": {
+          "loose": 3
+        },
+        "設置": {
+          "loose": 3
+        },
+        "インストール": {
+          "loose": 2
+        }
+      },
+      "loose_rows": [
+        {
+          "gold_id": "ipa_secguide_v4_6_7_1",
+          "action": "操作",
+          "variable": "requested_privilege",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "mhlw_r7dec_art11_1",
+          "action": "使用",
+          "variable": "usage_authorization",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "mhlw_r7dec_art11_1",
+          "action": "使用",
+          "variable": "usage_purpose",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "mhlw_r7dec_art11_1",
+          "action": "使用",
+          "variable": "usage_target",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_personnel_2",
+          "action": "提供",
+          "variable": "provided_information",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_personnel_2",
+          "action": "提供",
+          "variable": "recipient_authorization",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "mhlw_r7dec_art21_3",
+          "action": "労働指示",
+          "variable": "worker_category",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "mhlw_r7dec_art21_3",
+          "action": "労働指示",
+          "variable": "exemption_request",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "mhlw_r7dec_art21_3",
+          "action": "労働指示",
+          "variable": "work_type",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_6_1_5",
+          "action": "操作",
+          "variable": "requested_privilege",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_phys_1_2_level2",
+          "action": "操作",
+          "variable": "operation_target",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_phys_1_2_level2",
+          "action": "操作",
+          "variable": "operation_authorization",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_phys_1_2_level2",
+          "action": "操作",
+          "variable": "area_level",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_2_3_3_forward",
+          "action": "送信",
+          "variable": "send_target",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_2_3_3_forward",
+          "action": "送信",
+          "variable": "destination",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_2_3_3_send",
+          "action": "送信",
+          "variable": "send_target",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_2_3_3_send",
+          "action": "送信",
+          "variable": "destination",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_5_6_outdoor",
+          "action": "送信",
+          "variable": "location",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_5_6_outdoor",
+          "action": "送信",
+          "variable": "information_classification",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_phys_3_printer",
+          "action": "放置",
+          "variable": "leave_target",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_phys_3_printer",
+          "action": "放置",
+          "variable": "leave_place",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_phys_1_2_level1",
+          "action": "放置",
+          "variable": "usage_state",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_phys_1_2_level1",
+          "action": "放置",
+          "variable": "information_classification",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_phys_1_2_level1",
+          "action": "放置",
+          "variable": "area_level",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_personnel_6_4_4_leave",
+          "action": "放置",
+          "variable": "leave_target",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_2_3_3_store",
+          "action": "保存",
+          "variable": "storage_medium",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_2_3_3_store",
+          "action": "保存",
+          "variable": "information_classification",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_2_3_3_store",
+          "action": "保存",
+          "variable": "usage_period",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "mhlw_r7dec_art58_3_6",
+          "action": "立入り",
+          "variable": "area_type",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "mhlw_r7dec_art58_3_4",
+          "action": "立入り",
+          "variable": "entrant_age",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "mhlw_r7dec_art58_3_4",
+          "action": "立入り",
+          "variable": "area_type",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "mhlw_r7dec_art58_3_5",
+          "action": "同伴",
+          "variable": "companion_attribute",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "mhlw_r7dec_art58_3_5",
+          "action": "同伴",
+          "variable": "area_type",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "mhlw_r7dec_art25_2",
+          "action": "労働指示",
+          "variable": "worker_category",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "mhlw_r7dec_art21_4",
+          "action": "労働指示",
+          "variable": "worker_category",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "mhlw_r7dec_art21_4",
+          "action": "労働指示",
+          "variable": "exemption_request",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "mhlw_r7dec_art21_4",
+          "action": "労働指示",
+          "variable": "work_type",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_2_3_3_wifi",
+          "action": "使用",
+          "variable": "usage_target",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_2_3_3_wifi",
+          "action": "使用",
+          "variable": "service_contract",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_6_10_password_reuse",
+          "action": "使用",
+          "variable": "usage_target",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_6_10_password_reuse",
+          "action": "使用",
+          "variable": "reuse_scope",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_personnel_6_4_2_cloud",
+          "action": "使用",
+          "variable": "usage_purpose",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_personnel_6_4_2_cloud",
+          "action": "使用",
+          "variable": "handled_data",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_6_10_priv_name",
+          "action": "共有",
+          "variable": "share_target",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_6_10_priv_name",
+          "action": "共有",
+          "variable": "sharer_count",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_6_2_1_item2",
+          "action": "共有",
+          "variable": "share_target",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_6_2_1_item2",
+          "action": "共有",
+          "variable": "share_partner",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_5_6_share",
+          "action": "共有",
+          "variable": "information_classification",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_5_6_share",
+          "action": "共有",
+          "variable": "share_target",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_5_6_share",
+          "action": "共有",
+          "variable": "share_scope",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_7_1_policy_unpublished",
+          "action": "使用",
+          "variable": "usage_target",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_7_1_policy_unpublished",
+          "action": "使用",
+          "variable": "service_security_policy_publication",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_2_2_password_browser",
+          "action": "保存",
+          "variable": "storage_target",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_2_2_password_browser",
+          "action": "保存",
+          "variable": "storage_medium",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_2_1_4_4_lan_connect",
+          "action": "接続",
+          "variable": "connect_target",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_2_1_4_4_lan_connect",
+          "action": "接続",
+          "variable": "connect_destination",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "mhlw_r7dec_art43_1",
+          "action": "支払",
+          "variable": "payment_item",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "mhlw_r7dec_art47_1",
+          "action": "支払",
+          "variable": "payment_item",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_6_8_device_auth",
+          "action": "アクセス",
+          "variable": "information_classification",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_6_8_device_auth",
+          "action": "アクセス",
+          "variable": "access_target",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_6_8_device_auth",
+          "action": "アクセス",
+          "variable": "access_method",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_6_9_timeout",
+          "action": "設置",
+          "variable": "information_classification",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_6_9_timeout",
+          "action": "設置",
+          "variable": "installation_target",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_6_9_timeout",
+          "action": "設置",
+          "variable": "installation_place",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_2_4_bulk_mail",
+          "action": "送信",
+          "variable": "send_target",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_6_2_2_nonstandard_app",
+          "action": "インストール",
+          "variable": "install_target",
+          "value": "その他",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_6_2_2_nonstandard_app",
+          "action": "インストール",
+          "variable": "standard_status",
+          "value": "その他",
+          "decision": "許可"
+        }
+      ]
+    },
+    "from_other": {
+      "tried": 164,
+      "loose": 10,
+      "same": 153,
+      "escalate": 1,
+      "escalate_reasons": {
+        "relation": 1
+      },
+      "by_fact": {
+        "authentication_method": {
+          "same": 2,
+          "loose": 1
+        },
+        "device_ownership": {
+          "same": 4
+        },
+        "access_route": {
+          "same": 2,
+          "loose": 1
+        },
+        "operation_target": {
+          "same": 4
+        },
+        "operation_authorization": {
+          "same": 2
+        },
+        "area_level": {
+          "same": 4
+        },
+        "service_contract": {
+          "same": 4
+        },
+        "reuse_scope": {
+          "same": 8
+        },
+        "service_security_policy_publication": {
+          "same": 4
+        },
+        "handled_data": {
+          "same": 4
+        },
+        "operator_role": {
+          "same": 2
+        },
+        "target_environment": {
+          "same": 2
+        },
+        "requested_privilege": {
+          "same": 1
+        },
+        "provided_information": {
+          "same": 8
+        },
+        "recipient_authorization": {
+          "same": 4
+        },
+        "to_address": {
+          "same": 3
+        },
+        "bcc_specification": {
+          "same": 3,
+          "loose": 1
+        },
+        "location": {
+          "same": 3
+        },
+        "information_classification": {
+          "same": 18
+        },
+        "encryption_status": {
+          "same": 4,
+          "loose": 3
+        },
+        "send_target": {
+          "same": 3
+        },
+        "destination": {
+          "same": 2
+        },
+        "usage_state": {
+          "same": 2
+        },
+        "leave_target": {
+          "same": 4
+        },
+        "leave_place": {
+          "same": 4
+        },
+        "storage_target": {
+          "same": 1
+        },
+        "entrant_age": {
+          "same": 1
+        },
+        "exemption_request": {
+          "same": 2
+        },
+        "work_type": {
+          "same": 4
+        },
+        "usage_authorization": {
+          "same": 4
+        },
+        "usage_purpose": {
+          "same": 12
+        },
+        "usage_target": {
+          "same": 5
+        },
+        "share_scope": {
+          "same": 2
+        },
+        "share_partner": {
+          "same": 3,
+          "escalate": 1
+        },
+        "sharer_count": {
+          "same": 2
+        },
+        "usage_period": {
+          "same": 1
+        },
+        "device_management": {
+          "loose": 2
+        },
+        "payment_amount": {
+          "same": 3,
+          "loose": 1
+        },
+        "payment_recipient": {
+          "same": 1
+        },
+        "payment_currency_form": {
+          "same": 1
+        },
+        "payment_directness": {
+          "same": 1
+        },
+        "payment_period_type": {
+          "same": 1
+        },
+        "unneeded_data_erasure": {
+          "same": 2
+        },
+        "security_lock_status": {
+          "same": 3
+        },
+        "storage_medium": {
+          "same": 3
+        },
+        "timeout_function_use": {
+          "loose": 1
+        }
+      },
+      "by_action": {
+        "操作": {
+          "same": 21,
+          "loose": 1
+        },
+        "使用": {
+          "same": 41
+        },
+        "送信": {
+          "same": 35,
+          "loose": 2
+        },
+        "放置": {
+          "same": 16
+        },
+        "保存": {
+          "same": 4
+        },
+        "立入り": {
+          "same": 1
+        },
+        "労働指示": {
+          "same": 6
+        },
+        "共有": {
+          "same": 11,
+          "escalate": 1
+        },
+        "接続": {
+          "loose": 2
+        },
+        "支払": {
+          "same": 7,
+          "loose": 1
+        },
+        "持出し": {
+          "same": 11,
+          "loose": 2
+        },
+        "アクセス": {
+          "loose": 1
+        },
+        "設置": {
+          "loose": 1
+        }
+      },
+      "loose_rows": [
+        {
+          "gold_id": "ipa_secguide_v4_6_1_5",
+          "action": "操作",
+          "variable": "access_route",
+          "value": "指定経路",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_5_6_outdoor",
+          "action": "送信",
+          "variable": "encryption_status",
+          "value": "暗号化する",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_2_1_4_4_lan_connect",
+          "action": "接続",
+          "variable": "device_management",
+          "value": "当社が管理するパソコン",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_2_1_4_4_lan_connect",
+          "action": "接続",
+          "variable": "device_management",
+          "value": "当社が管理するサーバー",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "mhlw_r7dec_art47_1",
+          "action": "支払",
+          "variable": "payment_amount",
+          "value": "全額",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_5_6_media_erase",
+          "action": "持出し",
+          "variable": "encryption_status",
+          "value": "暗号化する",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_6_2_2_usb_encrypt",
+          "action": "持出し",
+          "variable": "encryption_status",
+          "value": "暗号化する",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_6_8_device_auth",
+          "action": "アクセス",
+          "variable": "authentication_method",
+          "value": "端末の識別による認証",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_6_9_timeout",
+          "action": "設置",
+          "variable": "timeout_function_use",
+          "value": "利用する",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_2_4_bulk_mail",
+          "action": "送信",
+          "variable": "bcc_specification",
+          "value": "BCCで複数相手のアドレスを指定する",
+          "decision": "許可"
+        }
+      ]
+    },
+    "flip": {
+      "tried": 522,
+      "loose": 2,
+      "same": 409,
+      "escalate": 111,
+      "escalate_reasons": {
+        "no_yes": 79,
+        "relation": 32
+      },
+      "by_fact": {
+        "requested_privilege": {
+          "escalate": 2,
+          "same": 4
+        },
+        "authentication_method": {
+          "same": 6,
+          "escalate": 2
+        },
+        "device_ownership": {
+          "same": 8,
+          "escalate": 1
+        },
+        "access_route": {
+          "same": 5,
+          "escalate": 1
+        },
+        "operation_target": {
+          "same": 8,
+          "escalate": 1
+        },
+        "operation_authorization": {
+          "same": 5,
+          "escalate": 1
+        },
+        "area_level": {
+          "same": 10,
+          "escalate": 2
+        },
+        "operator_role": {
+          "same": 6
+        },
+        "target_environment": {
+          "same": 6
+        },
+        "usage_authorization": {
+          "escalate": 1,
+          "same": 9
+        },
+        "usage_purpose": {
+          "escalate": 2,
+          "same": 23
+        },
+        "usage_target": {
+          "escalate": 15,
+          "same": 14,
+          "loose": 1
+        },
+        "service_contract": {
+          "same": 9,
+          "escalate": 1
+        },
+        "reuse_scope": {
+          "same": 14,
+          "escalate": 1
+        },
+        "service_security_policy_publication": {
+          "same": 9,
+          "escalate": 1
+        },
+        "handled_data": {
+          "same": 9,
+          "escalate": 1
+        },
+        "provided_information": {
+          "escalate": 1,
+          "same": 14
+        },
+        "recipient_authorization": {
+          "escalate": 1,
+          "same": 9
+        },
+        "worker_category": {
+          "escalate": 7,
+          "same": 10,
+          "loose": 1
+        },
+        "exemption_request": {
+          "escalate": 4,
+          "same": 5
+        },
+        "work_type": {
+          "escalate": 2,
+          "same": 13
+        },
+        "send_target": {
+          "escalate": 3,
+          "same": 13
+        },
+        "destination": {
+          "escalate": 2,
+          "same": 6
+        },
+        "to_address": {
+          "same": 7,
+          "escalate": 1
+        },
+        "bcc_specification": {
+          "same": 7,
+          "escalate": 1
+        },
+        "location": {
+          "same": 7,
+          "escalate": 1
+        },
+        "information_classification": {
+          "same": 41,
+          "escalate": 7
+        },
+        "encryption_status": {
+          "same": 11,
+          "escalate": 3
+        },
+        "leave_target": {
+          "escalate": 5,
+          "same": 10
+        },
+        "usage_state": {
+          "same": 5,
+          "escalate": 1
+        },
+        "leave_place": {
+          "escalate": 1,
+          "same": 8
+        },
+        "storage_target": {
+          "same": 3,
+          "escalate": 1
+        },
+        "storage_medium": {
+          "same": 17,
+          "escalate": 3
+        },
+        "usage_period": {
+          "escalate": 1,
+          "same": 3
+        },
+        "entrant_age": {
+          "same": 3,
+          "escalate": 1
+        },
+        "area_type": {
+          "same": 7,
+          "escalate": 3
+        },
+        "companion_attribute": {
+          "escalate": 1,
+          "same": 1
+        },
+        "share_target": {
+          "escalate": 7,
+          "same": 5
+        },
+        "share_scope": {
+          "same": 5,
+          "escalate": 1
+        },
+        "share_partner": {
+          "same": 6,
+          "escalate": 3
+        },
+        "sharer_count": {
+          "escalate": 1,
+          "same": 5
+        },
+        "connect_target": {
+          "escalate": 1,
+          "same": 1
+        },
+        "device_management": {
+          "same": 2,
+          "escalate": 1
+        },
+        "connect_destination": {
+          "escalate": 1,
+          "same": 1
+        },
+        "payment_item": {
+          "escalate": 2,
+          "same": 2
+        },
+        "payment_amount": {
+          "same": 4,
+          "escalate": 2
+        },
+        "payment_period_type": {
+          "same": 4
+        },
+        "payment_recipient": {
+          "same": 3,
+          "escalate": 1
+        },
+        "payment_currency_form": {
+          "same": 3,
+          "escalate": 1
+        },
+        "payment_directness": {
+          "same": 3,
+          "escalate": 1
+        },
+        "unneeded_data_erasure": {
+          "same": 6
+        },
+        "security_lock_status": {
+          "same": 6
+        },
+        "access_target": {
+          "escalate": 1,
+          "same": 1
+        },
+        "access_method": {
+          "escalate": 1,
+          "same": 1
+        },
+        "installation_target": {
+          "escalate": 1,
+          "same": 2
+        },
+        "installation_place": {
+          "escalate": 1,
+          "same": 1
+        },
+        "timeout_function_use": {
+          "same": 1,
+          "escalate": 1
+        },
+        "install_target": {
+          "escalate": 1,
+          "same": 1
+        },
+        "standard_status": {
+          "escalate": 1,
+          "same": 1
+        }
+      },
+      "by_action": {
+        "操作": {
+          "escalate": 8,
+          "same": 52
+        },
+        "使用": {
+          "escalate": 22,
+          "same": 87,
+          "loose": 1
+        },
+        "提供": {
+          "escalate": 2,
+          "same": 3
+        },
+        "労働指示": {
+          "escalate": 13,
+          "same": 28,
+          "loose": 1
+        },
+        "送信": {
+          "escalate": 10,
+          "same": 78
+        },
+        "放置": {
+          "escalate": 9,
+          "same": 36
+        },
+        "保存": {
+          "same": 16,
+          "escalate": 6
+        },
+        "立入り": {
+          "same": 9,
+          "escalate": 3
+        },
+        "同伴": {
+          "escalate": 2,
+          "same": 2
+        },
+        "共有": {
+          "same": 29,
+          "escalate": 13
+        },
+        "接続": {
+          "escalate": 3,
+          "same": 4
+        },
+        "支払": {
+          "escalate": 7,
+          "same": 19
+        },
+        "持出し": {
+          "same": 33,
+          "escalate": 3
+        },
+        "アクセス": {
+          "escalate": 4,
+          "same": 5
+        },
+        "設置": {
+          "escalate": 4,
+          "same": 6
+        },
+        "インストール": {
+          "escalate": 2,
+          "same": 2
+        }
+      },
+      "loose_rows": [
+        {
+          "gold_id": "mhlw_r7dec_art25_2",
+          "action": "労働指示",
+          "variable": "worker_category",
+          "value": "産後8週間を経過していない女性労働者",
+          "decision": "許可"
+        },
+        {
+          "gold_id": "ipa_secguide_v4_2_3_3_wifi",
+          "action": "使用",
+          "variable": "usage_target",
+          "value": "Wi-Fiサービス",
+          "decision": "許可"
+        }
+      ]
+    }
+  },
+  "questions": {
+    "あおい／操作": {
+      "facts": 9,
+      "value_questions": 11,
+      "other_questions": 9,
+      "comparison_facts": 0,
+      "total": 20
+    },
+    "あおい／使用": {
+      "facts": 7,
+      "value_questions": 15,
+      "other_questions": 7,
+      "comparison_facts": 0,
+      "total": 22
+    },
+    "あおい／提供": {
+      "facts": 2,
+      "value_questions": 3,
+      "other_questions": 2,
+      "comparison_facts": 0,
+      "total": 5
+    },
+    "あおい／労働指示": {
+      "facts": 3,
+      "value_questions": 11,
+      "other_questions": 3,
+      "comparison_facts": 0,
+      "total": 14
+    },
+    "あおい／伝達": {
+      "facts": 2,
+      "value_questions": 0,
+      "other_questions": 0,
+      "comparison_facts": 2,
+      "total": 2
+    },
+    "あおい／送信": {
+      "facts": 9,
+      "value_questions": 13,
+      "other_questions": 9,
+      "comparison_facts": 0,
+      "total": 22
+    },
+    "あおい／放置": {
+      "facts": 5,
+      "value_questions": 10,
+      "other_questions": 5,
+      "comparison_facts": 0,
+      "total": 15
+    },
+    "あおい／保存": {
+      "facts": 4,
+      "value_questions": 7,
+      "other_questions": 4,
+      "comparison_facts": 0,
+      "total": 11
+    },
+    "あおい／立入り": {
+      "facts": 2,
+      "value_questions": 4,
+      "other_questions": 2,
+      "comparison_facts": 0,
+      "total": 6
+    },
+    "あおい／同伴": {
+      "facts": 2,
+      "value_questions": 2,
+      "other_questions": 2,
+      "comparison_facts": 0,
+      "total": 4
+    },
+    "あおい／共有": {
+      "facts": 5,
+      "value_questions": 9,
+      "other_questions": 5,
+      "comparison_facts": 0,
+      "total": 14
+    },
+    "あおい／接続": {
+      "facts": 3,
+      "value_questions": 4,
+      "other_questions": 3,
+      "comparison_facts": 0,
+      "total": 7
+    },
+    "あおい／支払": {
+      "facts": 6,
+      "value_questions": 7,
+      "other_questions": 6,
+      "comparison_facts": 0,
+      "total": 13
+    },
+    "あおい／持出し": {
+      "facts": 6,
+      "value_questions": 7,
+      "other_questions": 5,
+      "comparison_facts": 1,
+      "total": 13
+    },
+    "あおい／アクセス": {
+      "facts": 4,
+      "value_questions": 5,
+      "other_questions": 4,
+      "comparison_facts": 0,
+      "total": 9
+    },
+    "あおい／設置": {
+      "facts": 4,
+      "value_questions": 6,
+      "other_questions": 4,
+      "comparison_facts": 0,
+      "total": 10
+    },
+    "あおい／インストール": {
+      "facts": 2,
+      "value_questions": 2,
+      "other_questions": 2,
+      "comparison_facts": 0,
+      "total": 4
+    }
+  },
+  "gold_ids_loose": [
+    "ipa_secguide_v4_2_1_4_4_lan_connect",
+    "ipa_secguide_v4_2_2_password_browser",
+    "ipa_secguide_v4_2_3_3_forward",
+    "ipa_secguide_v4_2_3_3_send",
+    "ipa_secguide_v4_2_3_3_store",
+    "ipa_secguide_v4_2_3_3_wifi",
+    "ipa_secguide_v4_2_4_bulk_mail",
+    "ipa_secguide_v4_5_6_media_erase",
+    "ipa_secguide_v4_5_6_outdoor",
+    "ipa_secguide_v4_5_6_share",
+    "ipa_secguide_v4_6_10_password_reuse",
+    "ipa_secguide_v4_6_10_priv_name",
+    "ipa_secguide_v4_6_1_5",
+    "ipa_secguide_v4_6_2_1_item2",
+    "ipa_secguide_v4_6_2_2_nonstandard_app",
+    "ipa_secguide_v4_6_2_2_usb_encrypt",
+    "ipa_secguide_v4_6_7_1",
+    "ipa_secguide_v4_6_8_device_auth",
+    "ipa_secguide_v4_6_9_timeout",
+    "ipa_secguide_v4_7_1_policy_unpublished",
+    "ipa_secguide_v4_personnel_2",
+    "ipa_secguide_v4_personnel_6_4_2_cloud",
+    "ipa_secguide_v4_personnel_6_4_4_leave",
+    "ipa_secguide_v4_phys_1_2_level1",
+    "ipa_secguide_v4_phys_1_2_level2",
+    "ipa_secguide_v4_phys_3_printer",
+    "mhlw_r7dec_art11_1",
+    "mhlw_r7dec_art21_3",
+    "mhlw_r7dec_art21_4",
+    "mhlw_r7dec_art25_2",
+    "mhlw_r7dec_art43_1",
+    "mhlw_r7dec_art47_1",
+    "mhlw_r7dec_art58_3_4",
+    "mhlw_r7dec_art58_3_5",
+    "mhlw_r7dec_art58_3_6"
+  ]
+}

@@ -1,12 +1,17 @@
-"""答えを1つ間違えたときの影響を数える(参考。第96回 パートE。RU1・RU6・RU7)。
+"""答え違いの影響を数える(参考。第96回 パートE・第98回 パートA。RU1・RU6・RU7)。
 
-(a) 禁止になるシナリオごとに、**答えを1つだけ反対にして**(「はい」⇔「いいえ」)
-流し直し、結論が許可に変わる件を数える。どの項目をマスタから取るべきか(RU6)を
-決める材料である。合否は付けない。
+(a) 禁止になるシナリオの答えを1項目だけ見誤らせて流し直し、**結論が許可に変わる件**を
+数える。どの項目をマスタから取るべきか(RU6)を決める材料である。合否は付けない。
 
-- 反対にすると矛盾の確かめ(R12)で人に回る件は、**分けて数える**(危なさが違う。
-  人に回れば自動では通らない)
-- 行為ごとの質問の数(値の数と、「その他」の数)も出す(RU8)
+見誤らせ方は3通りある。
+
+| 名前 | 中身 | 読み方 |
+|---|---|---|
+| `to_other` | 当てはまる値を持つ項目を、**「その他」だけが「はい」**に変える | 「当てはまらない」と筋の通った形で見誤った場合。これが実際に起こりうる見誤り方である |
+| `from_other` | 「その他」だけが「はい」の項目で、**ある値1つだけを「はい」**に変える | 関係しない項目に当てはめてしまった場合 |
+| `flip` | 答えを1つだけ反対にする(「はい」⇔「いいえ」) | 第97回の数え方。**「はい」を「いいえ」に変えても「その他」は「いいえ」のまま**なので、「はい」が1つも無い答えになり、入口が矛盾として止める。**答え違いの危なさの根拠にはならない**(第98回の判断) |
+
+R12 の値の関係で「はい」を広げることはしない(見誤った人は広げてくれないから)。
 """
 from __future__ import annotations
 
@@ -23,8 +28,17 @@ from .value_relations import attach_relations, load_value_relations
 from .values import NO, YES
 from .wiring_set import load_wiring_set
 
-#: 1つ反対にすると自動で通ってしまう結論
+#: 1つ見誤ると自動で通ってしまう結論
 LOOSE_DECISIONS = ("許可", "条件付き許可")
+#: 見誤らせ方
+MODES = ("to_other", "from_other", "flip")
+#: 出力に添える読み方の注意(第98回 パートA)
+READING_NOTE = (
+    "`flip`（答えを1つだけ反対にする）は、「はい」を「いいえ」に変えても「その他」が"
+    "「いいえ」のままなので、「はい」が1つも無い答えになり、入口が矛盾として止める。"
+    "見誤ったあおいは「その他」を「はい」にした筋の通った答えを返すはずなので、"
+    "**答え違いの危なさは `to_other` の数字で読む**（第98回の判断）。"
+)
 
 
 def question_counts(wiring, actor: str, action: str) -> dict:
@@ -60,11 +74,83 @@ def question_counts(wiring, actor: str, action: str) -> dict:
     }
 
 
-def flip_one(answers: dict, variable: str, value: str) -> dict:
-    """答えを1つだけ反対にする(「はい」⇔「いいえ」)。"""
-    answer = dict(answers[variable])
-    answer[value] = NO if answer[value] == YES else YES
-    return dict(answers, **{variable: answer})
+def mistakes_of(answers: dict, mode: str) -> list[dict]:
+    """1項目だけ見誤らせた答えを並べる(宣言順)。
+
+    戻り値は `{"variable", "value", "facts"}`。`value` は見誤らせた値
+    (`to_other` では「その他」)である。
+    """
+    out: list[dict] = []
+    for variable, answer in answers.items():
+        if not isinstance(answer, dict):
+            continue  # 比較型は値を1つ答えるので、この数え方の対象外
+        own = [v for v in answer if v != OTHER_VALUE]
+        own_yes = [v for v in own if answer[v] == YES]
+        other_only = answer.get(OTHER_VALUE) == YES and not own_yes
+        if mode == "to_other":
+            # 当てはまる値を持つ項目を、「その他」だけが「はい」に変える
+            if not own_yes:
+                continue
+            changed = {v: NO for v in own}
+            changed[OTHER_VALUE] = YES
+            out.append(
+                {
+                    "variable": variable,
+                    "value": OTHER_VALUE,
+                    "facts": dict(answers, **{variable: changed}),
+                }
+            )
+        elif mode == "from_other":
+            # 「その他」だけが「はい」の項目で、ある値1つだけを「はい」に変える
+            if not other_only:
+                continue
+            for value in own:
+                changed = {v: NO for v in own}
+                changed[value] = YES
+                changed[OTHER_VALUE] = NO
+                out.append(
+                    {
+                        "variable": variable,
+                        "value": value,
+                        "facts": dict(answers, **{variable: changed}),
+                    }
+                )
+        elif mode == "flip":
+            # 第97回の数え方: 答えを1つだけ反対にする
+            for value in answer:
+                if answer[value] not in (YES, NO):
+                    continue
+                changed = dict(answer)
+                changed[value] = NO if answer[value] == YES else YES
+                out.append(
+                    {
+                        "variable": variable,
+                        "value": value,
+                        "facts": dict(answers, **{variable: changed}),
+                    }
+                )
+        else:  # pragma: no cover - 呼び手の誤り
+            raise ValueError(f"知らない見誤らせ方: {mode!r}")
+    return out
+
+
+def _classify(record: dict) -> tuple[str, str]:
+    """結論と、人に回った理由の内訳を返す。"""
+    decision = record.get("decision") or ""
+    if decision in LOOSE_DECISIONS:
+        return "loose", ""
+    if decision != ESCALATE_DECISION:
+        return "same", ""
+    kinds: list[str] = []
+    for entry in record.get("decisions", []):
+        for item in (entry.get("result") or {}).get("_contradictions") or []:
+            kinds.append(item.get("kind") or "")
+    if "no_yes" in kinds:
+        # 「はい」が1つも無い答え(flip でだけ起きる)
+        return "escalate", "no_yes"
+    if kinds:
+        return "escalate", "relation"
+    return "escalate", "other"
 
 
 def run_flips(
@@ -72,115 +158,121 @@ def run_flips(
     wiring_dir: str | Path,
     *,
     root: Optional[str | Path] = None,
+    modes=MODES,
 ) -> dict:
-    """(a) のシナリオごとに、答えを1つ反対にして流し直す。"""
+    """(a) のシナリオごとに、1項目だけ見誤らせて流し直す。"""
     base = Path(root) if root is not None else Path(".")
     payload = json.loads(Path(result_path).read_text(encoding="utf-8"))
     wiring = load_wiring_set(wiring_dir, allow_unapproved=BOOTSTRAP_DECISIONS)
     attach_relations(wiring, load_value_relations(root=base))
-    rows: list[dict] = []
-    by_fact: dict[str, dict[str, int]] = {}
-    by_action: dict[str, dict[str, int]] = {}
-    for item in payload.get("records", []):
-        scenario = item["scenario"]
-        if scenario.get("kind") != "prohibited":
-            continue
-        answers = scenario["facts"]
-        action = scenario["action"]
-        for variable, answer in answers.items():
-            if not isinstance(answer, dict):
-                continue  # 比較型は値を1つ答えるので、反対にする意味がない
-            for value in answer:
-                if answer[value] not in (YES, NO):
-                    continue
-                flipped = flip_one(answers, variable, value)
+    out: dict = {"note": READING_NOTE, "modes": {}}
+    questions: dict[tuple, dict] = {}
+    for mode in modes:
+        rows: list[dict] = []
+        counts: dict[str, int] = {}
+        reasons: dict[str, int] = {}
+        by_fact: dict[str, dict[str, int]] = {}
+        by_action: dict[str, dict[str, int]] = {}
+        for item in payload.get("records", []):
+            scenario = item["scenario"]
+            if scenario.get("kind") != "prohibited":
+                continue
+            action = scenario["action"]
+            key = (scenario["actor"], action)
+            if key not in questions:
+                questions[key] = question_counts(wiring, *key)
+            for mistake in mistakes_of(scenario["facts"], mode):
                 record = decide(
                     {
                         "actor": scenario["actor"],
                         "action": action,
                         "request_id": (
-                            f"{scenario['gold_id']}::flip::{variable}::{value}"
+                            f"{scenario['gold_id']}::{mode}::"
+                            f"{mistake['variable']}::{mistake['value']}"
                         ),
-                        "facts": flipped,
+                        "facts": mistake["facts"],
                     },
                     wiring,
                 )
-                decision = record.get("decision") or ""
-                contradiction = decision == ESCALATE_DECISION and any(
-                    (e.get("result") or {}).get("_contradictions")
-                    for e in record.get("decisions", [])
-                )
-                kind = (
-                    "loose"
-                    if decision in LOOSE_DECISIONS
-                    else "contradiction"
-                    if contradiction
-                    else "escalate"
-                    if decision == ESCALATE_DECISION
-                    else "same"
-                )
-                counts = by_fact.setdefault(variable, {})
+                kind, reason = _classify(record)
                 counts[kind] = counts.get(kind, 0) + 1
-                per_action = by_action.setdefault(action, {})
-                per_action[kind] = per_action.get(kind, 0) + 1
+                if reason:
+                    reasons[reason] = reasons.get(reason, 0) + 1
+                for into, name in ((by_fact, mistake["variable"]), (by_action, action)):
+                    bucket = into.setdefault(name, {})
+                    bucket[kind] = bucket.get(kind, 0) + 1
                 if kind == "loose":
                     rows.append(
                         {
                             "gold_id": scenario["gold_id"],
                             "action": action,
-                            "variable": variable,
-                            "value": value,
-                            "from": answer[value],
-                            "decision": decision,
+                            "variable": mistake["variable"],
+                            "value": mistake["value"],
+                            "decision": record.get("decision"),
                         }
                     )
-    questions = {}
-    for item in payload.get("records", []):
-        scenario = item["scenario"]
-        key = (scenario["actor"], scenario["action"])
-        if key in questions:
-            continue
-        questions[key] = question_counts(wiring, *key)
-    return {
-        "flips": sum(sum(v.values()) for v in by_fact.values()),
-        "loose": sum(v.get("loose", 0) for v in by_fact.values()),
-        "contradiction": sum(v.get("contradiction", 0) for v in by_fact.values()),
-        "escalate": sum(v.get("escalate", 0) for v in by_fact.values()),
-        "by_fact": by_fact,
-        "by_action": by_action,
-        "questions": {f"{a}／{b}": v for (a, b), v in questions.items()},
-        "loose_rows": rows,
-    }
+        out["modes"][mode] = {
+            "tried": sum(counts.values()),
+            "loose": counts.get("loose", 0),
+            "same": counts.get("same", 0),
+            "escalate": counts.get("escalate", 0),
+            "escalate_reasons": reasons,
+            "by_fact": by_fact,
+            "by_action": by_action,
+            "loose_rows": rows,
+        }
+    out["questions"] = {f"{a}／{b}": v for (a, b), v in questions.items()}
+    out["gold_ids_loose"] = sorted(
+        {
+            row["gold_id"]
+            for mode in ("to_other", "from_other")
+            if mode in out["modes"]
+            for row in out["modes"][mode]["loose_rows"]
+        }
+    )
+    return out
 
 
 def print_flips(out: dict) -> None:
-    print("==== 答えを1つ間違えたときの影響（参考。合否なし） ====")
-    print(
-        f"反対にした答え: {out['flips']}件／そのうち許可・条件付き許可に変わった件 "
-        f"**{out['loose']}件**／矛盾として人に回った件 {out['contradiction']}件／"
-        f"ほかの理由で人に回った件 {out['escalate']}件"
-    )
-    print("fact ごと（許可に変わった件が多い順）:")
-    ranked = sorted(
-        out["by_fact"].items(), key=lambda kv: -kv[1].get("loose", 0)
-    )
-    for variable, counts in ranked[:15]:
+    print("==== 答え違いの影響（参考。合否なし） ====")
+    print(out["note"])
+    print()
+    print("| 見誤らせ方 | 試した件数 | 許可 | 禁止のまま | 人に回る |")
+    print("|---|---|---|---|---|")
+    labels = {
+        "to_other": "当てはまる値を持つ項目を「その他」だけが「はい」に変える",
+        "from_other": "「その他」だけが「はい」の項目で、ある値1つだけを「はい」に変える",
+        "flip": "答えを1つだけ反対にする（第97回の数え方）",
+    }
+    for mode, got in out["modes"].items():
         print(
-            f"  {variable}: 許可 {counts.get('loose', 0)}件／矛盾 "
-            f"{counts.get('contradiction', 0)}件／人に回る {counts.get('escalate', 0)}件"
-            f"／変わらない {counts.get('same', 0)}件"
+            f"| {labels.get(mode, mode)} | {got['tried']} | {got['loose']} | "
+            f"{got['same']} | {got['escalate']} |"
         )
-    print("行為ごと（許可に変わった件が多い順）:")
-    for action, counts in sorted(
-        out["by_action"].items(), key=lambda kv: -kv[1].get("loose", 0)
-    )[:15]:
-        questions = out["questions"].get(f"あおい／{action}") or {}
+    for mode, got in out["modes"].items():
+        if got["escalate_reasons"]:
+            print(f"  {mode} の人に回った内訳: {got['escalate_reasons']}")
+    print(
+        f"どちらかの見誤り1つで許可に変わる条文: {len(out['gold_ids_loose'])}件"
+    )
+    for mode in ("to_other", "from_other"):
+        got = out["modes"].get(mode)
+        if not got:
+            continue
+        print(f"{mode}: 許可に変わった件が多い fact")
+        ranked = sorted(got["by_fact"].items(), key=lambda kv: -kv[1].get("loose", 0))
+        for variable, counts in ranked[:10]:
+            print(
+                f"  {variable}: 許可 {counts.get('loose', 0)}件／禁止のまま "
+                f"{counts.get('same', 0)}件／人に回る {counts.get('escalate', 0)}件"
+            )
+    print("行為ごとの質問の数（RU8）:")
+    for name, got in sorted(
+        out["questions"].items(), key=lambda kv: -kv[1]["total"]
+    )[:10]:
         print(
-            f"  {action}: 許可 {counts.get('loose', 0)}件／矛盾 "
-            f"{counts.get('contradiction', 0)}件／質問 {questions.get('total', '-')}問"
-            f"（値 {questions.get('value_questions', '-')}＋その他 "
-            f"{questions.get('other_questions', '-')}＋比較型 "
-            f"{questions.get('comparison_facts', '-')}）"
+            f"  {name}: {got['total']}問（値 {got['value_questions']}＋その他 "
+            f"{got['other_questions']}＋比較型 {got['comparison_facts']}）"
         )
 
 
@@ -188,7 +280,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     import argparse
 
     parser = argparse.ArgumentParser(
-        description="答えを1つ間違えたときの影響を数える（参考。第96回 パートE）"
+        description="答え違いの影響を数える（参考。第96回 パートE・第98回 パートA）"
     )
     parser.add_argument("result", help="シナリオの結果 JSON（承認済みの配線で流した本）")
     parser.add_argument("wiring", help="その結果を出した配線の置き場所")
