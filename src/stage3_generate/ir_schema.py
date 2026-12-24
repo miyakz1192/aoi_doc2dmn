@@ -495,6 +495,71 @@ def approved_aliases(fact) -> dict[str, str]:
     }
 
 
+#: R9(実行時の設計書 v0.2): 値と値の関係。3つだけ
+RELATION_DISTINCT = "distinct"
+RELATION_SYNONYM = "synonym"
+RELATION_OVERLAP = "overlap"
+VALUE_RELATIONS = (RELATION_DISTINCT, RELATION_SYNONYM, RELATION_OVERLAP)
+
+
+@dataclass
+class ValueRelation:
+    """値と値の関係(R9。実行時の設計書 v0.2)。
+
+    同じ fact の値でも、条文ごとに挙げる語が違う(「妊産婦」と「妊娠中の女性」)。
+    **その表の値の一覧に無い値**が来たときに、その値をどう扱ってよいかは、人が
+    組ごとに確かめる。
+
+    - `distinct`(別物): その表には予約語「その他」として渡す
+    - `synonym`(同義): その表の値に直して渡す
+    - `overlap`(重なる。含む・含まれるも): 人に回す
+
+    **承認者のいない組は使わない**(`approved_by` が無ければ未確認と同じ)。
+    自動で足す処理は作らない。組の順序は問わない。
+    """
+
+    values: tuple[str, str]
+    relation: str
+    approved_by: Optional[str] = None
+
+    def key(self) -> frozenset:
+        return frozenset(self.values)
+
+    def to_json(self) -> dict:
+        return {
+            "values": list(self.values),
+            "relation": self.relation,
+            "approved_by": self.approved_by,
+        }
+
+
+def value_relation_from_json(payload: dict) -> ValueRelation:
+    values = list(payload["values"])
+    if len(values) != 2:
+        raise IRTypeError(
+            f"value_relations の組は2つの値で書きます(来た値: {values})。"
+        )
+    relation = payload["relation"]
+    if relation not in VALUE_RELATIONS:
+        raise IRTypeError(
+            f"値の関係は {VALUE_RELATIONS} のどれかです(来た値: {relation!r})。"
+        )
+    return ValueRelation(
+        values=(values[0], values[1]),
+        relation=relation,
+        approved_by=payload.get("approved_by"),
+    )
+
+
+def approved_relations(fact) -> dict[frozenset, str]:
+    """承認済みの値の関係だけを「値の組 -> 関係」にして返す(R9)。"""
+    return {
+        r.key(): r.relation
+        for r in getattr(fact, "value_relations", []) or []
+        if r.approved_by
+    }
+
+
 def source_ref_to_json(ref: SourceRef) -> dict:
     """`SourceRef` を JSON 表現(`from` キー)に変換する。"""
     out: dict = {"from": ref.from_}
@@ -537,6 +602,8 @@ class PassthroughFact:
     approved_by: Optional[str] = None
     # R3: 承認済みの値の同義語(任意。無ければ空)
     value_aliases: list[ValueAlias] = field(default_factory=list)
+    # R9: 承認済みの値と値の関係(任意。無ければ空)
+    value_relations: list[ValueRelation] = field(default_factory=list)
     # 型が primitive を決める。JSON の読み書きのために欄としても持つ
     primitive: Literal["passthrough"] = "passthrough"
 
@@ -557,6 +624,9 @@ class PassthroughFact:
         # R3: 同義語は任意の欄なので、あるときだけ出す(無い fact の形は変えない)
         if self.value_aliases:
             out["value_aliases"] = [a.to_json() for a in self.value_aliases]
+        # R9: 値の関係も同じ扱い
+        if self.value_relations:
+            out["value_relations"] = [r.to_json() for r in self.value_relations]
         return out
 
 
@@ -576,6 +646,9 @@ class ComparisonFact:
     approved_by: Optional[str] = None
     # R3: 承認済みの値の同義語(任意。無ければ空)
     value_aliases: list[ValueAlias] = field(default_factory=list)
+    # R9: 承認済みの値と値の関係(任意。無ければ空。比較型の列は入口の対象外だが、
+    # 欄の形は passthrough とそろえる)
+    value_relations: list[ValueRelation] = field(default_factory=list)
 
     def to_json(self) -> dict:
         """層3・バインディング設定に出す形(設計書4.3・4.5)。
@@ -596,6 +669,9 @@ class ComparisonFact:
         # R3: 同義語は任意の欄なので、あるときだけ出す
         if self.value_aliases:
             out["value_aliases"] = [a.to_json() for a in self.value_aliases]
+        # R9: 値の関係も同じ扱い
+        if self.value_relations:
+            out["value_relations"] = [r.to_json() for r in self.value_relations]
         return out
 
 
@@ -653,6 +729,10 @@ def fact_def_from_json(payload: dict, *, origin: str = "ir") -> FactDef:
             value_aliases=[
                 value_alias_from_json(a) for a in payload.get("value_aliases") or []
             ],
+            value_relations=[
+                value_relation_from_json(r)
+                for r in payload.get("value_relations") or []
+            ],
         )
     if origin == "registry":
         # D70: 層3の比較型の値が、プリミティブの定義から導いた値と一致するかを
@@ -690,6 +770,9 @@ def fact_def_from_json(payload: dict, *, origin: str = "ir") -> FactDef:
         approved_by=payload.get("approved_by"),
         value_aliases=[
             value_alias_from_json(a) for a in payload.get("value_aliases") or []
+        ],
+        value_relations=[
+            value_relation_from_json(r) for r in payload.get("value_relations") or []
         ],
     )
 
@@ -867,6 +950,9 @@ class NewDecisionTableDraft:
     # 来歴専用(計算には使わない)。DMN標準ではauthorityRequirementはinputDataに
     # 付けられないため、decision側に紐づける。
     knowledge_sources: list[str] = field(default_factory=list)
+    # R9: 列 -> **その条文が挙げた値**(任意)。層1に写して実行時の入口が使う。
+    # 決定表のセルから逆算しない(必要な側の列は、セルに補集合だけが書かれる。P48)
+    column_values: dict[str, list[str]] = field(default_factory=dict)
 
     @property
     def depends_on_inputs(self) -> list[str]:
@@ -1366,6 +1452,9 @@ def clause_ir_from_json(payload: dict) -> ClauseIR:
                 input_columns=list(t["input_columns"]),
                 rule_rows=[_rule_row_from_json(r) for r in t.get("rule_rows", [])],
                 knowledge_sources=list(t.get("knowledge_sources", [])),
+                column_values={
+                    k: list(v) for k, v in (t.get("column_values") or {}).items()
+                },
             )
             for t in payload.get("new_decision_tables", [])
         ],

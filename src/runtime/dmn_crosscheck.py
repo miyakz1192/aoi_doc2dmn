@@ -52,13 +52,17 @@ def build_cases(result_path: str | Path, wiring_dir: str | Path) -> list[dict]:
             name = decision_name(evaluated["dmn_model"], evaluated["decision_id"])
             if name is None:
                 continue
+            # R9: 突き合わせるのは**直した後の値**(その判定に渡した値)にする
+            passed = dict(facts)
+            for adjustment in evaluated.get("values_adjusted") or []:
+                passed[adjustment["variable"]] = adjustment["to"]
             cases.append(
                 {
                     "dmn": str((wiring / f"{evaluated['dmn_model']}.dmn").resolve()),
                     "decision": name,
                     "decision_id": evaluated["decision_id"],
                     "request_id": record.get("request_id"),
-                    "facts": {k: str(v) for k, v in facts.items()},
+                    "facts": {k: str(v) for k, v in passed.items()},
                     "ours": {
                         "decision": result.get("decision"),
                         "reason_code": result.get("reason_code"),

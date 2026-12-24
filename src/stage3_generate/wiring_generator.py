@@ -175,15 +175,26 @@ class WiringBundle:
     routing_table: dict = field(default_factory=dict)
     registry: dict = field(default_factory=dict)
 
-    def write_all(self, out_dir: str | Path, basename: str) -> dict[str, Path]:
-        """4点セットをファイルとして書き出す。戻り値は種別->パス。"""
+    def write_all(
+        self,
+        out_dir: str | Path,
+        basename: str,
+        *,
+        registry_basename: Optional[str] = None,
+    ) -> dict[str, Path]:
+        """4点セットをファイルとして書き出す。戻り値は種別->パス。
+
+        `registry_basename` を渡すと、登録簿だけ別の名前で書く。同じ DMN モデルに
+        複数の条文の表が入る流し方(実行時の配線を組むとき)では、条文ごとの登録簿を
+        上書きせずに残す必要がある(層1の `column_values` が消えないように。R9)。
+        """
         out = Path(out_dir)
         out.mkdir(parents=True, exist_ok=True)
         paths = {
             "dmn": out / f"{basename}.dmn",
             "bindings": out / f"{basename}_bindings.json",
             "routing_table": out / f"{basename}_routing.json",
-            "registry": out / f"{basename}_registry.json",
+            "registry": out / f"{registry_basename or basename}_registry.json",
         }
         paths["dmn"].write_text(self.dmn_xml, encoding="utf-8")
         for key in ("bindings", "routing_table", "registry"):
@@ -2091,6 +2102,47 @@ def _resolve_decision_ids(
     return out
 
 
+def column_values_of_table(
+    ir: ClauseIR, table, fact_defs: dict[str, FactDef]
+) -> dict[str, list[str]]:
+    """その表の列ごとに、**この条文が挙げた値**を集める(R9。実行時の設計書 v0.2)。
+
+    層1に写して、実行時の入口が「この表が知っている値かどうか」を見るのに使う
+    (D46 の改訂)。`possible_values`(層3)は条文をまたいだ和集合なので、層3にある
+    というだけで通すと、別の条文の値が黙って既定の行(許可)に落ちる。
+
+    値の出どころは次の順で、**決定表のセルからは逆算しない**(必要な側の列は、
+    セルに補集合だけが書かれることがある。P48)。
+
+    1. IR の表が `column_values` を持っていれば、それ(前段の第2要素の出力をその
+       まま写した欄)
+    2. 列の fact がこの IR の新しい fact なら、その `possible_values`(+「その他」)
+    3. 列の fact が既存で、この IR が値を足しているなら、足した値(+「その他」)
+    4. どれでもなければ**その列は載せない**(実行時は層3の値で見る。いまの動き)
+
+    ドット参照の列(中間判定)と比較型の列は対象外である(R9)。
+    """
+    out: dict[str, list[str]] = {}
+    new_facts = {f.variable: f for f in ir.facts.new_facts}
+    for column in table.input_columns:
+        if _is_dot_reference(column):
+            continue
+        fact = fact_defs.get(column)
+        if fact is None or fact.primitive != "passthrough":
+            continue  # 比較型の列は対象外(R9)
+        listed = list(table.column_values.get(column) or [])
+        if not listed and column in new_facts:
+            listed = list(new_facts[column].possible_values)
+        if not listed:
+            listed = [a.value for a in ir.facts.value_additions.get(column, [])]
+        if not listed:
+            continue
+        out[column] = effective_possible_values(
+            fact.primitive, [v for v in listed if v != OTHER_VALUE]
+        )
+    return out
+
+
 def _build_updated_registry(
     ir: ClauseIR, registry: Registry, fact_defs: dict[str, FactDef]
 ) -> Registry:
@@ -2131,6 +2183,11 @@ def _build_updated_registry(
                 "depends_on_inputs": list(table.depends_on_inputs),
                 "knowledge_sources": list(table.knowledge_sources),
                 "provenance": provenance,
+                # R9: 列 -> この条文が挙げた値(実行時の入口が見る)
+                "column_values": column_values_of_table(ir, table, fact_defs),
+                # R10: この表を作った条文のレビューの状態。承認済みでない表は
+                # 実行時の配線に入れない(読み込みで止める)
+                "human_review_status": ir.human_review_status,
                 # D40: 層1も history を持つ(初期登録と同じ形にそろえる)
                 "history": [],
             }

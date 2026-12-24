@@ -50,10 +50,13 @@ def _bundle(aliases=None):
     return ir, generate_wiring_bundle(ir, registry=registry, dmn_dir=A.DMN_DIR)
 
 
-def _wiring(tmp_path, aliases=None):
+def _wiring(tmp_path, aliases=None, **kwargs):
     ir, bundle = _bundle(aliases)
     bundle.write_all(tmp_path, ir.target.dmn_model)
-    return load_wiring_set(tmp_path)
+    # あおいの既存の表は承認の記録を持たず、この IR の表も pending なので、
+    # R10 の例外を指定して読む（R10 そのものは test_runtime_values.py で確かめる）
+    kwargs.setdefault("allow_unapproved", True)
+    return load_wiring_set(tmp_path, **kwargs)
 
 
 def _request(**over):
@@ -232,5 +235,5 @@ def test_the_cli_reads_a_request_file(tmp_path):
     request_path.write_text(
         json.dumps(_request(), ensure_ascii=False), encoding="utf-8"
     )
-    record = decide_file(request_path, wiring_dir)
+    record = decide_file(request_path, wiring_dir, allow_unapproved=True)
     assert record["decision"] == "許可"

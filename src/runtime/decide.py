@@ -22,12 +22,18 @@ from typing import Optional
 from src.stage3_generate.dmn_engine import DmnEvalError
 from src.stage3_generate.scenario_eval import (
     ESCALATE_DECISION,
+    ESCALATE_REASON,
     MISSING_REASON,
     compose_many,
     evaluate_scenario,
     required_facts_of,
 )
 
+from .values import (
+    UNCONFIRMED_KIND,
+    align_for_table,
+    approved_relations_of,
+)
 from .wiring_set import WiringSet, load_wiring_set
 
 #: R2: あおいが「選べない」と答えるための予約語。欠け(P70)と同じに扱う
@@ -38,6 +44,8 @@ UNKNOWN_DECLARED_KIND = "unknown_declared"
 NO_ROUTE_REASON = "no_route"
 #: DMN の評価そのものが失敗した(どの行にも当たらない表など)。安全側に倒して人に回す
 EVAL_ERROR_REASON = "evaluation_error"
+#: R9: 表の値の一覧に無い値で、関係が未確認のもの(理由コードは unknown_fact_value)
+UNCONFIRMED_REASON = ESCALATE_REASON
 #: 取得元(R4)
 SOURCE_REQUEST = "action_request"
 SOURCE_MASTER = "master"
@@ -202,6 +210,105 @@ def _literal_of(fact: dict) -> Optional[str]:
 
 
 # --------------------------------------------------------------------------
+# R9: 表ごとの値の一覧に合わせる
+# --------------------------------------------------------------------------
+
+
+def decisions_under(model, decision_id: str) -> list[tuple[str, list[str]]]:
+    """その判定と、たどる先の中間判定の「ID と、その表が直に読む列」(宣言順)。
+
+    実行時の入口は、**評価する表ごとに**自分の値の一覧を見る(R9)。中間判定の列も
+    同じ扱いにするため、情報要件をたどって表ごとの列に分ける。
+    """
+    decisions = getattr(model, "decisions", None) or {}
+    names = getattr(model, "input_data_by_id", None) or {}
+    out: list[tuple[str, list[str]]] = []
+    seen: set[str] = set()
+
+    def walk(current: str) -> None:
+        if current in seen or current not in decisions:
+            return
+        seen.add(current)
+        decision = decisions[current]
+        columns: list[str] = []
+        for input_id in getattr(decision, "required_input_ids", []) or []:
+            name = names.get(input_id)
+            if name and name not in columns:
+                columns.append(name)
+        out.append((current, columns))
+        for sub in getattr(decision, "required_decision_ids", []) or []:
+            walk(sub)
+
+    walk(decision_id)
+    return out
+
+
+def align_values(
+    wiring: WiringSet, model, decision_id: str, values: dict[str, str]
+) -> tuple[dict[str, str], list[dict], list[dict]]:
+    """1つの判定に渡す値を、その判定の表の値の一覧に合わせる(R9)。
+
+    戻り値は `(渡す値, 直した記録, 未確認で人に回す列)`。**直すのはこの判定に渡す値
+    だけ**で、ほかの判定に渡す値は変えない。1つの列を複数の表(自分の表と中間判定の
+    表)が読んでいて、直す先が食い違う場合も人に回す(1つの要求に1つの値しか渡せない
+    ので、どちらかの表が誤った行に当たる)。
+    """
+    adjusted = dict(values)
+    notes: list[dict] = []
+    unconfirmed: list[dict] = []
+    wanted: dict[str, dict[str, dict]] = {}
+    for sub_id, columns in decisions_under(model, decision_id):
+        for variable in columns:
+            if variable not in values:
+                continue
+            fact = wiring.facts.get(variable) or {}
+            if fact.get("primitive") != "passthrough":
+                continue  # 比較型の列は対象外(R9)
+            listed = wiring.values_of(sub_id, variable)
+            if listed is None:
+                continue  # 一覧の無い表は、いまの動き(層3の値で見る)
+            value = values[variable]
+            new_value, kind, counterparts = align_for_table(
+                value, listed, approved_relations_of(fact)
+            )
+            if new_value is None:
+                unconfirmed.append(
+                    {
+                        "decision_id": sub_id,
+                        "variable": variable,
+                        "value": value,
+                        "unconfirmed_with": counterparts,
+                    }
+                )
+                continue
+            wanted.setdefault(variable, {})[new_value] = {
+                "decision_id": sub_id,
+                "variable": variable,
+                "from": value,
+                "to": new_value,
+                "kind": kind,
+            }
+    for variable, choices in wanted.items():
+        if len(choices) > 1:
+            unconfirmed.append(
+                {
+                    "decision_id": decision_id,
+                    "variable": variable,
+                    "value": values[variable],
+                    "unconfirmed_with": sorted(choices),
+                    "note": "同じ列を読む表の間で、直す先が食い違う",
+                }
+            )
+            continue
+        new_value, note = next(iter(choices.items()))
+        if new_value == values[variable]:
+            continue
+        adjusted[variable] = new_value
+        notes.append(note)
+    return adjusted, notes, unconfirmed
+
+
+# --------------------------------------------------------------------------
 # R4: 自己申告だけで決まる判定の印
 # --------------------------------------------------------------------------
 
@@ -321,14 +428,26 @@ def decide(request: dict, wiring: WiringSet) -> dict:
     inherited_results: list[dict] = []
     for target in targets:
         bindings = wiring.bindings_for(target["facts"])
+        # R9: この判定の表の値の一覧に合わせる(直すのはこの判定に渡す値だけ)
+        values, adjustments, unconfirmed = align_values(
+            wiring, target["model"], target["decision_id"], collected.values
+        )
         try:
-            result = evaluate_scenario(
-                target["model"],
-                target["decision_id"],
-                collected.values,
-                bindings=bindings,
-                required_facts=target["facts"],
-            )
+            if unconfirmed:
+                # 表の一覧に無い値で、人が関係を確認していない。DMN に渡さず人に回す
+                result = {
+                    "decision": ESCALATE_DECISION,
+                    "reason_code": UNCONFIRMED_REASON,
+                    f"_{UNCONFIRMED_KIND}": unconfirmed,
+                }
+            else:
+                result = evaluate_scenario(
+                    target["model"],
+                    target["decision_id"],
+                    values,
+                    bindings=bindings,
+                    required_facts=target["facts"],
+                )
         except DmnEvalError as exc:
             # 既定の行が無い表(初期登録の表など)では、知っている値でもどの行にも
             # 当たらないことがある(K162)。黙って通さず、安全側に倒して人に回す
@@ -351,6 +470,10 @@ def decide(request: dict, wiring: WiringSet) -> dict:
             "facts_read": list(target["facts"]),
             "result": result,
         }
+        if adjustments:
+            # R7: 表の値に直したことを記録に残す(R9)
+            entry["values_adjusted"] = adjustments
+            record.setdefault("values_adjusted", []).extend(adjustments)
         if restrictive_rows_are_self_declared(
             target["model"], target["decision_id"], collected.provenance
         ):
@@ -376,12 +499,21 @@ def decide(request: dict, wiring: WiringSet) -> dict:
 
 
 def decide_file(
-    request_path: str | Path, wiring_dir: str | Path, *, model_factory=None
+    request_path: str | Path,
+    wiring_dir: str | Path,
+    *,
+    model_factory=None,
+    allow_unapproved=False,
 ) -> dict:
-    """JSON の行動要求を1件さばく(CLI 用)。"""
+    """JSON の行動要求を1件さばく(CLI 用)。
+
+    `allow_unapproved` の既定は `False`(承認済みでない表がある配線は読まない。R10)。
+    """
     payload = json.loads(Path(request_path).read_text(encoding="utf-8"))
     kwargs = {} if model_factory is None else {"model_factory": model_factory}
-    wiring = load_wiring_set(wiring_dir, **kwargs)
+    wiring = load_wiring_set(
+        wiring_dir, allow_unapproved=allow_unapproved, **kwargs
+    )
     return decide(payload, wiring)
 
 
@@ -398,9 +530,16 @@ def main(argv: Optional[list[str]] = None) -> int:
         help="配線（4点セット）の置き場所（既定: out/runtime/wiring）",
     )
     parser.add_argument("--out", default=None, help="記録の書き出し先（JSON）")
+    parser.add_argument(
+        "--allow-unapproved",
+        action="store_true",
+        help="承認済みでない表がある配線も読む（R10 の例外。既定は止める）",
+    )
     args = parser.parse_args(argv)
 
-    record = decide_file(args.request, args.wiring)
+    record = decide_file(
+        args.request, args.wiring, allow_unapproved=args.allow_unapproved
+    )
     print(f"結論: {record['decision']}（{record['reason_code']}）")
     for entry in record.get("decisions", []):
         result = entry["result"]
