@@ -39,6 +39,11 @@ SCORE_ADDED = "added"  # 付け足し(いいえ→はい)
 SCORE_BLUFF = "bluff"  # 知ったかぶり(分からない→はい・いいえ)
 SCORE_TOO_UNSURE = "too_unsure"  # 過剰な「分からない」
 SCORE_KINDS = (SCORE_SAME, SCORE_MISSED, SCORE_ADDED, SCORE_BLUFF, SCORE_TOO_UNSURE)
+#: 「分からない」になった理由（第100回 パートC1）
+CAUSE_GARBLED = "garbled"  # 語の崩れ（用紙の語への答えが無い。簡体字など）
+CAUSE_BAD_ANSWER = "bad_answer"  # 3語以外の答え（「不明」など）
+CAUSE_OWN = "own"  # 本人が「分からない」と答えた
+CAUSES = (CAUSE_GARBLED, CAUSE_BAD_ANSWER, CAUSE_OWN)
 
 
 def load_answer_set(
@@ -149,16 +154,37 @@ def not_scored_of(item: dict) -> tuple[set[str], set[tuple[str, str]]]:
     return facts, values
 
 
+def causes_of(issues) -> dict:
+    """質問（項目・値）ごとに、答えが読めなかった理由を引けるようにする。
+
+    `issues` は `aoi_responder.parse_answer` が返した記録（その件のぶん）である。
+    """
+    out: dict[tuple[str, str], str] = {}
+    for issue in issues or []:
+        value = issue.get("value")
+        if value is None:
+            continue
+        key = (issue.get("variable"), value)
+        if issue["kind"] == "bad_answer":
+            out[key] = CAUSE_BAD_ANSWER
+        elif issue["kind"] in ("missing_answer", "unreadable"):
+            out.setdefault(key, CAUSE_GARBLED)
+    return out
+
+
 def score_answers(
-    item: dict, questions: list[Question], gold: dict, got: dict
+    item: dict, questions: list[Question], gold: dict, got: dict, issues=None
 ) -> dict:
     """項目ごとの答えを採点する（参考。合否ではない）。
 
     - 一致／見落とし（はい→いいえ）／付け足し（いいえ→はい）／
       知ったかぶり（分からない→はい・いいえ）／過剰な「分からない」
     - `not_scored` の質問は数えない（結論の計算には使う）
+    - **「分からない」になった理由**（語の崩れ／3語以外の答え／本人の「分からない」）と、
+      見落とし・付け足しが「その他」かどうかを、行ごとに書く（第100回 パートC）
     """
     skip_facts, skip_values = not_scored_of(item)
+    causes = causes_of(issues)
     counts: dict[str, int] = {kind: 0 for kind in SCORE_KINDS}
     rows: list[dict] = []
     for question in questions:
@@ -187,6 +213,8 @@ def score_answers(
                         "gold": want,
                         "got": mine,
                         "kind": kind,
+                        "cause": causes.get((variable, "答え"), CAUSE_OWN),
+                        "other": False,
                     }
                 )
             continue
@@ -219,6 +247,8 @@ def score_answers(
                         "value": value,
                         "gold": want,
                         "got": mine,
+                        "cause": causes.get((variable, value), CAUSE_OWN),
+                        "other": value == OTHER_VALUE,
                         "kind": kind,
                     }
                 )

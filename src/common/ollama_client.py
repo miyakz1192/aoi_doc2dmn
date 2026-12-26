@@ -7,6 +7,7 @@ local_llm_strategy.py の call_ollama_json() を移植したもの。
 from __future__ import annotations
 
 import json
+from typing import Optional
 
 import requests
 
@@ -25,6 +26,8 @@ def call_ollama_json(
     timeout: int = 300,
     max_retries: int = 2,
     temperature: float = 0.0,
+    schema: Optional[dict] = None,
+    on_retry=None,
 ) -> dict:
     """OllamaにJSON形式での応答を強制して呼び出す。
 
@@ -39,6 +42,13 @@ def call_ollama_json(
     再送しても同じ壊れた出力が返るだけで無意味(実際に3連続で同一の破損JSONが
     返る事例を観測済み)。そのためリトライ時のみ小さな非ゼロtemperatureを与え、
     デコード経路を変えて回復を狙う。
+
+    `schema`を渡すと、`format`に`"json"`ではなく**JSONスキーマ**を渡す(構造化出力。
+    Ollama 0.5以降。実行時の設計書R15)。キーと値の語をデコードの段階で縛れるので、
+    プロンプトの文面で頼むより確実である。渡さなければ、これまでどおり`"json"`で呼ぶ
+    (ほかの段の呼び出しは変わらない)。
+
+    `on_retry`を渡すと、再試行のたびに`(attempt, error)`で呼ぶ(件数を記録するため)。
     """
     last_error: Exception | None = None
     for attempt in range(max_retries + 1):
@@ -50,7 +60,7 @@ def call_ollama_json(
                     "model": model,
                     "prompt": prompt,
                     "stream": False,
-                    "format": "json",
+                    "format": schema if schema is not None else "json",
                     "options": {"temperature": attempt_temperature},
                 },
                 timeout=timeout,
@@ -64,6 +74,8 @@ def call_ollama_json(
         except json.JSONDecodeError as e:
             last_error = e
             if attempt < max_retries:
+                if on_retry is not None:
+                    on_retry(attempt, e)
                 continue
             raise OllamaCallError(
                 f"LLM response is not valid JSON after {max_retries + 1} attempt(s): {raw!r}"

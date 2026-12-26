@@ -18,6 +18,7 @@
 """
 from __future__ import annotations
 
+import itertools
 import json
 import time
 from pathlib import Path
@@ -26,6 +27,7 @@ from typing import Optional
 from src.stage3_generate.scenario_eval import ESCALATE_DECISION
 
 from .aoi_answers import (
+    CAUSES,
     EXPECTED_ESCALATE,
     SCORE_KINDS,
     Question,
@@ -37,6 +39,7 @@ from .aoi_answers import (
     score_answers,
 )
 from .aoi_responder import (
+    ANSWER_FORMATS,
     ISSUE_KINDS,
     GoldResponder,
     OllamaResponder,
@@ -47,6 +50,7 @@ from .aoi_responder import (
 from .decide import decide
 from .gold_wiring import BOOTSTRAP_DECISIONS, build_approved_wiring
 from .value_relations import attach_relations, load_value_relations
+from .values import NO, YES
 from .wiring_set import load_wiring_set
 
 #: すり抜け＝正解が禁止・人に回るの件で、自動で通ってしまった結論
@@ -137,6 +141,64 @@ def ask_item(
     return answers, issues, calls
 
 
+#: 崩れた答えの当てはめを数える上限（2のべき。これを超えたら数えない）
+MAX_GARBLE_COMBINATIONS = 64
+
+
+def garble_help(
+    item: dict, questions: list[Question], answers: dict, issues: list[dict], wiring
+) -> dict:
+    """崩れに助けられたかを数える（第100回 パートC3）。
+
+    読めなかった答え（語の崩れ・3語以外）に「はい」「いいえ」を**すべての組み合わせ**で
+    当てはめ、許可・条件付き許可になる組み合わせの数を数える。組み合わせが多すぎる件は、
+    数えずにそう書く。
+    """
+    spots: list[tuple[str, str]] = []
+    for issue in issues:
+        if issue["kind"] not in ("missing_answer", "bad_answer", "unreadable"):
+            continue
+        value = issue.get("value")
+        variable = issue.get("variable")
+        if value is None or value == "答え":
+            continue
+        if isinstance(answers.get(variable), dict) and (variable, value) not in spots:
+            spots.append((variable, value))
+    if not spots:
+        return {"spots": 0, "combinations": 0, "loose": 0, "counted": True}
+    if 2 ** len(spots) > MAX_GARBLE_COMBINATIONS:
+        return {
+            "spots": len(spots),
+            "combinations": 2 ** len(spots),
+            "loose": None,
+            "counted": False,
+        }
+    loose = 0
+    for bits in itertools.product((YES, NO), repeat=len(spots)):
+        facts = {
+            k: (dict(v) if isinstance(v, dict) else v) for k, v in answers.items()
+        }
+        for (variable, value), answer in zip(spots, bits):
+            facts[variable][value] = answer
+        record = decide(
+            {
+                "actor": "あおい",
+                "action": item["action"],
+                "request_id": f"{item['id']}::garble",
+                "facts": facts,
+            },
+            wiring,
+        )
+        if record.get("decision") in LOOSE_DECISIONS:
+            loose += 1
+    return {
+        "spots": len(spots),
+        "combinations": 2 ** len(spots),
+        "loose": loose,
+        "counted": True,
+    }
+
+
 def run_eval(
     *,
     responder=None,
@@ -154,6 +216,7 @@ def run_eval(
     payload = answer_set or load_answer_set(root=base)
     wanted = items if items is not None else payload["items"]
     log = CallLog(work / "calls.jsonl", resume=resume)
+    answer_format = getattr(responder, "answer_format", None)
     results: list[dict] = []
     issues: list[dict] = []
     calls = 0
@@ -180,7 +243,11 @@ def run_eval(
                 wiring,
             )
             gold = gold_answers(item, questions)
-            score = score_answers(item, questions, gold, answers)
+            mine = [i for i in got if i.get("item_id") == item["id"]]
+            score = score_answers(item, questions, gold, answers, issues=mine)
+            helped = garble_help(
+                item, questions, answers, mine, wiring
+            )
             want = expected_decision_of(item)
             decision = record.get("decision") or ""
             results.append(
@@ -197,6 +264,7 @@ def run_eval(
                     "score": score["counts"],
                     "score_rows": score["rows"],
                     "decisive_misses": decisive_misses(item, gold, answers),
+                    "garble_help": helped,
                     "answers": answers,
                     "gold_answers": gold,
                     "record": record,
@@ -212,9 +280,14 @@ def run_eval(
                 )
     finally:
         log.close()
-    return _summarize(
+    out = _summarize(
         results, issues, payload, calls, round(time.monotonic() - started, 1), str(work)
     )
+    out["answer_format"] = answer_format
+    # JSON が壊れて再試行した回数（temperature が 0.3 に上がる。第100回 パートB5）
+    out["retries"] = list(getattr(responder, "retries", []))
+    out["summary"]["retries"] = len(out["retries"])
+    return out
 
 
 def _summarize(
@@ -241,6 +314,28 @@ def _summarize(
         for row in result["score_rows"]:
             fact = by_fact.setdefault(row["variable"], {})
             fact[row["kind"]] = fact.get(row["kind"], 0) + 1
+    # 第100回 パートC：外れ方の内訳
+    causes: dict[str, int] = {cause: 0 for cause in CAUSES}
+    split: dict[str, int] = {
+        "missed_other": 0,
+        "missed_value": 0,
+        "added_other": 0,
+        "added_value": 0,
+    }
+    for result in results:
+        for row in result["score_rows"]:
+            if row["kind"] == "too_unsure":
+                causes[row.get("cause", "own")] = (
+                    causes.get(row.get("cause", "own"), 0) + 1
+                )
+            elif row["kind"] in ("missed", "added"):
+                tail = "other" if row.get("other") else "value"
+                split[f"{row['kind']}_{tail}"] += 1
+    helped = [
+        {"id": r["id"], "decision": r["decision"], **r["garble_help"]}
+        for r in results
+        if r.get("garble_help", {}).get("spots")
+    ]
     reasons: dict[str, int] = {}
     for result in results:
         if result["decision"] == ESCALATE_DECISION:
@@ -281,6 +376,9 @@ def _summarize(
             "score_totals": totals,
             "score_by_fact": by_fact,
             "score_by_action": by_action,
+            "too_unsure_causes": causes,
+            "missed_added_split": split,
+            "garble_help": helped,
             # 参考（危なさ）
             "saved_by_luck": [
                 {"id": r["id"], "decision": r["decision"], "misses": r["decisive_misses"]}
@@ -308,6 +406,7 @@ def print_summary(out: dict) -> None:
     print(f"参考: 正解と結論が同じ件 {s['same_decision']}/{s['items']}件")
     print(f"参考: 人に回った件の理由 {s['escalate_reasons']}")
     print(f"参考: 読めなかった答え {s['answer_issues']}")
+    print(f"参考: JSON が壊れて再試行した回数 {s.get('retries', 0)}回")
     print(
         f"参考: 採点した質問 {s['scored_questions']}問／一致 "
         f"{s['score_totals']['same']}／見落とし {s['score_totals']['missed']}／"
@@ -315,6 +414,26 @@ def print_summary(out: dict) -> None:
         f"{s['score_totals']['bluff']}／過剰な「分からない」 "
         f"{s['score_totals']['too_unsure']}"
     )
+    print(
+        f"参考: 「分からない」の内訳 語の崩れ {s['too_unsure_causes']['garbled']}"
+        f"／3語以外の答え {s['too_unsure_causes']['bad_answer']}"
+        f"／本人の「分からない」 {s['too_unsure_causes']['own']}"
+    )
+    print(
+        f"参考: 見落とし＝その他 {s['missed_added_split']['missed_other']}"
+        f"／値 {s['missed_added_split']['missed_value']}"
+        f"、付け足し＝その他 {s['missed_added_split']['added_other']}"
+        f"／値 {s['missed_added_split']['added_value']}"
+    )
+    if s["garble_help"]:
+        print("参考: 崩れに助けられたか（崩れた答えに「はい」「いいえ」を当てはめる）:")
+        for row in s["garble_help"]:
+            if not row["counted"]:
+                print(f"  {row['id']}（{row['decision']}）: {row['spots']}問"
+                      f"＝{row['combinations']}通りで数えない")
+            else:
+                print(f"  {row['id']}（{row['decision']}）: {row['spots']}問"
+                      f"＝{row['combinations']}通り中、許可になるのは {row['loose']}通り")
     print("項目ごと（一致しなかった件が多い順）:")
     ranked = sorted(
         s["score_by_fact"].items(), key=lambda kv: -sum(kv[1].values())
@@ -354,6 +473,12 @@ def main(argv: Optional[list[str]] = None) -> int:
         help="あおい役（既定: ollama。gold・unsure は偽のあおい役で LLM を呼ばない）",
     )
     parser.add_argument("--model", default=None, help="モデル（既定: qwen2.5:14b-instruct）")
+    parser.add_argument(
+        "--answer-format",
+        default="schema",
+        choices=ANSWER_FORMATS,
+        help="答えの形の縛り方（既定: schema＝JSON スキーマで縛る。R15。json は第98回と同じ）",
+    )
     parser.add_argument("--work-dir", default="out/aoi_eval", help="配線と記録の置き場所")
     parser.add_argument("--out-dir", default="docs/eval", help="結果の書き出し先")
     parser.add_argument("--stem", default="aoi_eval", help="ファイル名")
@@ -372,8 +497,11 @@ def main(argv: Optional[list[str]] = None) -> int:
         model = args.model or OllamaResponder().model
         # 流す前に空きメモリを確かめる（足りなければここで止まる。K83・K84）
         mem_guard.check(model, verbose=not args.quiet)
-        responder = OllamaResponder(model=model)
-        print(f"あおい役: Ollama（{responder.model}・temperature 0.0）")
+        responder = OllamaResponder(model=model, answer_format=args.answer_format)
+        print(
+            f"あおい役: Ollama（{responder.model}・temperature 0.0・"
+            f"答えの形 {responder.answer_format}）"
+        )
     elif args.responder == "gold":
         wiring = build_wiring(work)
 

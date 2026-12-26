@@ -33,6 +33,41 @@ ISSUE_UNLISTED = "unlisted_key"  # 用紙に無い語への答え
 ISSUE_BAD_ANSWER = "bad_answer"  # 3つ以外の答え
 ISSUE_KINDS = (ISSUE_UNREADABLE, ISSUE_MISSING, ISSUE_UNLISTED, ISSUE_BAD_ANSWER)
 
+#: 答えの形の縛り方（R15）。`json` は第98回と同じ（`format: "json"` だけ）
+ANSWER_FORMATS = ("schema", "json")
+
+
+def schema_for(question: Question) -> dict:
+    """その質問の答えを縛る JSON スキーマ（R15）。
+
+    - passthrough：**見せた語**（言い換え後）と「その他」をすべて必須のキーにし、
+      値は「はい／いいえ／分からない」の3語に縛る。ほかのキーは許さない
+    - 1つ選ぶ項目：`{"答え": 選択肢＋「分からない」}`
+
+    並びは用紙のままである（「その他」が最後）。
+    """
+    if not question.passthrough:
+        return {
+            "type": "object",
+            "properties": {
+                "答え": {
+                    "type": "string",
+                    "enum": [*question.shown_values(), UNKNOWN_CHOICE],
+                }
+            },
+            "required": ["答え"],
+            "additionalProperties": False,
+        }
+    keys = question.shown_values()
+    return {
+        "type": "object",
+        "properties": {
+            key: {"type": "string", "enum": list(ANSWERS)} for key in keys
+        },
+        "required": keys,
+        "additionalProperties": False,
+    }
+
 
 class Responder(Protocol):
     """あおい役。プロンプトを渡すと JSON の答えを返す。
@@ -143,16 +178,41 @@ class OllamaResponder:
         base_url: Optional[str] = None,
         timeout: int = 600,
         temperature: float = 0.0,
+        answer_format: str = "schema",
     ) -> None:
         from src.common.ollama_client import DEFAULT_MODEL, DEFAULT_OLLAMA_BASE_URL
 
+        if answer_format not in ANSWER_FORMATS:
+            raise ValueError(f"知らない答えの形: {answer_format!r}")
         self.model = model or DEFAULT_MODEL
         self.base_url = (base_url or DEFAULT_OLLAMA_BASE_URL).rstrip("/")
         self.timeout = timeout
         self.temperature = temperature
+        #: `schema` なら JSON スキーマで縛る（R15）。`json` は第98回と同じ
+        self.answer_format = answer_format
+        #: JSON が壊れて再試行した回数（temperature が 0.3 に上がる）
+        self.retries: list[dict] = []
 
     def answer(self, prompt: str, context: Optional[dict] = None) -> dict:
         from src.common.ollama_client import OllamaCallError, call_ollama_json
+
+        question = (context or {}).get("question")
+        schema = (
+            schema_for(question)
+            if self.answer_format == "schema" and question is not None
+            else None
+        )
+        item_id = ((context or {}).get("item") or {}).get("id")
+
+        def on_retry(attempt: int, error: Exception) -> None:
+            self.retries.append(
+                {
+                    "item_id": item_id,
+                    "variable": getattr(question, "variable", None),
+                    "attempt": attempt + 1,
+                    "error": str(error)[:200],
+                }
+            )
 
         try:
             return call_ollama_json(
@@ -161,6 +221,8 @@ class OllamaResponder:
                 base_url=self.base_url,
                 timeout=self.timeout,
                 temperature=self.temperature,
+                schema=schema,
+                on_retry=on_retry,
             )
         except OllamaCallError as exc:
             # 読めない答えとして記録し、流しは続ける（「分からない」とみなす）

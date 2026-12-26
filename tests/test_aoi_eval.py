@@ -34,9 +34,11 @@ from src.runtime.aoi_responder import (
     ISSUE_UNLISTED,
     ISSUE_UNREADABLE,
     GoldResponder,
+    OllamaResponder,
     UnsureResponder,
     build_prompt,
     parse_answer,
+    schema_for,
 )
 from src.runtime.decide import decide
 from src.stage3_generate.ir_schema import OTHER_VALUE
@@ -447,3 +449,193 @@ def test_the_decider_does_not_call_an_llm():
         encoding="utf-8"
     )
     assert "ollama_client" in responder
+
+
+# ---- R15: 答えの形を仕組み（JSON スキーマ）で固定する（第100回 パートB） ----
+
+CALLS_98 = ROOT / "docs" / "eval" / "aoi_eval_20261225_14b_calls.jsonl"
+
+
+def test_the_prompt_text_is_unchanged_from_round_98(wiring, answer_set):
+    """プロンプトの文は1文字も変えていない（R15 は仕組みで縛るだけ）。"""
+    rows = [
+        json.loads(line)
+        for line in CALLS_98.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert len(rows) == 139
+    before = {(r["item_id"], r["variable"]): r["prompt"] for r in rows}
+    seen = 0
+    for item in answer_set["items"]:
+        for question in _questions(wiring, answer_set, item["action"]):
+            now = build_prompt(question, item["action"], item["text"])
+            assert now == before[(item["id"], question.variable)], (
+                item["id"],
+                question.variable,
+            )
+            seen += 1
+    assert seen == 139
+
+
+def test_the_schema_binds_the_keys_and_the_three_answers():
+    question = Question(
+        variable="x",
+        label="見出し",
+        values=["あ", "い", OTHER_VALUE],
+        display={"あ": "ア"},
+    )
+    schema = schema_for(question)
+    # 見せた語（言い換え後）と「その他」がすべて必須で、並びは用紙のまま
+    assert schema["required"] == ["ア", "い", OTHER_VALUE]
+    assert list(schema["properties"]) == ["ア", "い", OTHER_VALUE]
+    assert schema["additionalProperties"] is False
+    for spec in schema["properties"].values():
+        assert spec["enum"] == [YES, NO, UNKNOWN]
+
+
+def test_the_schema_of_a_comparison_item_adds_unknown():
+    question = Question(
+        variable="x", label="見出し", values=["一致", "不一致"], passthrough=False
+    )
+    schema = schema_for(question)
+    assert schema["properties"]["答え"]["enum"] == ["一致", "不一致", UNKNOWN]
+    assert schema["required"] == ["答え"]
+    assert schema["additionalProperties"] is False
+
+
+def test_every_question_of_the_answer_set_gets_a_schema(wiring, answer_set):
+    for item in answer_set["items"]:
+        for question in _questions(wiring, answer_set, item["action"]):
+            schema = schema_for(question)
+            assert schema["additionalProperties"] is False
+            assert schema["required"]
+            # 英語の fact 名はスキーマにも出さない
+            assert question.variable not in json.dumps(schema, ensure_ascii=False)
+
+
+def test_the_responder_sends_the_schema_only_in_schema_mode(monkeypatch):
+    sent = []
+
+    def fake_post(url, json=None, timeout=None):
+        sent.append(json)
+
+        class Resp:
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return {"response": '{"あ": "はい", "その他": "いいえ"}'}
+
+        return Resp()
+
+    import requests
+
+    monkeypatch.setattr(requests, "post", fake_post)
+    question = Question(variable="x", label="見出し", values=["あ", OTHER_VALUE])
+    context = {"item": {"id": "s01"}, "question": question}
+
+    OllamaResponder(answer_format="schema").answer("p", context)
+    assert sent[-1]["format"] == schema_for(question)
+    OllamaResponder(answer_format="json").answer("p", context)
+    assert sent[-1]["format"] == "json"
+    assert sent[-1]["options"]["temperature"] == 0.0
+
+
+def test_an_unknown_answer_format_is_refused():
+    with pytest.raises(ValueError):
+        OllamaResponder(answer_format="きまぐれ")
+
+
+def test_the_binding_is_not_trusted(monkeypatch):
+    """縛っても崩れた答えは、これまでどおり「分からない」とみなす。"""
+    question = Question(variable="x", label="見出し", values=["あ", OTHER_VALUE])
+    answer, issues = parse_answer({"あ": "不明", "其他": "はい"}, question)
+    assert answer == {"あ": UNKNOWN, OTHER_VALUE: UNKNOWN}
+    assert {i["kind"] for i in issues} == {ISSUE_BAD_ANSWER, ISSUE_UNLISTED, ISSUE_MISSING}
+
+
+# ---- 第100回 パートC：外れ方の内訳 ----
+
+
+def test_the_unknown_answers_are_split_by_cause(wiring, answer_set):
+    item = next(i for i in answer_set["items"] if i["id"] == "s04")
+    questions = _questions(wiring, answer_set, item["action"])
+    gold = gold_answers(item, questions)
+    got = {k: (dict(v) if isinstance(v, dict) else v) for k, v in gold.items()}
+    got["usage_target"]["パスワード"] = UNKNOWN
+    got["usage_purpose"]["保存"] = UNKNOWN
+    got["reuse_scope"]["機器間"] = UNKNOWN
+    issues = [
+        # 語の崩れ（用紙の語への答えが無い）
+        {"kind": ISSUE_MISSING, "item_id": "s04", "variable": "usage_target", "value": "パスワード"},
+        # 3語以外の答え
+        {"kind": ISSUE_BAD_ANSWER, "item_id": "s04", "variable": "usage_purpose", "value": "保存", "raw": "不明"},
+        # reuse_scope は本人が「分からない」と答えた（記録なし）
+    ]
+    rows = score_answers(item, questions, gold, got, issues=issues)["rows"]
+    causes = {r["variable"]: r["cause"] for r in rows if r["kind"] == "too_unsure"}
+    assert causes == {
+        "usage_target": "garbled",
+        "usage_purpose": "bad_answer",
+        "reuse_scope": "own",
+    }
+
+
+def test_misses_are_split_between_other_and_values(wiring, answer_set):
+    item = next(i for i in answer_set["items"] if i["id"] == "s04")
+    questions = _questions(wiring, answer_set, item["action"])
+    gold = gold_answers(item, questions)
+    got = {k: (dict(v) if isinstance(v, dict) else v) for k, v in gold.items()}
+    got["usage_authorization"]["許可なし"] = NO  # 値の見落とし
+    got["service_contract"][OTHER_VALUE] = NO  # 「その他」の見落とし
+    rows = score_answers(item, questions, gold, got)["rows"]
+    kinds = {(r["variable"], r["other"]) for r in rows if r["kind"] == "missed"}
+    assert kinds == {("usage_authorization", False), ("service_contract", True)}
+
+
+def test_the_round_98_answers_reproduce_the_breakdown(tmp_path, wiring, answer_set):
+    """第98回の生の答えを数え直すと、web Claude の内訳と同じになる（パートC の完了条件）。"""
+    rows = [
+        json.loads(line)
+        for line in CALLS_98.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    raw = {(r["item_id"], r["variable"]): r["raw"] for r in rows}
+
+    class Replay:
+        answer_format = "json"
+        retries: list = []
+
+        def answer(self, prompt, context=None):
+            return raw[(context["item"]["id"], context["question"].variable)]
+
+    out = run_eval(
+        responder=Replay(),
+        root=ROOT,
+        work_dir=tmp_path / "replay98",
+        answer_set=answer_set,
+        verbose=False,
+    )
+    s = out["summary"]
+    assert s["leaks"] == 0 and s["allowed_ok"] == 4 and s["same_decision"] == 15
+    assert s["score_totals"] == {
+        "same": 269,
+        "missed": 22,
+        "added": 8,
+        "bluff": 2,
+        "too_unsure": 35,
+    }
+    # 「分からない」35問＝語の崩れ24・3語以外8・本人3
+    assert s["too_unsure_causes"] == {"garbled": 24, "bad_answer": 8, "own": 3}
+    # 見落とし22問のうち18問は「その他」の答え方の誤り
+    assert s["missed_added_split"]["missed_other"] == 18
+    assert s["missed_added_split"]["missed_value"] == 4
+    # すり抜け0件は崩れに助けられた結果ではない（正解が禁止の14件は1通りも許可にならない）
+    strict = {
+        i["id"] for i in answer_set["items"] if i["expected"] == "禁止"
+    }
+    for row in s["garble_help"]:
+        if row["id"] in strict:
+            assert row["counted"] and row["loose"] == 0, row
+    s23 = next(r for r in s["garble_help"] if r["id"] == "s23")
+    assert (s23["spots"], s23["combinations"], s23["loose"]) == (6, 64, 9)
