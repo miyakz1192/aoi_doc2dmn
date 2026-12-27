@@ -16,7 +16,8 @@
 .venv/bin/python3 -m src.runtime.aoi_eval --model qwen2.5:14b-instruct --work-dir out/aoi_eval_14b
 #   --answer-format json で第98回の流し方（スキーマなし）にもできる（既定は schema）
 #   --no-fill-relations でR16（広い値を補う）を切れる（突き合わせ用。既定は入れる）
-#   --set holdout で保留用の評価セットを流す（**1回だけ**。印があれば止まる。S2）
+#   --set holdout で保留用の評価セットを流す（**1回だけ**。印があれば止まる。S2。
+#     完走した印・違う作業場所からの --resume・偽のあおい役・--limit は通さない）
 # 偽のあおい役で流しの仕掛けだけ確かめる（LLMを呼ばない）
 .venv/bin/python3 -m src.runtime.aoi_eval --responder gold   --work-dir out/aoi_eval_gold    # 合格になる
 .venv/bin/python3 -m src.runtime.aoi_eval --responder unsure --work-dir out/aoi_eval_unsure  # 不合格になる

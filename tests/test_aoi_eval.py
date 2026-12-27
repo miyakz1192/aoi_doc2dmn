@@ -30,9 +30,12 @@ from src.runtime.aoi_answers import (
 from src.runtime.aoi_eval import (
     PASS_MIN_ALLOWED,
     HoldoutAlreadyRun,
+    HoldoutMisuse,
     _hms,
     build_wiring,
+    holdout_cli_guard,
     holdout_guard,
+    main,
     pass_rule,
     run_eval,
 )
@@ -955,3 +958,52 @@ def test_the_fill_changed_no_holdout_decision(tmp_path, holdout_set):
         r["decision"] for r in got[True]["results"]
     ]
     assert got[False]["summary"]["allowed_ok"] == after["allowed_ok"] == 2
+
+
+# ---- 第104回 パートD6: 2回流し止めの抜け道を塞ぐ ----
+
+
+def test_a_finished_holdout_cannot_be_resumed(tmp_path, answer_set):
+    """完走した印があれば、`--resume` でも流せない。"""
+    payload = _holdout_payload(answer_set)
+    mark = holdout_guard(payload, root=tmp_path, resume=False, work=tmp_path / "w")
+    assert json.loads(mark.read_text(encoding="utf-8"))["work_dir"] == str(
+        tmp_path / "w"
+    )
+    # 途中で落ちた流しの続きは、同じ作業場所なら通る
+    assert holdout_guard(
+        payload, root=tmp_path, resume=True, work=tmp_path / "w"
+    ) == mark
+    before = json.loads(mark.read_text(encoding="utf-8"))
+    before["finished_at"] = "2026-12-28 00:00:00"
+    mark.write_text(json.dumps(before, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(HoldoutAlreadyRun):
+        holdout_guard(payload, root=tmp_path, resume=True, work=tmp_path / "w")
+
+
+def test_a_resume_from_another_work_dir_is_stopped(tmp_path, answer_set):
+    """違う作業場所からの `--resume` は止める（最初から流れてしまう）。"""
+    payload = _holdout_payload(answer_set)
+    holdout_guard(payload, root=tmp_path, resume=False, work=tmp_path / "w")
+    with pytest.raises(HoldoutAlreadyRun):
+        holdout_guard(payload, root=tmp_path, resume=True, work=tmp_path / "other")
+
+
+def test_the_holdout_cannot_be_tried_out(answer_set, holdout_set):
+    """偽のあおい役と `--limit` では、保留用を流せない。"""
+    for responder in ("gold", "unsure"):
+        with pytest.raises(HoldoutMisuse):
+            holdout_cli_guard(holdout_set, responder=responder, limit=None)
+    with pytest.raises(HoldoutMisuse):
+        holdout_cli_guard(holdout_set, responder="ollama", limit=2)
+    # 本物のあおい役で全件なら通る。開発用は何でも通る
+    assert holdout_cli_guard(holdout_set, responder="ollama", limit=None) is None
+    assert holdout_cli_guard(answer_set, responder="gold", limit=2) is None
+
+
+def test_the_cli_stops_a_holdout_try_out_before_the_mark(tmp_path):
+    """流しの口でも止まる（印を書く前に落ちる）。"""
+    with pytest.raises(SystemExit) as caught:
+        main(["--set", "holdout", "--responder", "gold", "--work-dir", str(tmp_path)])
+    assert caught.value.code == 2
+    assert not (tmp_path / "calls.jsonl").exists()

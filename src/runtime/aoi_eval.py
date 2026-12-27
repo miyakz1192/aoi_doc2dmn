@@ -71,6 +71,10 @@ class HoldoutAlreadyRun(RuntimeError):
     """保留用の評価は1回しか流さない（S2）。印があるのに流そうとした。"""
 
 
+class HoldoutMisuse(RuntimeError):
+    """保留用を、試しに流そうとした（偽のあおい役・`--limit`。第104回 パートD6）。"""
+
+
 def pass_rule(payload: dict) -> dict:
     """合格の条件を件数から決める（すり抜け0件・**許可の半数以上**。第102回 パートE）。
 
@@ -95,29 +99,66 @@ def _hms(seconds: float) -> str:
     return f"{seconds // 3600}時間{(seconds % 3600) // 60}分"
 
 
+def holdout_cli_guard(payload: dict, *, responder: str, limit: Optional[int]) -> None:
+    """保留用は、本物のあおい役で全件流すときしか流さない（第104回 パートD6。S2）。
+
+    偽のあおい役（`gold`・`unsure`）や `--limit` でも印は付くので、**試しに流すと本番の
+    1回を使ってしまう**。流しの口で止める。開発用では何もしない。
+    """
+    if split_of(payload) != SPLIT_HOLDOUT:
+        return
+    if responder != "ollama":
+        raise HoldoutMisuse(
+            "保留用は偽のあおい役では流せません（試し流しで本番の1回を使ってしまいます）。"
+            "仕掛けを確かめるなら --set dev か --answers で開発用を使ってください。"
+        )
+    if limit is not None:
+        raise HoldoutMisuse(
+            "保留用は --limit では流せません（合否は全件でしか出ません）。"
+        )
+
+
 def holdout_guard(
     payload: dict,
     *,
     root: Optional[str | Path] = None,
     resume: bool = False,
     path: str | Path = HOLDOUT_MARK_PATH,
+    work: Optional[str | Path] = None,
 ) -> Optional[Path]:
-    """保留用を2回流せないようにする（第102回 パートE2。S2）。
+    """保留用を2回流せないようにする（第102回 パートE2・第104回 パートD6。S2）。
 
-    印があれば `HoldoutAlreadyRun` で止める。`resume=True`（途中で落ちた流しの続き）は
-    通す。印は**流す前**に書く（落ちても「流した」ことは残る）。開発用では何もしない。
+    印があれば `HoldoutAlreadyRun` で止める。印は**流す前**に書く（落ちても「流した」
+    ことは残る）。開発用では何もしない。`resume=True`（途中で落ちた流しの続き）は通すが、
+    次の2つは `--resume` でも止める（第104回 パートD6 で塞いだ抜け道）。
+
+    - 印に `finished_at` がある（**完走済み**）
+    - 印に書いた作業場所と、いまの作業場所が違う（`calls.jsonl` が無いので最初から流れる）
     """
     if split_of(payload) != SPLIT_HOLDOUT:
         return None
     base = Path(root) if root is not None else Path(".")
     mark = base / path
-    if mark.exists() and not resume:
-        raise HoldoutAlreadyRun(
-            f"保留用の評価はすでに流してあります（印: {mark}）。"
-            "もう一度流すには、Kazuhiro さんの判断で印を消してください"
-            "（途中で落ちた流しの続きは --resume）。"
-        )
-    if resume and mark.exists():
+    here = str(work) if work is not None else None
+    if mark.exists():
+        if not resume:
+            raise HoldoutAlreadyRun(
+                f"保留用の評価はすでに流してあります（印: {mark}）。"
+                "もう一度流すには、Kazuhiro さんの判断で印を消してください"
+                "（途中で落ちた流しの続きは --resume）。"
+            )
+        before = json.loads(mark.read_text(encoding="utf-8"))
+        if before.get("finished_at"):
+            raise HoldoutAlreadyRun(
+                f"保留用の評価は完走しています（印: {mark}・"
+                f"{before['finished_at']}）。--resume でも流せません。"
+            )
+        there = before.get("work_dir")
+        if there and here and there != here:
+            raise HoldoutAlreadyRun(
+                f"途中で落ちた流しの続きは、同じ作業場所でしか流せません"
+                f"（印: {there}／いま: {here}）。"
+            )
         return mark
     mark.parent.mkdir(parents=True, exist_ok=True)
     mark.write_text(
@@ -127,6 +168,7 @@ def holdout_guard(
                 "split": SPLIT_HOLDOUT,
                 "items": len(payload["items"]),
                 "pass_rule": pass_rule(payload),
+                "work_dir": here,
                 "started_at": time.strftime("%Y-%m-%d %H:%M:%S"),
             },
             ensure_ascii=False,
@@ -312,6 +354,7 @@ def run_eval(
         root=base,
         resume=resume,
         path=holdout_mark or HOLDOUT_MARK_PATH,
+        work=work,
     )
     rule = pass_rule(payload)
     if verbose:
@@ -679,6 +722,11 @@ def main(argv: Optional[list[str]] = None) -> int:
     if not Path(set_path).exists():
         parser.error(f"評価セットがありません: {set_path}")
     payload = load_answer_set(set_path)
+    # 保留用は、本物のあおい役で全件流すときだけ（第104回 パートD6。S2）
+    try:
+        holdout_cli_guard(payload, responder=args.responder, limit=args.limit)
+    except HoldoutMisuse as error:
+        parser.error(str(error))
     items = payload["items"][: args.limit] if args.limit else payload["items"]
     print(
         f"評価セット: {set_path}（区分 {split_of(payload)}・{len(payload['items'])}件）"
