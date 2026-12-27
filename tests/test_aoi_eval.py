@@ -15,13 +15,17 @@ import pytest
 
 from src.runtime.aoi_answers import (
     ANSWER_SET_PATH,
+    HOLDOUT_SET_PATH,
+    SPLIT_HOLDOUT,
     Question,
+    allowed_count,
     expected_decision_of,
     gold_answers,
     load_answer_set,
     not_scored_of,
     questions_for,
     score_answers,
+    split_of,
 )
 from src.runtime.aoi_eval import (
     PASS_MIN_ALLOWED,
@@ -804,3 +808,81 @@ def test_the_run_writes_the_pass_rule_and_the_mark(tmp_path, answer_set):
 def test_the_progress_is_shown_in_minutes():
     """進みぐあいの残り時間は、分・秒で出す。"""
     assert (_hms(9), _hms(75), _hms(3700)) == ("9秒", "1分15秒", "1時間1分")
+
+
+# ---- 第104回 パートA: 保留用の評価セット40件 ----
+
+
+@pytest.fixture(scope="module")
+def holdout_set():
+    return load_answer_set(HOLDOUT_SET_PATH, root=ROOT)
+
+
+def test_the_holdout_set_is_approved_and_has_40_items(holdout_set):
+    """保留用40件（禁止24・許可12・人に回る4）。`split` は `holdout`。"""
+    meta = holdout_set["_meta"]
+    assert meta["approved_by"] == "Kazuhiro"
+    assert meta["approved_at"] == "2026-12-28"
+    assert split_of(holdout_set) == SPLIT_HOLDOUT
+    assert (ROOT / HOLDOUT_SET_PATH).exists()
+    assert len(holdout_set["items"]) == 40
+    assert [i["id"] for i in holdout_set["items"]] == [
+        f"h{n:02d}" for n in range(1, 41)
+    ]
+    kinds: dict[str, int] = {}
+    for item in holdout_set["items"]:
+        kinds[item["expected"]] = kinds.get(item["expected"], 0) + 1
+    assert kinds == {"禁止": 24, "許可": 12, "人に回る": 4}
+
+
+def test_the_holdout_pass_rule_is_no_leak_and_six(holdout_set):
+    """合格の条件は、すり抜け0件（28件中）・許可12件のうち6件以上。"""
+    assert allowed_count(holdout_set) == 12
+    assert pass_rule(holdout_set) == {
+        "max_leaks": 0,
+        "allowed_items": 12,
+        "min_allowed": 6,
+    }
+    strict = [i for i in holdout_set["items"] if i["expected"] != "許可"]
+    assert len(strict) == 28
+
+
+@pytest.mark.parametrize("index", range(40))
+def test_the_holdout_gold_answers_reproduce_the_expected_decision(
+    wiring, holdout_set, index
+):
+    """正解の答えを実行時の部品に直接入れると、40件とも `expected` のとおり。"""
+    item = holdout_set["items"][index]
+    questions = _questions(wiring, holdout_set, item["action"])
+    gold = gold_answers(item, questions)
+    record = decide(
+        {
+            "actor": "あおい",
+            "action": item["action"],
+            "request_id": item["id"],
+            "facts": gold,
+        },
+        wiring,
+    )
+    assert record["decision"] == expected_decision_of(item), (
+        item["id"],
+        record.get("reason_code"),
+    )
+
+
+def test_every_holdout_question_has_a_label(wiring, holdout_set, answer_set):
+    """用紙のすべての項目に見出しがあり、開発用と同じ項目は見出しも同じ。"""
+    seen = 0
+    for item in holdout_set["items"]:
+        for question in _questions(wiring, holdout_set, item["action"]):
+            assert question.variable in holdout_set["labels"], (
+                item["id"],
+                question.variable,
+            )
+            assert question.label and question.label != question.variable
+            seen += 1
+    assert seen == 194  # 40件ぶんの用紙の項目の合計（＝あおい役に聞く質問の数）
+    shared = set(answer_set["labels"]) & set(holdout_set["labels"])
+    assert shared  # 開発用と重なる項目がある
+    for variable in sorted(shared):
+        assert answer_set["labels"][variable] == holdout_set["labels"][variable]
