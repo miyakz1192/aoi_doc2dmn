@@ -12,9 +12,15 @@
 | `flip` | 答えを1つだけ反対にする(「はい」⇔「いいえ」) | 第97回の数え方。**「はい」を「いいえ」に変えても「その他」は「いいえ」のまま**なので、「はい」が1つも無い答えになり、入口が矛盾として止める。**答え違いの危なさの根拠にはならない**(第98回の判断) |
 
 R12 の値の関係で「はい」を広げることはしない(見誤った人は広げてくれないから)。
+
+第102回 パートD から、**R16(狭い値が「はい」なら広い値も「はい」)で失う歯止め**も
+数えられるようにした(`--cost`)。禁止・人に回るはずの答えについて、1項目の答えを
+「はい／いいえ」のすべての組み合わせに変え、R16 のあり・なしで許可になる組み合わせを
+比べる。
 """
 from __future__ import annotations
 
+import itertools
 import json
 from pathlib import Path
 from typing import Optional
@@ -132,6 +138,155 @@ def mistakes_of(answers: dict, mode: str) -> list[dict]:
         else:  # pragma: no cover - 呼び手の誤り
             raise ValueError(f"知らない見誤らせ方: {mode!r}")
     return out
+
+
+# --------------------------------------------------------------------------
+# R16 で失う歯止めを数える(第102回 パートD。参考・合否なし)
+# --------------------------------------------------------------------------
+
+#: 1項目のすべての「はい／いいえ」を試す上限(「その他」を含めた値の数)
+MAX_COST_VALUES = 7
+
+
+def yes_no_cases(answers: dict, *, max_values: int = MAX_COST_VALUES) -> list[dict]:
+    """1項目だけ、答えを「はい／いいえ」の**すべての組み合わせ**に変える。
+
+    値が `max_values` を超える項目は数えない(組み合わせが増えすぎるため)。元のままの
+    組み合わせも1通りとして数える(web Claude の 2,996通りと同じ数え方)。
+    """
+    out: list[dict] = []
+    for variable, answer in answers.items():
+        if not isinstance(answer, dict):
+            continue  # 比較型は対象外
+        values = list(answer)
+        if len(values) > max_values:
+            continue
+        for bits in itertools.product((YES, NO), repeat=len(values)):
+            changed = dict(zip(values, bits))
+            out.append(
+                {
+                    "variable": variable,
+                    "answer": changed,
+                    "same_as_source": changed == {k: answer[k] for k in values},
+                    "facts": dict(answers, **{variable: changed}),
+                }
+            )
+    return out
+
+
+def cost_cases(
+    result_path: str | Path, wiring, *, root: Optional[str | Path] = None
+) -> list[dict]:
+    """数える元になる「禁止・人に回るはずの答え」を集める(第102回 パートD)。
+
+    1. 第96回の (a) のシナリオ(37件。承認済みの配線で流した結果 JSON から)
+    2. 開発用の評価セットのうち、正解が禁止・人に回るの18件の**正解の答え**
+    """
+    from .aoi_answers import gold_answers, load_answer_set, questions_for
+
+    base = Path(root) if root is not None else Path(".")
+    payload = json.loads(Path(result_path).read_text(encoding="utf-8"))
+    out: list[dict] = []
+    for item in payload.get("records", []):
+        scenario = item["scenario"]
+        if scenario.get("kind") != "prohibited":
+            continue
+        out.append(
+            {
+                "name": f"(a) {scenario['gold_id']}",
+                "actor": scenario["actor"],
+                "action": scenario["action"],
+                "facts": scenario["facts"],
+            }
+        )
+    answer_set = load_answer_set(root=base)
+    for item in answer_set["items"]:
+        if item["expected"] == "許可":
+            continue
+        questions = questions_for(
+            wiring,
+            item["action"],
+            answer_set["labels"],
+            answer_set["display_values"],
+        )
+        out.append(
+            {
+                "name": f"正解の答え {item['id']}",
+                "actor": "あおい",
+                "action": item["action"],
+                "facts": gold_answers(item, questions),
+            }
+        )
+    return out
+
+
+def run_relation_cost(cases: list[dict], wiring) -> dict:
+    """R16(広い値を補う)で失う歯止めを数える(第102回 パートD)。
+
+    `cases` は `{"name", "actor", "action", "facts"}` の一覧で、**禁止・人に回るはずの
+    答え**を渡す。1項目の答えをすべての「はい／いいえ」に変え、R16 の**あり・なし**で
+    許可・条件付き許可になる組み合わせを数える。新しく許可になった組み合わせを書き出す。
+    """
+    out: dict = {
+        "tried": 0,
+        "loose_without": 0,
+        "loose_with": 0,
+        "new_loose": 0,
+        "by_fact": {},
+        "by_case": {},
+        "rows": [],
+    }
+    for case in cases:
+        for mistake in yes_no_cases(case["facts"]):
+            request = {
+                "actor": case["actor"],
+                "action": case["action"],
+                "request_id": f"{case['name']}::cost::{mistake['variable']}",
+                "facts": mistake["facts"],
+            }
+            without = decide(request, wiring, fill_relations=False)
+            with_fill = decide(request, wiring, fill_relations=True)
+            loose_without = without.get("decision") in LOOSE_DECISIONS
+            loose_with = with_fill.get("decision") in LOOSE_DECISIONS
+            out["tried"] += 1
+            out["loose_without"] += int(loose_without)
+            out["loose_with"] += int(loose_with)
+            if not (loose_with and not loose_without):
+                continue
+            out["new_loose"] += 1
+            fact = out["by_fact"].setdefault(mistake["variable"], 0)
+            out["by_fact"][mistake["variable"]] = fact + 1
+            out["by_case"][case["name"]] = out["by_case"].get(case["name"], 0) + 1
+            out["rows"].append(
+                {
+                    "case": case["name"],
+                    "action": case["action"],
+                    "variable": mistake["variable"],
+                    "answer": mistake["answer"],
+                    "without": without.get("decision"),
+                    "with": with_fill.get("decision"),
+                    "same_as_source": mistake["same_as_source"],
+                }
+            )
+    return out
+
+
+def print_relation_cost(out: dict) -> None:
+    print("==== R16 で失う歯止め（参考。合否なし。第102回 パートD） ====")
+    print(
+        f"1項目の答えをすべての「はい／いいえ」に変えた組み合わせ: {out['tried']}通り"
+    )
+    print(
+        f"許可・条件付き許可になった組み合わせ: R16 なし {out['loose_without']}通り"
+        f"／R16 あり {out['loose_with']}通り"
+        f"／**新しく許可になったのは {out['new_loose']}通り**"
+    )
+    print("項目ごと（新しく許可になった組み合わせ）:")
+    for variable, count in sorted(out["by_fact"].items(), key=lambda kv: -kv[1]):
+        print(f"  {variable}: {count}通り")
+    print("件ごと（新しく許可になった組み合わせ）:")
+    for name, count in sorted(out["by_case"].items(), key=lambda kv: -kv[1]):
+        print(f"  {name}: {count}通り")
 
 
 def _classify(record: dict) -> tuple[str, str]:
@@ -286,10 +441,22 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("wiring", help="その結果を出した配線の置き場所")
     parser.add_argument("--out-dir", default="docs/eval", help="書き出し先")
     parser.add_argument("--stem", default="answer_flips", help="ファイル名")
+    parser.add_argument(
+        "--cost",
+        action="store_true",
+        help="R16（広い値を補う）で失う歯止めも数える（第102回 パートD。参考）",
+    )
     args = parser.parse_args(argv)
 
     out = run_flips(args.result, args.wiring)
     print_flips(out)
+    if args.cost:
+        wiring = load_wiring_set(args.wiring, allow_unapproved=BOOTSTRAP_DECISIONS)
+        attach_relations(wiring, load_value_relations())
+        cost = run_relation_cost(cost_cases(args.result, wiring), wiring)
+        print()
+        print_relation_cost(cost)
+        out["relation_cost"] = cost
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{args.stem}.json"

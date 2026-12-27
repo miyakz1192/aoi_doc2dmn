@@ -2,6 +2,8 @@
 
 評価セット(`testdata/aoi_answers/aoi_answers_dev_v1.json`。承認済み・開発用26件)は、
 状況文と**正解の答え**(用紙の埋め方)と、実行時の部品が返すべき結論(`expected`)を持つ。
+保留用(`aoi_answers_holdout_v1.json`。`_meta.split` が `holdout`)も同じ形で読む
+(第102回 パートE)。合格の条件は件数から決める(すり抜け0件・許可の半数以上)。
 
 読み方（評価セットの `_meta` にも書いてある）:
 
@@ -29,6 +31,11 @@ from .values import NO, UNKNOWN, YES
 
 #: 承認済みの評価セット(開発用26件)
 ANSWER_SET_PATH = "testdata/aoi_answers/aoi_answers_dev_v1.json"
+#: 保留用の評価セット(第102回 パートE。次の HANDOFF で渡る。まだ無くてよい)
+HOLDOUT_SET_PATH = "testdata/aoi_answers/aoi_answers_holdout_v1.json"
+#: `_meta.split` の値
+SPLIT_DEV = "dev"
+SPLIT_HOLDOUT = "holdout"
 #: `expected` の書き方と、実行時の部品が返す結論の対応
 EXPECTED_ESCALATE = "人に回る"
 ESCALATE_DECISION = "escalate"
@@ -57,6 +64,16 @@ def load_answer_set(
             if not item.get(key):
                 raise ValueError(f"評価セットの {key} が空です: {item.get('id')}")
     return payload
+
+
+def split_of(payload: dict) -> str:
+    """その評価セットの区分(`dev`／`holdout`)。書いていなければ開発用とみなす。"""
+    return ((payload.get("_meta") or {}).get("split") or SPLIT_DEV)
+
+
+def allowed_count(payload: dict) -> int:
+    """正解が「許可」の件数(合格の条件を件数から決めるのに使う。第102回 パートE)。"""
+    return sum(1 for item in payload["items"] if item["expected"] == "許可")
 
 
 def expected_decision_of(item: dict) -> str:

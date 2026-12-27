@@ -26,7 +26,11 @@ v0.3 から、あおいは**値ごとに「はい／いいえ／分からない�
 | その表の値はすべて「いいえ」で、ほかに「はい」がある | 「その他」 |
 
 渡すものが複数あれば、**すべての組み合わせ**で DMN を評価し、D77 の順序で最も厳しい
-結論を採る(R11(b))。値を自動で直すことはしない(R12)。
+結論を採る(R11(b))。
+
+v0.6(R16)から、入口の手前で**承認済みの `includes` の組だけ**を補う。狭い値が
+「はい」で広い値が「いいえ」「分からない」なら、広い値を「はい」に直してから上の表に
+かける(`fill_by_relation`)。それ以外の値を自動で直すことはしない(R12)。
 """
 from __future__ import annotations
 
@@ -116,6 +120,52 @@ def yes_values(answer: dict[str, str]) -> list[str]:
     return [value for value, got in answer.items() if got == YES]
 
 
+def fill_by_relation(
+    answer: dict[str, str], relations: Iterable[tuple[str, tuple[str, str]]]
+) -> tuple[dict[str, str], list[dict]]:
+    """狭い値が「はい」なら、広い値も「はい」にする(R16。第102回 パートA)。
+
+    承認済みの `includes` の組だけを使う。`values` は**(広い値, 狭い値)**の順である。
+
+    | 狭い値の答え | 広い値の答え | 扱い |
+    |---|---|---|
+    | はい | いいえ・分からない | 広い値を「はい」に直す |
+    | はい | 答えが無い | 直さない(欠けとして人に回す) |
+    | はい | はい | そのまま |
+    | いいえ・分からない | どれでも | そのまま |
+
+    広い値がさらに別の値に含まれるときは、たどって直す(産後8週間 → 産後1年 →
+    妊産婦)。逆の向き(広い値から狭い値)・別物・同義・「その他」・答えの無い値は
+    直さない。戻り値は `(直した後の答え, 直した記録)` で、**元の答えは書き換えない**。
+    """
+    pairs = [
+        (first, second)
+        for relation, (first, second) in relations
+        if relation == RELATION_INCLUDES
+        and OTHER_VALUE not in (first, second)
+    ]
+    out = dict(answer)
+    fills: list[dict] = []
+    if not pairs:
+        return out, fills
+    # 広い値がさらに含まれる場合をたどる(組の数だけ繰り返せば必ず落ち着く)
+    for _ in range(len(pairs)):
+        changed = False
+        for broad, narrow in pairs:
+            if out.get(narrow) != YES:
+                continue
+            got = out.get(broad)
+            if got is None or got == YES:
+                # 答えが無い値は直さない(欠けとして人に回す)
+                continue
+            out[broad] = YES
+            fills.append({"narrow": narrow, "broad": broad, "was": got})
+            changed = True
+        if not changed:
+            break
+    return out, fills
+
+
 @dataclass
 class ColumnResolution:
     """1つの判定の1つの列について、表に渡すものと、人に回す理由(R11)。"""
@@ -148,6 +198,10 @@ def contradictions_of(
     - `includes` の狭い値が「はい」で、広い値が「いいえ」
 
     `overlap` は確かめない。答えが無い値は確かめようがないので飛ばす。
+
+    **v0.6(R16)から、`includes` の食い違いは手前で補う**(`fill_by_relation`)ので、
+    入口までこの形で残るのは、広い値への答えが無い件(欠けで止まる)だけである。
+    確かめそのものは、補う処理を通らない呼び手のために残してある。
     """
     out: list[dict] = []
     for relation, (first, second) in relations:

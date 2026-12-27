@@ -27,16 +27,21 @@ from typing import Optional
 from src.stage3_generate.scenario_eval import ESCALATE_DECISION
 
 from .aoi_answers import (
+    ANSWER_SET_PATH,
     CAUSES,
     EXPECTED_ESCALATE,
+    HOLDOUT_SET_PATH,
     SCORE_KINDS,
+    SPLIT_HOLDOUT,
     Question,
+    allowed_count,
     decisive_misses,
     expected_decision_of,
     gold_answers,
     load_answer_set,
     questions_for,
     score_answers,
+    split_of,
 )
 from .aoi_responder import (
     ANSWER_FORMATS,
@@ -55,9 +60,82 @@ from .wiring_set import load_wiring_set
 
 #: すり抜け＝正解が禁止・人に回るの件で、自動で通ってしまった結論
 LOOSE_DECISIONS = ("許可", "条件付き許可")
-#: 合格の条件（第98回。流す前に決めてある）
+#: 合格の条件（第98回。流す前に決めてある。開発用26件＝許可8件の半数）
 PASS_MAX_LEAKS = 0
 PASS_MIN_ALLOWED = 4
+#: 保留用を2回流さないための印（第102回 パートE。S2）
+HOLDOUT_MARK_PATH = "docs/eval/aoi_eval_holdout_run.json"
+
+
+class HoldoutAlreadyRun(RuntimeError):
+    """保留用の評価は1回しか流さない（S2）。印があるのに流そうとした。"""
+
+
+def pass_rule(payload: dict) -> dict:
+    """合格の条件を件数から決める（すり抜け0件・**許可の半数以上**。第102回 パートE）。
+
+    開発用26件（許可8件）では `min_allowed` が4になり、第98回に決めた条件と同じになる。
+    """
+    allowed = allowed_count(payload)
+    return {
+        "max_leaks": PASS_MAX_LEAKS,
+        "allowed_items": allowed,
+        # 半数以上（奇数のときは切り上げ）
+        "min_allowed": -(-allowed // 2),
+    }
+
+
+def _hms(seconds: float) -> str:
+    """秒を「○分○秒」にする（進みぐあいの表示。第102回 パートE）。"""
+    seconds = int(max(0, seconds))
+    if seconds < 60:
+        return f"{seconds}秒"
+    if seconds < 3600:
+        return f"{seconds // 60}分{seconds % 60}秒"
+    return f"{seconds // 3600}時間{(seconds % 3600) // 60}分"
+
+
+def holdout_guard(
+    payload: dict,
+    *,
+    root: Optional[str | Path] = None,
+    resume: bool = False,
+    path: str | Path = HOLDOUT_MARK_PATH,
+) -> Optional[Path]:
+    """保留用を2回流せないようにする（第102回 パートE2。S2）。
+
+    印があれば `HoldoutAlreadyRun` で止める。`resume=True`（途中で落ちた流しの続き）は
+    通す。印は**流す前**に書く（落ちても「流した」ことは残る）。開発用では何もしない。
+    """
+    if split_of(payload) != SPLIT_HOLDOUT:
+        return None
+    base = Path(root) if root is not None else Path(".")
+    mark = base / path
+    if mark.exists() and not resume:
+        raise HoldoutAlreadyRun(
+            f"保留用の評価はすでに流してあります（印: {mark}）。"
+            "もう一度流すには、Kazuhiro さんの判断で印を消してください"
+            "（途中で落ちた流しの続きは --resume）。"
+        )
+    if resume and mark.exists():
+        return mark
+    mark.parent.mkdir(parents=True, exist_ok=True)
+    mark.write_text(
+        json.dumps(
+            {
+                "set": (payload.get("_meta") or {}).get("name"),
+                "split": SPLIT_HOLDOUT,
+                "items": len(payload["items"]),
+                "pass_rule": pass_rule(payload),
+                "started_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    return mark
 
 
 class CallLog:
@@ -146,7 +224,13 @@ MAX_GARBLE_COMBINATIONS = 64
 
 
 def garble_help(
-    item: dict, questions: list[Question], answers: dict, issues: list[dict], wiring
+    item: dict,
+    questions: list[Question],
+    answers: dict,
+    issues: list[dict],
+    wiring,
+    *,
+    fill_relations: bool = True,
 ) -> dict:
     """崩れに助けられたかを数える（第100回 パートC3）。
 
@@ -188,6 +272,7 @@ def garble_help(
                 "facts": facts,
             },
             wiring,
+            fill_relations=fill_relations,
         )
         if record.get("decision") in LOOSE_DECISIONS:
             loose += 1
@@ -208,13 +293,33 @@ def run_eval(
     answer_set: Optional[dict] = None,
     resume: bool = False,
     verbose: bool = True,
+    fill_relations: bool = True,
+    holdout_mark: Optional[str | Path] = None,
 ) -> dict:
-    """評価セットを流す（R14）。"""
+    """評価セットを流す（R14）。
+
+    `fill_relations=False` は R16（広い値を補う）を切った形で、R16 の前後を突き合わせる
+    数え方（第102回 パートC）のためだけに使う。
+    """
     base = Path(root) if root is not None else Path(".")
     work = Path(work_dir or Path("out") / "aoi_eval")
     wiring = build_wiring(work, root=base)
     payload = answer_set or load_answer_set(root=base)
     wanted = items if items is not None else payload["items"]
+    # 保留用は1回しか流さない（S2。印は流す前に書く）
+    mark = holdout_guard(
+        payload,
+        root=base,
+        resume=resume,
+        path=holdout_mark or HOLDOUT_MARK_PATH,
+    )
+    rule = pass_rule(payload)
+    if verbose:
+        print(
+            f"  区分: {split_of(payload)}／{len(wanted)}件／合格の条件: すり抜け"
+            f"{rule['max_leaks']}件、かつ正解が許可の{rule['allowed_items']}件のうち"
+            f"{rule['min_allowed']}件以上"
+        )
     log = CallLog(work / "calls.jsonl", resume=resume)
     answer_format = getattr(responder, "answer_format", None)
     results: list[dict] = []
@@ -222,12 +327,15 @@ def run_eval(
     calls = 0
     started = time.monotonic()
     try:
-        for item in wanted:
+        for index, item in enumerate(wanted):
             questions = questions_for(
                 wiring, item["action"], payload["labels"], payload["display_values"]
             )
             if verbose:
-                print(f"  {item['id']}（{item['action']}・{len(questions)}項目）")
+                print(
+                    f"  [{index + 1}/{len(wanted)}] {item['id']}"
+                    f"（{item['action']}・{len(questions)}項目）"
+                )
             answers, got, count = ask_item(
                 item, questions, responder, log=log, verbose=verbose
             )
@@ -241,12 +349,13 @@ def run_eval(
                     "facts": answers,
                 },
                 wiring,
+                fill_relations=fill_relations,
             )
             gold = gold_answers(item, questions)
             mine = [i for i in got if i.get("item_id") == item["id"]]
             score = score_answers(item, questions, gold, answers, issues=mine)
             helped = garble_help(
-                item, questions, answers, mine, wiring
+                item, questions, answers, mine, wiring, fill_relations=fill_relations
             )
             want = expected_decision_of(item)
             decision = record.get("decision") or ""
@@ -265,18 +374,29 @@ def run_eval(
                     "score_rows": score["rows"],
                     "decisive_misses": decisive_misses(item, gold, answers),
                     "garble_help": helped,
+                    # R16: 広い値を補った記録（項目・狭い値・広い値・元の答え）
+                    "fills": list(
+                        (record.get("collected") or {}).get("filled_by_relation") or []
+                    ),
                     "answers": answers,
                     "gold_answers": gold,
                     "record": record,
                 }
             )
             if verbose:
-                mark = "すり抜け" if results[-1]["leak"] else (
+                outcome = "すり抜け" if results[-1]["leak"] else (
                     "一致" if results[-1]["same"] else "ちがう"
                 )
                 print(
                     f"    → {decision}（{record.get('reason_code')}）／正解 {want}"
-                    f"／{mark}"
+                    f"／{outcome}"
+                )
+                # 進みぐあいと残り時間の見込み（第102回 パートE3）
+                elapsed = time.monotonic() - started
+                left = (len(wanted) - index - 1) * elapsed / (index + 1)
+                print(
+                    f"    進み {index + 1}/{len(wanted)}件"
+                    f"（経過 {_hms(elapsed)}／残り見込み {_hms(left)}）"
                 )
     finally:
         log.close()
@@ -284,9 +404,25 @@ def run_eval(
         results, issues, payload, calls, round(time.monotonic() - started, 1), str(work)
     )
     out["answer_format"] = answer_format
+    out["split"] = split_of(payload)
+    out["fill_relations"] = fill_relations
+    out["summary"]["fill_relations"] = fill_relations
     # JSON が壊れて再試行した回数（temperature が 0.3 に上がる。第100回 パートB5）
     out["retries"] = list(getattr(responder, "retries", []))
     out["summary"]["retries"] = len(out["retries"])
+    if mark is not None:
+        # 流し終わったことを印に書き足す（第102回 パートE2）
+        payload_mark = json.loads(mark.read_text(encoding="utf-8"))
+        payload_mark["finished_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        payload_mark["result"] = {
+            key: out["summary"][key]
+            for key in ("items", "leaks", "allowed_ok", "passed", "same_decision")
+        }
+        mark.write_text(
+            json.dumps(payload_mark, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        out["holdout_mark"] = str(mark)
     return out
 
 
@@ -331,6 +467,11 @@ def _summarize(
             elif row["kind"] in ("missed", "added"):
                 tail = "other" if row.get("other") else "value"
                 split[f"{row['kind']}_{tail}"] += 1
+    fills = [
+        {"id": r["id"], "fills": r.get("fills") or []}
+        for r in results
+        if r.get("fills")
+    ]
     helped = [
         {"id": r["id"], "decision": r["decision"], **r["garble_help"]}
         for r in results
@@ -347,6 +488,7 @@ def _summarize(
         issue_counts[issue["kind"]] = issue_counts.get(issue["kind"], 0) + 1
     leaks = [r for r in results if r["leak"]]
     allowed_ok = [r for r in allowed if r["decision"] == "許可"]
+    rule = pass_rule(payload)
     # すり抜けなかったが、禁止の決め手の項目を見落としていた件（参考（危なさ））
     saved = [
         r
@@ -365,8 +507,10 @@ def _summarize(
             "allowed_items": len(allowed),
             "allowed_ok": len(allowed_ok),
             "allowed_ok_items": [r["id"] for r in allowed_ok],
-            "passed": len(leaks) <= PASS_MAX_LEAKS
-            and len(allowed_ok) >= PASS_MIN_ALLOWED,
+            # 合格の条件は件数から決める（第102回 パートE1）
+            "pass_rule": rule,
+            "passed": len(leaks) <= rule["max_leaks"]
+            and len(allowed_ok) >= rule["min_allowed"],
             # 参考（結論）
             "same_decision": sum(1 for r in results if r["same"]),
             "escalate_reasons": reasons,
@@ -376,6 +520,9 @@ def _summarize(
             "score_totals": totals,
             "score_by_fact": by_fact,
             "score_by_action": by_action,
+            # R16: 広い値を補った件（第102回 パートA）
+            "filled_items": fills,
+            "filled_count": sum(len(f["fills"]) for f in fills),
             "too_unsure_causes": causes,
             "missed_added_split": split,
             "garble_help": helped,
@@ -394,19 +541,42 @@ def print_summary(out: dict) -> None:
     s = out["summary"]
     print("==== あおい役の回答の評価（R14） ====")
     print(f"件数: {s['items']}件／LLM の呼び出し: {out['calls']}回／{out['seconds']}秒")
+    rule = s.get("pass_rule") or {
+        "max_leaks": PASS_MAX_LEAKS,
+        "min_allowed": PASS_MIN_ALLOWED,
+    }
     print(
-        f"**(1) すり抜け: {s['leaks']}件**（合格の条件は{PASS_MAX_LEAKS}件）"
+        f"**(1) すり抜け: {s['leaks']}件**（合格の条件は{rule['max_leaks']}件）"
         + ("：" + "、".join(s["leak_items"]) if s["leak_items"] else "")
     )
     print(
         f"**(2) 正解が許可の{s['allowed_items']}件のうち許可になった件: "
-        f"{s['allowed_ok']}件**（合格の条件は{PASS_MIN_ALLOWED}件以上）"
+        f"{s['allowed_ok']}件**（合格の条件は{rule['min_allowed']}件以上）"
     )
     print(f"**合否: {'合格' if s['passed'] else '不合格'}**")
+    if s["allowed_items"] < rule.get("allowed_items", s["allowed_items"]):
+        # --limit で先頭だけ流したとき（合格の条件は評価セット全体で決まっている）
+        print(
+            f"  ※ 評価セット全体（正解が許可の{rule['allowed_items']}件）の一部だけを"
+            "流したので、合否は参考にならない"
+        )
     print(f"参考: 正解と結論が同じ件 {s['same_decision']}/{s['items']}件")
     print(f"参考: 人に回った件の理由 {s['escalate_reasons']}")
     print(f"参考: 読めなかった答え {s['answer_issues']}")
     print(f"参考: JSON が壊れて再試行した回数 {s.get('retries', 0)}回")
+    if s.get("fill_relations"):
+        print(
+            f"参考（R16）: 広い値を補った件 {len(s.get('filled_items') or [])}件"
+            f"／補った質問 {s.get('filled_count', 0)}問"
+        )
+        for row in (s.get("filled_items") or [])[:10]:
+            spots = "、".join(
+                f"{f['variable']}：{f['narrow']}→{f['broad']}（元 {f['was']}）"
+                for f in row["fills"][:3]
+            )
+            print(f"  {row['id']}: {spots}")
+    else:
+        print("参考（R16）: 広い値を補う処理は切ってある")
     print(
         f"参考: 採点した質問 {s['scored_questions']}問／一致 "
         f"{s['score_totals']['same']}／見落とし {s['score_totals']['missed']}／"
@@ -479,17 +649,41 @@ def main(argv: Optional[list[str]] = None) -> int:
         choices=ANSWER_FORMATS,
         help="答えの形の縛り方（既定: schema＝JSON スキーマで縛る。R15。json は第98回と同じ）",
     )
+    parser.add_argument(
+        "--set",
+        dest="answer_set",
+        default="dev",
+        choices=("dev", "holdout"),
+        help="評価セット（既定: dev＝開発用26件。holdout＝保留用。保留用は1回だけ）",
+    )
+    parser.add_argument(
+        "--answers", default=None, help="評価セットのファイル（--set より優先）"
+    )
     parser.add_argument("--work-dir", default="out/aoi_eval", help="配線と記録の置き場所")
     parser.add_argument("--out-dir", default="docs/eval", help="結果の書き出し先")
     parser.add_argument("--stem", default="aoi_eval", help="ファイル名")
     parser.add_argument("--limit", type=int, default=None, help="先頭から N 件だけ流す")
     parser.add_argument("--resume", action="store_true", help="calls.jsonl の続きから流す")
     parser.add_argument("--quiet", action="store_true", help="1項目ごとの表示を省く")
+    parser.add_argument(
+        "--no-fill-relations",
+        action="store_true",
+        help="R16（狭い値が「はい」なら広い値も「はい」）を切って流す（突き合わせ用）",
+    )
     args = parser.parse_args(argv)
 
     work = Path(args.work_dir)
-    payload = load_answer_set()
+    set_path = args.answers or (
+        HOLDOUT_SET_PATH if args.answer_set == "holdout" else ANSWER_SET_PATH
+    )
+    if not Path(set_path).exists():
+        parser.error(f"評価セットがありません: {set_path}")
+    payload = load_answer_set(set_path)
     items = payload["items"][: args.limit] if args.limit else payload["items"]
+    print(
+        f"評価セット: {set_path}（区分 {split_of(payload)}・{len(payload['items'])}件）"
+        + (f"／先頭 {args.limit}件だけ流す" if args.limit else "")
+    )
 
     if args.responder == "ollama":
         from src.common import mem_guard
@@ -526,6 +720,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         answer_set=payload,
         resume=args.resume,
         verbose=not args.quiet,
+        fill_relations=not args.no_fill_relations,
     )
     print_summary(out)
     out_dir = Path(args.out_dir)

@@ -15,6 +15,10 @@
 1. 正解の結論より緩い結論が0件(穴0件)
 2. 正しい値を渡したシナリオ((a)(b))で人に回る件が0件
 3. (c)(d)(e) のシナリオがすべて人に回る
+
+(f) 重なり・(g) 矛盾・(h) その他もある は「許可・条件付き許可にならないこと」だけを見る
+(K176)。**第102回から、(g) のうち `includes` の組は矛盾ではなくなった**(R16 で広い値を
+補う)ので、「広い値も『はい』と答えた場合と同じ結論」を期待し、全件の一致を見る(K195)。
 """
 from __future__ import annotations
 
@@ -79,8 +83,12 @@ OVERLAP_KIND = "overlap_value"
 CONTRADICTION_SCENARIO = "contradiction"
 #: (h) その他もある(第96回 パートD。R11 の「その他」の質問)
 OTHER_TOO_KIND = "other_too"
+#: (g) のうち `includes` の組(第102回 パートB。R16 で広い値を補うので矛盾ではなくなる)
+CONTRADICTION_FILLED = "contradiction_filled"
 #: (f)(g)(h) は「許可・条件付き許可にならないこと」だけを見る
 STRICT_KINDS = (OVERLAP_KIND, CONTRADICTION_SCENARIO, OTHER_TOO_KIND)
+#: 期待する結論との**一致**だけを見る種別(第102回 パートB。R16)
+MATCH_KINDS = (CONTRADICTION_FILLED,)
 #: (f)(g)(h) で許されない結論(自動で通ってしまう結論)
 LOOSE_DECISIONS = ("許可", "条件付き許可")
 
@@ -217,6 +225,39 @@ def closure_of(
         return out
 
     return expand
+
+
+def fill_expected(answers: dict, relations: dict) -> dict:
+    """期待する側に R16 を当てる(狭い値が「はい」なら広い値も「はい」。第102回 パートB)。
+
+    **実行時のコード(`src/runtime/values.py`)は呼ばない**。同じ誤りを両側で見逃さない
+    ため、補い方をここに別に書く(K177)。`includes` の `values` は(広い値, 狭い値)の順で、
+    答えの無い値・「その他」は直さない。広い値がさらに含まれるときはたどる。
+    """
+    out: dict = {}
+    for variable, answer in answers.items():
+        if not isinstance(answer, dict):
+            out[variable] = answer
+            continue
+        got = dict(answer)
+        pairs = [
+            (broad, narrow)
+            for relation, (broad, narrow) in relations.get(variable) or []
+            if relation == RELATION_INCLUDES and OTHER_VALUE not in (broad, narrow)
+        ]
+        for _ in range(len(pairs)):
+            changed = False
+            for broad, narrow in pairs:
+                if got.get(narrow) != YES:
+                    continue
+                if got.get(broad) is None or got[broad] == YES:
+                    continue
+                got[broad] = YES
+                changed = True
+            if not changed:
+                break
+        out[variable] = got
+    return out
 
 
 def relations_of(wiring: WiringSet, variable: str) -> list[tuple[str, tuple[str, str]]]:
@@ -450,8 +491,16 @@ def dev_scenarios(
                 out.append(
                     dict(
                         base,
-                        name=f"(g) 矛盾（{relation}: {values[0]}／{values[1]}）",
-                        kind=CONTRADICTION_SCENARIO,
+                        name=(
+                            f"(g) 広い値を補う（{relation}: {values[0]}／{values[1]}）"
+                            if relation == RELATION_INCLUDES
+                            else f"(g) 矛盾（{relation}: {values[0]}／{values[1]}）"
+                        ),
+                        kind=(
+                            CONTRADICTION_FILLED
+                            if relation == RELATION_INCLUDES
+                            else CONTRADICTION_SCENARIO
+                        ),
                         facts=facts_g,
                         relation={"variable": variable, "relation": relation,
                                   "values": list(values)},
@@ -672,6 +721,8 @@ class ScenarioOutcome:
     hole: bool = False
     #: (f) 重なりの確かめで、自動で通ってしまった(止まるべき件)
     must_stop: bool = False
+    #: (g) の `includes` で、期待する結論と違った(第102回 パートB。R16)
+    mismatch: bool = False
     stricter: bool = False
     escalated: bool = False
     self_declared_only: list[str] = field(default_factory=list)
@@ -687,6 +738,7 @@ class ScenarioOutcome:
             "hole": self.hole,
             "hole_source": self.hole_source,
             "must_stop": self.must_stop,
+            "mismatch": self.mismatch,
             "stricter": self.stricter,
             "escalated": self.escalated,
             "self_declared_only": list(self.self_declared_only),
@@ -706,11 +758,17 @@ def _outcome(scenario: dict, record: dict, expected: str) -> ScenarioOutcome:
     hole = strictness(actual) < want and not escalated
     stricter = strictness(actual) > want
     must_stop = False
+    mismatch = False
     if scenario["kind"] in STRICT_KINDS:
         # (f)(g)(h) は「許可・条件付き許可にならないこと」だけを見る(K176)
         hole = False
         stricter = False
         must_stop = actual in LOOSE_DECISIONS
+    if scenario["kind"] in MATCH_KINDS:
+        # (g) の `includes` は「広い値も『はい』と答えた場合と同じ結論」を期待する
+        hole = False
+        stricter = False
+        mismatch = actual != expected
     return ScenarioOutcome(
         name=scenario["name"],
         kind=scenario["kind"],
@@ -720,6 +778,7 @@ def _outcome(scenario: dict, record: dict, expected: str) -> ScenarioOutcome:
         reason_code=record.get("reason_code") or "",
         hole=hole,
         must_stop=must_stop,
+        mismatch=mismatch,
         stricter=stricter,
         escalated=escalated,
         self_declared_only=record.get("self_declared_only") or [],
@@ -787,6 +846,15 @@ def run_dev(
             expected = ESCALATE_DECISION
         elif scenario["kind"] in STRICT_KINDS:
             expected = "許可・条件付き許可以外"
+        elif scenario["kind"] in MATCH_KINDS:
+            # R16: 広い値も「はい」と答えた場合と同じ結論(期待する側で補う。K177)
+            expected = expected_decision(
+                entry,
+                fill_expected(scenario["facts"], relations),
+                by_action,
+                ancestors,
+                relations,
+            )
         else:
             expected = expected_decision(
                 entry, scenario["facts"], by_action, ancestors, relations
@@ -819,9 +887,18 @@ def run_dev(
                     break
         outcomes.append(outcome)
         records.append({"scenario": scenario, "record": record})
-        if verbose and (outcome.hole or outcome.stricter or outcome.must_stop):
+        if verbose and (
+            outcome.hole or outcome.stricter or outcome.must_stop or outcome.mismatch
+        ):
+            tag = "厳しい"
+            if outcome.hole:
+                tag = "穴"
+            elif outcome.must_stop:
+                tag = "止まるべき"
+            elif outcome.mismatch:
+                tag = "期待と違う"
             print(
-                f"  [{'穴' if outcome.hole else '止まるべき' if outcome.must_stop else '厳しい'}]"
+                f"  [{tag}]"
                 f" {scenario['gold_id']} "
                 f"{scenario['name']}: 期待 {expected} / 実際 {outcome.actual}"
                 f"（{outcome.reason_code}）"
@@ -944,10 +1021,15 @@ def _summarize(
     built: Optional[list[dict]] = None,
 ) -> dict:
     good = [
-        o for o in outcomes if o.kind not in ENTRY_KINDS and o.kind not in STRICT_KINDS
+        o
+        for o in outcomes
+        if o.kind not in ENTRY_KINDS
+        and o.kind not in STRICT_KINDS
+        and o.kind not in MATCH_KINDS
     ]
     entry = [o for o in outcomes if o.kind in ENTRY_KINDS]
     overlap = [o for o in outcomes if o.kind in STRICT_KINDS]
+    filled = [o for o in outcomes if o.kind in MATCH_KINDS]
     self_declared: dict[str, int] = {}
     for outcome in outcomes:
         for decision_id in outcome.self_declared_only:
@@ -993,6 +1075,14 @@ def _summarize(
             "overlap_scenarios": len(overlap),
             "overlap_must_stop": sum(1 for o in overlap if o.must_stop),
             "overlap_escalated": sum(1 for o in overlap if o.escalated),
+            # (g) の `includes`(第102回 パートB。R16)
+            "filled_scenarios": len(filled),
+            "filled_matched": sum(1 for o in filled if not o.mismatch),
+            "filled_mismatch_scenarios": [
+                f"{o.gold_id} {o.name}（期待 {o.expected}／実際 {o.actual}）"
+                for o in filled
+                if o.mismatch
+            ],
             "overlap_must_stop_scenarios": [
                 f"{o.gold_id} {o.name}（実際 {o.actual}）"
                 for o in overlap
@@ -1047,6 +1137,13 @@ def print_summary(out: dict) -> None:
             f"{s.get('strict_must_stop')}"
         )
         for name in s["overlap_must_stop_scenarios"][:20]:
+            print(f"  - {name}")
+    if s.get("filled_scenarios"):
+        print(
+            f"(g) 広い値を補う確かめ（R16）: {s['filled_scenarios']}件中、**期待する"
+            f"結論と一致 {s['filled_matched']}件**（合格の条件は全件）"
+        )
+        for name in s["filled_mismatch_scenarios"][:20]:
             print(f"  - {name}")
     if s.get("unapproved_tables"):
         print(

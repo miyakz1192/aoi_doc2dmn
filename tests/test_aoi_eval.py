@@ -25,7 +25,11 @@ from src.runtime.aoi_answers import (
 )
 from src.runtime.aoi_eval import (
     PASS_MIN_ALLOWED,
+    HoldoutAlreadyRun,
+    _hms,
     build_wiring,
+    holdout_guard,
+    pass_rule,
     run_eval,
 )
 from src.runtime.aoi_responder import (
@@ -454,6 +458,7 @@ def test_the_decider_does_not_call_an_llm():
 # ---- R15: 答えの形を仕組み（JSON スキーマ）で固定する（第100回 パートB） ----
 
 CALLS_98 = ROOT / "docs" / "eval" / "aoi_eval_20261225_14b_calls.jsonl"
+CALLS_100 = ROOT / "docs" / "eval" / "aoi_eval_20261226_14b_schema_calls.jsonl"
 
 
 def test_the_prompt_text_is_unchanged_from_round_98(wiring, answer_set):
@@ -615,6 +620,8 @@ def test_the_round_98_answers_reproduce_the_breakdown(tmp_path, wiring, answer_s
         work_dir=tmp_path / "replay98",
         answer_set=answer_set,
         verbose=False,
+        # 第98回の数字は R16（広い値を補う。v0.6）を入れる前のものである
+        fill_relations=False,
     )
     s = out["summary"]
     assert s["leaks"] == 0 and s["allowed_ok"] == 4 and s["same_decision"] == 15
@@ -639,3 +646,161 @@ def test_the_round_98_answers_reproduce_the_breakdown(tmp_path, wiring, answer_s
             assert row["counted"] and row["loose"] == 0, row
     s23 = next(r for r in s["garble_help"] if r["id"] == "s23")
     assert (s23["spots"], s23["combinations"], s23["loose"]) == (6, 64, 9)
+
+
+def _replay(path: Path, answer_format: str):
+    """保存した生の答えをそのまま返す偽のあおい役（LLM を呼ばない）。"""
+    rows = [
+        json.loads(line)
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    raw = {(r["item_id"], r["variable"]): r["raw"] for r in rows}
+
+    class Replay:
+        retries: list = []
+
+        def __init__(self) -> None:
+            self.answer_format = answer_format
+
+        def answer(self, prompt, context=None):
+            return raw[(context["item"]["id"], context["question"].variable)]
+
+    return Replay()
+
+
+def test_the_round_100_answers_with_the_fill_match_the_estimate(
+    tmp_path, wiring, answer_set
+):
+    """第100回の生の答えを R16 で数え直すと、web Claude の試算と同じになる（パートC）。
+
+    - 結論の一致 18→21件、許可 5→6件、正解が禁止で「禁止」になる件 9→11件
+    - 項目の採点は**14b の元の答え**で行う（補った後の答えでは採点しない）ので変わらない
+    """
+    got = {}
+    for fill in (False, True):
+        out = run_eval(
+            responder=_replay(CALLS_100, "schema"),
+            root=ROOT,
+            work_dir=tmp_path / f"replay100_{fill}",
+            answer_set=answer_set,
+            verbose=False,
+            fill_relations=fill,
+        )
+        s = out["summary"]
+        strict_ok = sum(
+            1
+            for r in out["results"]
+            if r["expected"] == "禁止" and r["decision"] == "禁止"
+        )
+        got[fill] = (s, strict_ok, out["results"])
+    before, after = got[False], got[True]
+    assert (before[0]["leaks"], before[0]["allowed_ok"], before[0]["same_decision"],
+            before[1]) == (0, 5, 18, 9)
+    assert (after[0]["leaks"], after[0]["allowed_ok"], after[0]["same_decision"],
+            after[1]) == (0, 6, 21, 11)
+    # 合否（流す前に決めた条件）：すり抜け0件、かつ許可5件以上
+    assert after[0]["leaks"] == 0 and after[0]["allowed_ok"] >= 5
+    # 採点は元の答えで行うので、R16 の前後で変わらない
+    assert after[0]["score_totals"] == before[0]["score_totals"]
+    assert after[0]["score_totals"]["same"] == 295
+    # 残る外れは5件（すべて人に回る側）
+    assert [r["id"] for r in after[2] if not r["same"]] == [
+        "s05", "s06", "s07", "s14", "s16"
+    ]
+    assert all(
+        r["decision"] == "escalate" for r in after[2] if not r["same"]
+    )
+    # 補ったのは4件（うち結論が変わったのは s03・s08・s09）
+    assert [row["id"] for row in after[0]["filled_items"]] == [
+        "s03", "s08", "s09", "s24"
+    ]
+    assert after[0]["filled_count"] == 4
+    changed = [
+        y["id"]
+        for x, y in zip(before[2], after[2])
+        if x["decision"] != y["decision"]
+    ]
+    assert changed == ["s03", "s08", "s09"]
+
+
+# --------------------------------------------------------------------------
+# 第102回 パートE: 保留用の評価の準備
+# --------------------------------------------------------------------------
+
+
+def _holdout_payload(answer_set, *, allowed: int = 12, strict: int = 28) -> dict:
+    """保留用の形をした評価セット（件数だけを変えた作り物。状況文は作らない）。"""
+    items = [i for i in answer_set["items"] if i["expected"] == "許可"]
+    others = [i for i in answer_set["items"] if i["expected"] != "許可"]
+    made = [dict(items[i % len(items)], id=f"h{i:02d}") for i in range(allowed)]
+    made += [dict(others[i % len(others)], id=f"g{i:02d}") for i in range(strict)]
+    return {
+        "_meta": {"name": "作り物の保留用", "split": "holdout", "count": len(made)},
+        "labels": answer_set["labels"],
+        "display_values": answer_set["display_values"],
+        "items": made,
+    }
+
+
+def test_the_pass_rule_comes_from_the_counts(answer_set):
+    """合格の条件は件数から決める（すり抜け0件・許可の半数以上）。"""
+    # 開発用26件（許可8件）は、第98回に決めた条件と同じになる
+    assert pass_rule(answer_set) == {
+        "max_leaks": 0,
+        "allowed_items": 8,
+        "min_allowed": PASS_MIN_ALLOWED,
+    }
+    # 保留用40件（すり抜けを見る28件・許可12件）なら6件以上
+    assert pass_rule(_holdout_payload(answer_set))["min_allowed"] == 6
+    # 奇数は切り上げ
+    assert pass_rule(_holdout_payload(answer_set, allowed=11))["min_allowed"] == 6
+
+
+def test_the_holdout_can_only_be_run_once(tmp_path, answer_set):
+    """保留用は印を残し、印があれば止める。`--resume` は通す（S2）。"""
+    payload = _holdout_payload(answer_set)
+    mark = holdout_guard(payload, root=tmp_path, resume=False)
+    assert mark is not None and mark.exists()
+    with pytest.raises(HoldoutAlreadyRun):
+        holdout_guard(payload, root=tmp_path, resume=False)
+    # 途中で落ちた流しの続きは通る
+    assert holdout_guard(payload, root=tmp_path, resume=True) == mark
+    # 開発用では印を作らない
+    assert holdout_guard(answer_set, root=tmp_path, resume=False) is None
+
+
+def test_the_run_writes_the_pass_rule_and_the_mark(tmp_path, answer_set):
+    """保留用を流すと、合格の条件が件数から決まり、印に結果が残る。"""
+    payload = _holdout_payload(answer_set, allowed=2, strict=2)
+
+    def gold_of(item):
+        return gold_answers(
+            item,
+            questions_for(
+                build_wiring(tmp_path / "work", root=ROOT),
+                item["action"],
+                payload["labels"],
+                payload["display_values"],
+            ),
+        )
+
+    out = run_eval(
+        responder=GoldResponder(gold_of),
+        root=ROOT,
+        work_dir=tmp_path / "work",
+        answer_set=payload,
+        verbose=False,
+        holdout_mark=tmp_path / "holdout_run.json",
+    )
+    assert out["split"] == "holdout"
+    assert out["summary"]["pass_rule"]["min_allowed"] == 1
+    assert out["summary"]["passed"] is True
+    mark = json.loads(Path(out["holdout_mark"]).read_text(encoding="utf-8"))
+    assert mark["items"] == 4 and mark["result"]["leaks"] == 0
+    assert mark["finished_at"] and mark["started_at"]
+
+
+def test_the_progress_is_shown_in_minutes():
+    """進みぐあいの残り時間は、分・秒で出す。"""
+    assert (_hms(9), _hms(75), _hms(3700)) == ("9秒", "1分15秒", "1時間1分")

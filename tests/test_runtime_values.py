@@ -23,6 +23,7 @@ from src.runtime.values import (
     answers_for_table,
     approved_relations_of,
     contradictions_of,
+    fill_by_relation,
     normalize_answer,
 )
 from src.runtime.wiring_set import (
@@ -427,8 +428,12 @@ def test_the_three_kinds_of_contradiction_go_to_a_person():
     assert kinds({"a": YES}) == []
 
 
-def test_a_narrow_yes_with_a_broad_no_stops_that_decision(tmp_path):
-    """R12: 狭い値が「はい」で広い値が「いいえ」（42）なら人に回る。"""
+def test_a_narrow_yes_with_a_broad_no_is_filled(tmp_path):
+    """R16（v0.6 で R12 を改訂）: 狭い値が「はい」で広い値が「いいえ」なら補う。
+
+    第96回〜第100回は、この形（42: 妊産婦 ⊃ 妊娠中の女性）を矛盾として人に回して
+    いた。v0.6 からは広い値を「はい」に直してから判定に渡す。
+    """
     wiring = _wiring(tmp_path)
     answers = _answer(
         worker_category={"妊娠中の女性": YES},  # 妊産婦は「いいえ」のまま
@@ -437,8 +442,142 @@ def test_a_narrow_yes_with_a_broad_no_stops_that_decision(tmp_path):
     )
     record = decide(_request(answers), wiring)
     result = _result(record, MINE)
+    assert not result.get("_contradictions")
+    assert record["decision"] == "禁止"
+    # 補ったことが記録に残り、元の答えは書き換えられていない
+    assert record["collected"]["filled_by_relation"] == [
+        {
+            "narrow": "妊娠中の女性",
+            "broad": "妊産婦",
+            "was": NO,
+            "variable": "worker_category",
+        }
+    ]
+    assert record["collected"]["values"]["worker_category"]["妊産婦"] == NO
+    assert record["collected"]["filled_values"]["worker_category"]["妊産婦"] == YES
+
+
+def test_the_fill_follows_the_four_rows(tmp_path):
+    """R16 の4行を、関数そのもので固定する（広い値, 狭い値）の順。"""
+    relations = [("includes", ("広い", "狭い"))]
+    # 1行目: 狭い＝はい、広い＝いいえ・分からない → 広いを「はい」に直す
+    for was in (NO, UNKNOWN):
+        got, fills = fill_by_relation({"広い": was, "狭い": YES}, relations)
+        assert got == {"広い": YES, "狭い": YES}
+        assert fills == [{"narrow": "狭い", "broad": "広い", "was": was}]
+    # 2行目: 広い値への答えが無い → 直さない（欠けとして人に回る）
+    assert fill_by_relation({"狭い": YES}, relations) == ({"狭い": YES}, [])
+    # 3行目: どちらも「はい」 → そのまま
+    assert fill_by_relation({"広い": YES, "狭い": YES}, relations) == (
+        {"広い": YES, "狭い": YES},
+        [],
+    )
+    # 4行目: 狭い＝いいえ・分からない → そのまま（逆の向きには直さない）
+    for got in (NO, UNKNOWN):
+        assert fill_by_relation({"広い": NO, "狭い": got}, relations) == (
+            {"広い": NO, "狭い": got},
+            [],
+        )
+    # 別物・同義・「その他」は直さない
+    assert fill_by_relation(
+        {"a": NO, "b": YES}, [("distinct", ("a", "b")), ("synonym", ("a", "b"))]
+    ) == ({"a": NO, "b": YES}, [])
+    assert fill_by_relation(
+        {"その他": NO, "狭い": YES}, [("includes", ("その他", "狭い"))]
+    ) == ({"その他": NO, "狭い": YES}, [])
+
+
+def test_the_fill_walks_the_chain():
+    """R16: 広い値がさらに含まれるときは、たどって直す（産後8週間 → 産後1年 → 妊産婦）。"""
+    relations = [
+        ("includes", ("産後1年を経過しない女性労働者", "産後8週間を経過しない女性")),
+        ("includes", ("妊産婦", "産後1年を経過しない女性労働者")),
+    ]
+    answer = {
+        "妊産婦": NO,
+        "産後1年を経過しない女性労働者": NO,
+        "産後8週間を経過しない女性": YES,
+    }
+    got, fills = fill_by_relation(answer, relations)
+    assert got["妊産婦"] == YES and got["産後1年を経過しない女性労働者"] == YES
+    assert [f["broad"] for f in fills] == [
+        "産後1年を経過しない女性労働者",
+        "妊産婦",
+    ]
+    # 逆の順に並んでいても、たどって直す
+    got2, fills2 = fill_by_relation(answer, list(reversed(relations)))
+    assert got2 == got and len(fills2) == 2
+
+
+def test_a_distinct_contradiction_after_the_fill_still_stops(tmp_path):
+    """R16 で補った後に別物の矛盾が出たら、これまでどおり人に回す。"""
+    wiring = _wiring(tmp_path)
+    wiring.facts["worker_category"]["value_relations"].append(
+        {
+            "values": ["妊産婦", "18歳未満の者"],
+            "relation": "distinct",
+            "approved_by": APPROVER,
+        }
+    )
+    answers = _answer(
+        # 妊娠中＝はい（妊産婦は「いいえ」のまま）、18歳未満＝はい
+        worker_category={"妊娠中の女性": YES, "18歳未満の者": YES},
+        exemption_request={"請求した者": YES, "請求のあった": YES},
+        work_type={"深夜労働": YES},
+    )
+    record = decide(_request(answers), wiring)
+    result = _result(record, MINE)
     assert result["reason_code"] == "unknown_fact_value"
+    assert [c["kind"] for c in result["_contradictions"]] == ["distinct"]
+    # 補ってから確かめている（補らなければ別物の矛盾は出ない）
+    assert record["collected"]["filled_by_relation"][0]["broad"] == "妊産婦"
+
+
+def test_an_unapproved_relation_is_not_filled(tmp_path):
+    """承認者のいない関係では補わない（R16）。"""
+    wiring = _wiring(tmp_path, relations=False)
+    for fact in wiring.facts.values():
+        fact["value_relations"] = [
+            {
+                "values": ["妊産婦", "妊娠中の女性"],
+                "relation": "includes",
+                "approved_by": None,
+            }
+        ]
+    answers = _answer(
+        worker_category={"妊娠中の女性": YES},
+        exemption_request={"請求した者": YES, "請求のあった": YES},
+        work_type={"深夜労働": YES},
+    )
+    record = decide(_request(answers), wiring)
+    assert not record["collected"].get("filled_by_relation")
+
+
+def test_the_fill_can_be_switched_off(tmp_path):
+    """突き合わせ用に R16 を切れる（第102回 パートC・パートD）。"""
+    wiring = _wiring(tmp_path)
+    answers = _answer(
+        worker_category={"妊娠中の女性": YES},
+        exemption_request={"請求した者": YES, "請求のあった": YES},
+        work_type={"深夜労働": YES},
+    )
+    record = decide(_request(answers), wiring, fill_relations=False)
+    result = _result(record, MINE)
     assert [c["kind"] for c in result["_contradictions"]] == ["includes"]
+    assert not record["collected"].get("filled_by_relation")
+
+
+def test_a_filled_broad_value_clears_the_declared_unknown(tmp_path):
+    """R16: 補った結果「分からない」が無くなった fact は、人に回る一覧から外す。"""
+    wiring = _wiring(tmp_path)
+    answers = _answer(
+        worker_category={"妊娠中の女性": YES, "妊産婦": UNKNOWN},
+        exemption_request={"請求した者": YES, "請求のあった": YES},
+        work_type={"深夜労働": YES},
+    )
+    record = decide(_request(answers), wiring)
+    assert record["collected"]["declared_unknown"] == []
+    assert record["decision"] == "禁止"
 
 
 def test_a_broad_yes_with_a_narrow_no_does_not_stop(tmp_path):
@@ -857,3 +996,54 @@ def test_every_pair_blocked_at_least_one_scenario():
         / "runtime_scenarios_20261224_v02_dev37_approved.json",
     )
     assert all(p["scenarios_blocked"] >= 1 for p in counted)
+
+
+# --------------------------------------------------------------------------
+# 第102回 パートD: R16 で失う歯止めの数え方（参考の道具）
+# --------------------------------------------------------------------------
+
+
+def test_every_yes_no_combination_of_one_fact_is_tried():
+    """1項目の答えを「はい／いいえ」のすべての組み合わせに変える（元のままも1通り）。"""
+    from src.runtime.answer_flips import yes_no_cases
+
+    answers = {
+        "x": {"a": YES, "b": NO, "その他": NO},
+        "y": {"c": YES, "その他": NO},
+        "name_match": "一致",  # 比較型は対象外
+    }
+    cases = yes_no_cases(answers)
+    assert len(cases) == 2**3 + 2**2
+    assert sum(1 for c in cases if c["same_as_source"]) == 2
+    # 変えた項目以外の答えはそのまま
+    assert all(c["facts"]["name_match"] == "一致" for c in cases)
+    assert {c["variable"] for c in cases} == {"x", "y"}
+    # 値が多い項目は数えない（組み合わせが増えすぎるため）
+    wide = {"x": {str(i): NO for i in range(8)}}
+    assert yes_no_cases(wide) == []
+
+
+def test_the_expected_side_fills_the_same_way():
+    """期待する側の補い方（別に書いてある。K177）が、実行時の補い方と同じになる。"""
+    from src.runtime.scenarios import fill_expected
+
+    relations = {
+        "worker_category": [
+            ("includes", ("妊産婦", "産後1年")),
+            ("includes", ("産後1年", "産後8週間")),
+            ("distinct", ("妊産婦", "18歳未満の者")),
+        ]
+    }
+    cases = [
+        {"妊産婦": NO, "産後1年": NO, "産後8週間": YES, "その他": NO},
+        {"妊産婦": UNKNOWN, "産後1年": YES, "産後8週間": NO, "その他": NO},
+        {"妊産婦": YES, "産後1年": NO, "産後8週間": NO, "その他": NO},
+        {"産後1年": YES, "産後8週間": YES},  # 広い値への答えが無い
+    ]
+    for answer in cases:
+        mine, _ = fill_by_relation(answer, relations["worker_category"])
+        theirs = fill_expected({"worker_category": answer}, relations)
+        assert theirs["worker_category"] == mine, answer
+    # 比較型の答え（値1つ）はそのまま通す
+    assert fill_expected({"name_match": "一致"}, relations)["name_match"] == "一致"
+
