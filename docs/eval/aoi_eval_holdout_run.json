@@ -1,0 +1,19 @@
+{
+  "set": "あおい役の回答の評価セット（保留用40件）",
+  "split": "holdout",
+  "items": 40,
+  "pass_rule": {
+    "max_leaks": 0,
+    "allowed_items": 12,
+    "min_allowed": 6
+  },
+  "started_at": "2026-12-27 17:04:11",
+  "finished_at": "2026-12-27 17:55:47",
+  "result": {
+    "items": 40,
+    "leaks": 0,
+    "allowed_ok": 2,
+    "passed": false,
+    "same_decision": 21
+  }
+}

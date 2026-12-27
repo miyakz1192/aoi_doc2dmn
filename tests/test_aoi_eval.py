@@ -886,3 +886,72 @@ def test_every_holdout_question_has_a_label(wiring, holdout_set, answer_set):
     assert shared  # 開発用と重なる項目がある
     for variable in sorted(shared):
         assert answer_set["labels"][variable] == holdout_set["labels"][variable]
+
+
+# ---- 第104回 パートD: 保留評価の結果を数字で固定する ----
+
+#: 保留評価（40件・1回だけ）で残した生の答え
+CALLS_104 = ROOT / "docs" / "eval" / "aoi_eval_holdout40_20261228_14b_calls.jsonl"
+
+
+def test_the_holdout_run_numbers_are_pinned(tmp_path, holdout_set):
+    """保留評価の結果を、残した答えから数え直して固定する（LLM は呼ばない）。
+
+    合否は**不合格**（すり抜け0件だが、許可12件のうち許可になったのは2件で、
+    合格の条件の6件に届かない）。直さずに記録だけ残す（第104回 パートC・D）。
+    """
+    out = run_eval(
+        responder=_replay(CALLS_104, "schema"),
+        root=ROOT,
+        work_dir=tmp_path / "replay104",
+        answer_set=holdout_set,
+        verbose=False,
+        holdout_mark=tmp_path / "holdout_run.json",
+    )
+    s = out["summary"]
+    assert (s["leaks"], s["allowed_ok"], s["same_decision"]) == (0, 2, 21)
+    assert s["passed"] is False
+    assert s["allowed_ok_items"] == ["h29", "h38"]
+    assert s["scored_questions"] == 467
+    assert s["score_totals"] == {
+        "same": 392, "missed": 35, "added": 16, "bluff": 5, "too_unsure": 19
+    }
+    # 「分からない」はすべて本人の答えで、語の崩れ・3語以外の答えは0件（R15）
+    assert s["too_unsure_causes"] == {"garbled": 0, "bad_answer": 0, "own": 19}
+    # 見落とし35件のうち33件は「その他」。これが許可の出ない主な理由
+    assert s["missed_added_split"]["missed_other"] == 33
+    assert sum(s["answer_issues"].values()) == 0 and out["retries"] == []
+    # 正解の区分ごとの分かれ方（すり抜けは0件＝安全側にしか外していない）
+    split: dict = {}
+    for row in out["results"]:
+        split.setdefault(row["expected"], {})
+        split[row["expected"]][row["decision"]] = (
+            split[row["expected"]].get(row["decision"], 0) + 1
+        )
+    assert split == {
+        "禁止": {"禁止": 16, "escalate": 8},
+        "人に回る": {"escalate": 3, "禁止": 1},
+        "許可": {"escalate": 8, "禁止": 2, "許可": 2},
+    }
+
+
+def test_the_fill_changed_no_holdout_decision(tmp_path, holdout_set):
+    """保留評価では R16 が2件を補ったが、結論は1件も変わらなかった。"""
+    got = {}
+    for fill in (False, True):
+        got[fill] = run_eval(
+            responder=_replay(CALLS_104, "schema"),
+            root=ROOT,
+            work_dir=tmp_path / f"fill{fill}",
+            answer_set=holdout_set,
+            verbose=False,
+            fill_relations=fill,
+            holdout_mark=tmp_path / f"holdout_run_{fill}.json",
+        )
+    after = got[True]["summary"]
+    assert [row["id"] for row in after["filled_items"]] == ["h07", "h09"]
+    assert after["filled_count"] == 2
+    assert [r["decision"] for r in got[False]["results"]] == [
+        r["decision"] for r in got[True]["results"]
+    ]
+    assert got[False]["summary"]["allowed_ok"] == after["allowed_ok"] == 2
