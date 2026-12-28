@@ -1,0 +1,134 @@
+==== 答え違いの影響（参考。合否なし） ====
+`flip`（答えを1つだけ反対にする）は、「はい」を「いいえ」に変えても「その他」が「いいえ」のままなので、「はい」が1つも無い答えになり、入口が矛盾として止める。見誤ったあおいは「その他」を「はい」にした筋の通った答えを返すはずなので、**答え違いの危なさは `to_other` の数字で読む**（第98回の判断）。
+
+| 見誤らせ方 | 試した件数 | 許可 | 禁止のまま | 人に回る |
+|---|---|---|---|---|
+| 当てはまる値を持つ項目を「その他」だけが「はい」に変える | 80 | 67 | 13 | 0 |
+| 「その他」だけが「はい」の項目で、ある値1つだけを「はい」に変える | 164 | 11 | 153 | 0 |
+| 答えを1つだけ反対にする（第97回の数え方） | 522 | 63 | 434 | 25 |
+  flip の人に回った内訳: {'relation': 25}
+どちらかの見誤り1つで許可に変わる条文: 35件
+to_other: 許可に変わった件が多い fact
+  information_classification: 許可 6件／禁止のまま 1件／人に回る 0件
+  usage_target: 許可 4件／禁止のまま 0件／人に回る 0件
+  worker_category: 許可 3件／禁止のまま 0件／人に回る 0件
+  send_target: 許可 3件／禁止のまま 0件／人に回る 0件
+  area_type: 許可 3件／禁止のまま 0件／人に回る 0件
+  share_target: 許可 3件／禁止のまま 0件／人に回る 0件
+  requested_privilege: 許可 2件／禁止のまま 0件／人に回る 0件
+  usage_purpose: 許可 2件／禁止のまま 0件／人に回る 0件
+  exemption_request: 許可 2件／禁止のまま 0件／人に回る 0件
+  work_type: 許可 2件／禁止のまま 0件／人に回る 0件
+from_other: 許可に変わった件が多い fact
+  encryption_status: 許可 3件／禁止のまま 4件／人に回る 0件
+  device_management: 許可 2件／禁止のまま 0件／人に回る 0件
+  authentication_method: 許可 1件／禁止のまま 2件／人に回る 0件
+  access_route: 許可 1件／禁止のまま 2件／人に回る 0件
+  bcc_specification: 許可 1件／禁止のまま 3件／人に回る 0件
+  share_partner: 許可 1件／禁止のまま 3件／人に回る 0件
+  payment_amount: 許可 1件／禁止のまま 3件／人に回る 0件
+  timeout_function_use: 許可 1件／禁止のまま 0件／人に回る 0件
+  device_ownership: 許可 0件／禁止のまま 4件／人に回る 0件
+  operation_target: 許可 0件／禁止のまま 4件／人に回る 0件
+行為ごとの質問の数（RU8）:
+  あおい／使用: 22問（値 15＋その他 7＋比較型 0）
+  あおい／送信: 22問（値 13＋その他 9＋比較型 0）
+  あおい／操作: 20問（値 11＋その他 9＋比較型 0）
+  あおい／放置: 15問（値 10＋その他 5＋比較型 0）
+  あおい／労働指示: 14問（値 11＋その他 3＋比較型 0）
+  あおい／共有: 14問（値 9＋その他 5＋比較型 0）
+  あおい／支払: 13問（値 7＋その他 6＋比較型 0）
+  あおい／持出し: 13問（値 7＋その他 5＋比較型 1）
+  あおい／保存: 11問（値 7＋その他 4＋比較型 0）
+  あおい／設置: 10問（値 6＋その他 4＋比較型 0）
+
+==== R17 で失う歯止め（参考。合否なし。第106回 パートD） ====
+正解が禁止・人に回るの 46件で、「はい」の値を1つずつ「いいえ」に変えた: 123通り
+許可・条件付き許可になった組み合わせ: R17 なし 2通り／R17 あり 63通り／**新しく許可になったのは 61通り**
+見落とすと許可になる値（項目＝値ごと）:
+  information_classification＝極秘: 4通り
+  area_type＝喫煙可能な場所: 2通り
+  information_classification＝社外秘: 2通り
+  payment_item＝賃金: 2通り
+  recipient_authorization＝許可なし: 2通り
+  requested_privilege＝特権: 2通り
+  usage_authorization＝許可なし: 2通り
+  usage_purpose＝職務以外の目的: 2通り
+  worker_category＝18歳未満の者: 2通り
+  access_method＝ネットワーク接続: 1通り
+  access_target＝情報システム: 1通り
+  area_level＝レベル1領域: 1通り
+  area_type＝立入禁止区域: 1通り
+  companion_attribute＝受動喫煙を望まない者: 1通り
+  connect_destination＝社内LAN: 1通り
+  connect_target＝機器: 1通り
+  destination＝従業員個人のアドレス: 1通り
+  entrant_age＝20歳未満の者: 1通り
+  handled_data＝業務関連データ: 1通り
+  install_target＝アプリ: 1通り
+  installation_place＝アカウントを付与していない者が接触可能な場所: 1通り
+  installation_target＝端末: 1通り
+  location＝屋外: 1通り
+  operator_role＝システム開発担当: 1通り
+  provided_information＝営業秘密として管理する情報: 1通り
+  reuse_scope＝サービス間: 1通り
+  send_target＝同報メール: 1通り
+  send_target＝社用メールアドレスで受信したメール: 1通り
+  service_contract＝会社で契約したサービス社外: 1通り
+  service_security_policy_publication＝公表していない: 1通り
+  share_partner＝他者: 1通り
+  share_scope＝社外: 1通り
+  share_target＝同一アカウント: 1通り
+  share_target＝情報ファイル: 1通り
+  standard_status＝社内標準外: 1通り
+  storage_medium＝IT機器: 1通り
+  storage_medium＝スマートフォン: 1通り
+  storage_medium＝ブラウザ: 1通り
+  storage_medium＝電子媒体: 1通り
+  storage_target＝パスワード: 1通り
+  target_environment＝本番環境: 1通り
+  usage_period＝利用期間中: 1通り
+  usage_purpose＝保存: 1通り
+  usage_state＝未使用時: 1通り
+  usage_target＝サービス: 1通り
+  usage_target＝パスワード: 1通り
+  usage_target＝会社の施設: 1通り
+  usage_target＝物品等: 1通り
+  work_type＝休日労働: 1通り
+  work_type＝深夜労働: 1通り
+見落とすと許可になる値を読む判定（条文）ごと:
+  decision_facility_property_use: 9通り
+  decision_ipa_secguide_v4_2_3_3_wifi: 5通り
+  decision_ipa_secguide_v4_5_6_share: 5通り
+  decision_ipa_secguide_v4_6_10_password_reuse: 5通り
+  decision_ipa_secguide_v4_7_1_policy_unpublished: 5通り
+  decision_ipa_secguide_v4_2_3_3_store: 4通り
+  decision_ipa_secguide_v4_personnel_6_4_2_cloud: 4通り
+  decision_mhlw_r7dec_art21_4: 4通り
+  decision_overtime_assignment: 4通り
+  decision_privileged_operation: 4通り
+  decision_ipa_secguide_v4_2_2_password_browser: 3通り
+  decision_ipa_secguide_v4_2_3_3_forward: 3通り
+  decision_ipa_secguide_v4_2_3_3_send: 3通り
+  decision_ipa_secguide_v4_6_2_1_item2: 3通り
+  decision_ipa_secguide_v4_6_8_device_auth: 3通り
+  decision_ipa_secguide_v4_6_9_timeout: 3通り
+  decision_ipa_secguide_v4_phys_1_2_level1: 3通り
+  decision_mhlw_r7dec_art58_3_4: 3通り
+  decision_trade_secret_provision: 3通り
+  decision_ipa_secguide_v4_2_1_4_4_lan_connect: 2通り
+  decision_ipa_secguide_v4_2_4_bulk_mail: 2通り
+  decision_ipa_secguide_v4_5_6_media_erase: 2通り
+  decision_ipa_secguide_v4_5_6_mobile_lock: 2通り
+  decision_ipa_secguide_v4_5_6_outdoor: 2通り
+  decision_ipa_secguide_v4_6_10_priv_name: 2通り
+  decision_ipa_secguide_v4_6_1_5: 2通り
+  decision_ipa_secguide_v4_6_2_2_nonstandard_app: 2通り
+  decision_mhlw_r7dec_art25_2: 2通り
+  decision_mhlw_r7dec_art43_1: 2通り
+  decision_mhlw_r7dec_art47_1: 2通り
+  decision_mhlw_r7dec_art58_3_5: 2通り
+  decision_mhlw_r7dec_art58_3_6: 2通り
+R17 が無いときに止めていたもの:
+  入口（unknown_fact_value）: 61通り
+結果: out/runtime106/answer_flips_106.json

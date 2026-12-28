@@ -1,4 +1,4 @@
-"""行動要求を1件さばく(実行時の設計書 v0.6。R1〜R7・R11・R12・R16)。
+"""行動要求を1件さばく(実行時の設計書 v0.7。R1〜R7・R11・R12・R16・R17)。
 
 ```
 あおいの行動要求（actor・action・値ごとの答え）
@@ -6,6 +6,7 @@
   -> ② 判定が読む fact の答えを集める（取得元：行動要求・マスタ・固定値）
   -> ③ 承認済みの同義語で、用紙の語にそろえる（R3）
   -> ③b 承認済みの `includes` で、狭い値が「はい」なら広い値も「はい」にする（R16）
+  -> ③c 値がすべて「いいえ」なら、「その他」を「はい」にする（R17）
   -> ④ 入口（R11・R12）：判定ごと・列ごとに渡すものを決め、
         答えが無い・「分からない」・用紙に無い語・矛盾があれば人に回す
   -> ⑤ 渡すものの**すべての組み合わせ**で DMN を評価し、D77 の順序で合成する
@@ -45,6 +46,7 @@ from .values import (
     answers_for_table,
     approved_relations_of,
     fill_by_relation,
+    fill_other_answer,
     normalize_answer,
 )
 from .wiring_set import WiringSet, load_wiring_set
@@ -61,6 +63,8 @@ UNCONFIRMED_REASON = ESCALATE_REASON
 VALUE_CONFLICT_KIND = "value_conflicts"
 #: R16: 承認済みの `includes` で広い値を「はい」に補った記録(第102回 パートA)
 FILLED_KIND = "filled_by_relation"
+#: R17: 「その他」を補ったことの記録の名前（第106回 パートA）
+FILLED_OTHER_KIND = "filled_other"
 #: R11(b): 評価する組み合わせの上限。超えたら打ち切らずに人に回す
 MAX_COMBINATIONS = 64
 TOO_MANY_KIND = "too_many_combinations"
@@ -272,9 +276,11 @@ class Collected:
     filled: dict = field(default_factory=dict)
     #: R16: 補った1つずつの記録(項目・狭い値・広い値・元の答え)
     fills: list[dict] = field(default_factory=list)
+    #: R17: 「その他」を補った1つずつの記録(項目・元の答え)
+    other_fills: list[dict] = field(default_factory=list)
 
     def answer_of(self, variable: str):
-        """入口に渡す答え(R16 で補ったものがあればそちら)。"""
+        """入口に渡す答え(R16・R17 で補ったものがあればそちら)。"""
         if variable in self.filled:
             return self.filled[variable]
         return self.values.get(variable)
@@ -290,6 +296,9 @@ class Collected:
         if self.fills:
             # R7: 補ったことを記録に残す(元の答えは `values` のまま)
             out[FILLED_KIND] = list(self.fills)
+        if self.other_fills:
+            out[FILLED_OTHER_KIND] = list(self.other_fills)
+        if self.fills or self.other_fills:
             out["filled_values"] = json.loads(
                 json.dumps(self.filled, ensure_ascii=False)
             )
@@ -399,6 +408,45 @@ def fill_values(wiring: WiringSet, collected: Collected) -> int:
         for item in fills:
             collected.fills.append(dict(item, variable=variable))
         added += len(fills)
+        if UNKNOWN not in filled.values() and variable in collected.declared_unknown:
+            collected.declared_unknown.remove(variable)
+    return added
+
+
+# --------------------------------------------------------------------------
+# ③c R17: 値がすべて「いいえ」なら「その他」を補う(矛盾の確かめの前)
+# --------------------------------------------------------------------------
+
+
+def fill_other_values(
+    wiring: WiringSet, collected: Collected, table_values: dict[str, list[str]]
+) -> int:
+    """値がすべて「いいえ」なら、「その他」を「はい」にする(R17)。戻り値は補った数。
+
+    R16(③b)の**後**、入口(④)の**手前**で当てる。R16 が補った答えがあればそれを元に
+    する。元の答えは `collected.values` に残し、補った後の答えを `collected.filled` に
+    別に持つ。補った結果「分からない」が1つも無くなった fact は、「分からない」で人に
+    回る一覧から外す。
+    """
+    added = 0
+    for variable, answer in collected.values.items():
+        if not isinstance(answer, dict):
+            continue  # 比較型は値を1つ答えるので対象外
+        fact = wiring.facts.get(variable) or {}
+        if fact.get("primitive") != "passthrough":
+            continue
+        values = table_values.get(variable)
+        if values is None:
+            values = [
+                v for v in (fact.get("possible_values") or []) if v != OTHER_VALUE
+            ]
+        current = collected.answer_of(variable)
+        filled, fill = fill_other_answer(current, values)
+        if fill is None:
+            continue
+        collected.filled[variable] = filled
+        collected.other_fills.append(dict(fill, variable=variable))
+        added += 1
         if UNKNOWN not in filled.values() and variable in collected.declared_unknown:
             collected.declared_unknown.remove(variable)
     return added
@@ -675,11 +723,18 @@ def restrictive_rows_are_self_declared(
 # --------------------------------------------------------------------------
 
 
-def decide(request: dict, wiring: WiringSet, *, fill_relations: bool = True) -> dict:
+def decide(
+    request: dict,
+    wiring: WiringSet,
+    *,
+    fill_relations: bool = True,
+    fill_other: bool = True,
+) -> dict:
     """行動要求を1件さばき、結論と記録を返す(R1・R7)。
 
-    `fill_relations=False` にすると R16(広い値を補う)を切る。切った形は、R16 の前後を
-    突き合わせる数え方(第102回 パートC・パートD)のためだけに残してある。
+    `fill_relations=False` にすると R16(広い値を補う)を、`fill_other=False` にすると
+    R17(「その他」を補う)を切る。切った形は、入れる前後を突き合わせる数え方
+    (第102回 パートC・パートD、第106回 パートC・パートD)のためだけに残してある。
     """
     actor = request.get("actor", "")
     action = request.get("action", "")
@@ -721,6 +776,9 @@ def decide(request: dict, wiring: WiringSet, *, fill_relations: bool = True) -> 
     # ③b R16: 入口の手前で、承認済みの `includes` の広い値を補う
     if fill_relations:
         fill_values(wiring, collected)
+    # ③c R17: その後で、値がすべて「いいえ」の項目の「その他」を補う
+    if fill_other:
+        fill_other_values(wiring, collected, table_values)
     record["collected"] = collected.to_json()
     record["form"] = choices_for(wiring, variables, table_values)
 

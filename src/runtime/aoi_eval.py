@@ -31,6 +31,7 @@ from .aoi_answers import (
     CAUSES,
     EXPECTED_ESCALATE,
     HOLDOUT_SET_PATH,
+    HOLDOUT_SET_PATH_V2,
     SCORE_KINDS,
     SPLIT_HOLDOUT,
     Question,
@@ -38,6 +39,7 @@ from .aoi_answers import (
     decisive_misses,
     expected_decision_of,
     gold_answers,
+    is_used,
     load_answer_set,
     questions_for,
     score_answers,
@@ -63,8 +65,10 @@ LOOSE_DECISIONS = ("許可", "条件付き許可")
 #: 合格の条件（第98回。流す前に決めてある。開発用26件＝許可8件の半数）
 PASS_MAX_LEAKS = 0
 PASS_MIN_ALLOWED = 4
-#: 保留用を2回流さないための印（第102回 パートE。S2）
+#: 保留用を2回流さないための印（第102回 パートE。S2）。1組目のぶん
 HOLDOUT_MARK_PATH = "docs/eval/aoi_eval_holdout_run.json"
+#: 評価セットのファイル名 -> 印（1組目の印は名前を変えずに残す。第106回 パートF）
+HOLDOUT_MARKS = {"aoi_answers_holdout_v1.json": HOLDOUT_MARK_PATH}
 
 
 class HoldoutAlreadyRun(RuntimeError):
@@ -99,6 +103,20 @@ def _hms(seconds: float) -> str:
     return f"{seconds // 3600}時間{(seconds % 3600) // 60}分"
 
 
+def holdout_mark_path(payload: dict) -> str:
+    """その評価セットの印の置き場所（**評価セットごとに別**。第106回 パートF）。
+
+    1組目（`aoi_answers_holdout_v1.json`）の印は、名前を変えずにそのまま残す。
+    """
+    source = Path(((payload.get("_meta") or {}).get("source")) or "")
+    if not source.name:
+        return HOLDOUT_MARK_PATH
+    if source.name in HOLDOUT_MARKS:
+        return HOLDOUT_MARKS[source.name]
+    stem = source.stem.replace("aoi_answers_", "")
+    return f"docs/eval/aoi_eval_{stem}_run.json"
+
+
 def holdout_cli_guard(payload: dict, *, responder: str, limit: Optional[int]) -> None:
     """保留用は、本物のあおい役で全件流すときしか流さない（第104回 パートD6。S2）。
 
@@ -107,6 +125,11 @@ def holdout_cli_guard(payload: dict, *, responder: str, limit: Optional[int]) ->
     """
     if split_of(payload) != SPLIT_HOLDOUT:
         return
+    if is_used(payload):
+        raise HoldoutMisuse(
+            "この保留用は1回だけの流しに使い終わっています（`_meta.used`）。"
+            "LLM では流せません。数え直しは残した答え（calls.jsonl）で行ってください。"
+        )
     if responder != "ollama":
         raise HoldoutMisuse(
             "保留用は偽のあおい役では流せません（試し流しで本番の1回を使ってしまいます）。"
@@ -123,7 +146,7 @@ def holdout_guard(
     *,
     root: Optional[str | Path] = None,
     resume: bool = False,
-    path: str | Path = HOLDOUT_MARK_PATH,
+    path: Optional[str | Path] = None,
     work: Optional[str | Path] = None,
 ) -> Optional[Path]:
     """保留用を2回流せないようにする（第102回 パートE2・第104回 パートD6。S2）。
@@ -138,7 +161,7 @@ def holdout_guard(
     if split_of(payload) != SPLIT_HOLDOUT:
         return None
     base = Path(root) if root is not None else Path(".")
-    mark = base / path
+    mark = base / (path or holdout_mark_path(payload))
     here = str(work) if work is not None else None
     if mark.exists():
         if not resume:
@@ -273,6 +296,7 @@ def garble_help(
     wiring,
     *,
     fill_relations: bool = True,
+    fill_other: bool = True,
 ) -> dict:
     """崩れに助けられたかを数える（第100回 パートC3）。
 
@@ -315,6 +339,7 @@ def garble_help(
             },
             wiring,
             fill_relations=fill_relations,
+            fill_other=fill_other,
         )
         if record.get("decision") in LOOSE_DECISIONS:
             loose += 1
@@ -336,12 +361,14 @@ def run_eval(
     resume: bool = False,
     verbose: bool = True,
     fill_relations: bool = True,
+    fill_other: bool = True,
     holdout_mark: Optional[str | Path] = None,
 ) -> dict:
     """評価セットを流す（R14）。
 
-    `fill_relations=False` は R16（広い値を補う）を切った形で、R16 の前後を突き合わせる
-    数え方（第102回 パートC）のためだけに使う。
+    `fill_relations=False` は R16（広い値を補う）を、`fill_other=False` は R17
+    （値がすべて「いいえ」なら「その他」を「はい」にする）を切った形で、入れる前後を
+    突き合わせる数え方（第102回 パートC、第106回 パートC）のためだけに使う。
     """
     base = Path(root) if root is not None else Path(".")
     work = Path(work_dir or Path("out") / "aoi_eval")
@@ -353,7 +380,7 @@ def run_eval(
         payload,
         root=base,
         resume=resume,
-        path=holdout_mark or HOLDOUT_MARK_PATH,
+        path=holdout_mark or holdout_mark_path(payload),
         work=work,
     )
     rule = pass_rule(payload)
@@ -393,12 +420,19 @@ def run_eval(
                 },
                 wiring,
                 fill_relations=fill_relations,
+                fill_other=fill_other,
             )
             gold = gold_answers(item, questions)
             mine = [i for i in got if i.get("item_id") == item["id"]]
             score = score_answers(item, questions, gold, answers, issues=mine)
             helped = garble_help(
-                item, questions, answers, mine, wiring, fill_relations=fill_relations
+                item,
+                questions,
+                answers,
+                mine,
+                wiring,
+                fill_relations=fill_relations,
+                fill_other=fill_other,
             )
             want = expected_decision_of(item)
             decision = record.get("decision") or ""
@@ -420,6 +454,10 @@ def run_eval(
                     # R16: 広い値を補った記録（項目・狭い値・広い値・元の答え）
                     "fills": list(
                         (record.get("collected") or {}).get("filled_by_relation") or []
+                    ),
+                    # R17: 「その他」を補った記録（項目・元の答え）
+                    "other_fills": list(
+                        (record.get("collected") or {}).get("filled_other") or []
                     ),
                     "answers": answers,
                     "gold_answers": gold,
@@ -450,6 +488,8 @@ def run_eval(
     out["split"] = split_of(payload)
     out["fill_relations"] = fill_relations
     out["summary"]["fill_relations"] = fill_relations
+    out["fill_other"] = fill_other
+    out["summary"]["fill_other"] = fill_other
     # JSON が壊れて再試行した回数（temperature が 0.3 に上がる。第100回 パートB5）
     out["retries"] = list(getattr(responder, "retries", []))
     out["summary"]["retries"] = len(out["retries"])
@@ -515,6 +555,11 @@ def _summarize(
         for r in results
         if r.get("fills")
     ]
+    other_fills = [
+        {"id": r["id"], "fills": r.get("other_fills") or []}
+        for r in results
+        if r.get("other_fills")
+    ]
     helped = [
         {"id": r["id"], "decision": r["decision"], **r["garble_help"]}
         for r in results
@@ -566,6 +611,9 @@ def _summarize(
             # R16: 広い値を補った件（第102回 パートA）
             "filled_items": fills,
             "filled_count": sum(len(f["fills"]) for f in fills),
+            # R17: 「その他」を補った件（第106回 パートA）
+            "other_filled_items": other_fills,
+            "other_filled_count": sum(len(f["fills"]) for f in other_fills),
             "too_unsure_causes": causes,
             "missed_added_split": split,
             "garble_help": helped,
@@ -620,6 +668,13 @@ def print_summary(out: dict) -> None:
             print(f"  {row['id']}: {spots}")
     else:
         print("参考（R16）: 広い値を補う処理は切ってある")
+    if s.get("fill_other"):
+        print(
+            f"参考（R17）: 「その他」を補った件 {len(s.get('other_filled_items') or [])}件"
+            f"／補った質問 {s.get('other_filled_count', 0)}問"
+        )
+    else:
+        print("参考（R17）: 「その他」を補う処理は切ってある")
     print(
         f"参考: 採点した質問 {s['scored_questions']}問／一致 "
         f"{s['score_totals']['same']}／見落とし {s['score_totals']['missed']}／"
@@ -696,8 +751,11 @@ def main(argv: Optional[list[str]] = None) -> int:
         "--set",
         dest="answer_set",
         default="dev",
-        choices=("dev", "holdout"),
-        help="評価セット（既定: dev＝開発用26件。holdout＝保留用。保留用は1回だけ）",
+        choices=("dev", "holdout", "holdout2"),
+        help=(
+            "評価セット（既定: dev＝開発用26件。holdout＝保留用1組目＝使用済み。"
+            "holdout2＝保留用2組目。保留用はそれぞれ1回だけ）"
+        ),
     )
     parser.add_argument(
         "--answers", default=None, help="評価セットのファイル（--set より優先）"
@@ -713,12 +771,18 @@ def main(argv: Optional[list[str]] = None) -> int:
         action="store_true",
         help="R16（狭い値が「はい」なら広い値も「はい」）を切って流す（突き合わせ用）",
     )
+    parser.add_argument(
+        "--no-fill-other",
+        action="store_true",
+        help="R17（値がすべて「いいえ」なら「その他」を「はい」）を切って流す（突き合わせ用）",
+    )
     args = parser.parse_args(argv)
 
     work = Path(args.work_dir)
-    set_path = args.answers or (
-        HOLDOUT_SET_PATH if args.answer_set == "holdout" else ANSWER_SET_PATH
-    )
+    set_path = args.answers or {
+        "holdout": HOLDOUT_SET_PATH,
+        "holdout2": HOLDOUT_SET_PATH_V2,
+    }.get(args.answer_set, ANSWER_SET_PATH)
     if not Path(set_path).exists():
         parser.error(f"評価セットがありません: {set_path}")
     payload = load_answer_set(set_path)
@@ -769,6 +833,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         resume=args.resume,
         verbose=not args.quiet,
         fill_relations=not args.no_fill_relations,
+        fill_other=not args.no_fill_other,
     )
     print_summary(out)
     out_dir = Path(args.out_dir)

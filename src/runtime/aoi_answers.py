@@ -31,8 +31,10 @@ from .values import NO, UNKNOWN, YES
 
 #: 承認済みの評価セット(開発用26件)
 ANSWER_SET_PATH = "testdata/aoi_answers/aoi_answers_dev_v1.json"
-#: 保留用の評価セット(第102回 パートE。次の HANDOFF で渡る。まだ無くてよい)
+#: 保留用の評価セット1組目(第104回に1回だけ流して使用済み。以後は開発用)
 HOLDOUT_SET_PATH = "testdata/aoi_answers/aoi_answers_holdout_v1.json"
+#: 保留用の評価セット2組目(第106回 パートF。次の HANDOFF で渡る。まだ無くてよい)
+HOLDOUT_SET_PATH_V2 = "testdata/aoi_answers/aoi_answers_holdout_v2.json"
 #: `_meta.split` の値
 SPLIT_DEV = "dev"
 SPLIT_HOLDOUT = "holdout"
@@ -59,6 +61,8 @@ def load_answer_set(
     """評価セットを読む（内容は変えない）。"""
     base = Path(root) if root is not None else Path(".")
     payload = json.loads((base / path).read_text(encoding="utf-8"))
+    # どのファイルから読んだかを残す(印を評価セットごとに分けるのに使う。第106回 パートF)
+    payload.setdefault("_meta", {})["source"] = str(path)
     for item in payload["items"]:
         for key in ("id", "action", "expected", "text"):
             if not item.get(key):
@@ -69,6 +73,11 @@ def load_answer_set(
 def split_of(payload: dict) -> str:
     """その評価セットの区分(`dev`／`holdout`)。書いていなければ開発用とみなす。"""
     return ((payload.get("_meta") or {}).get("split") or SPLIT_DEV)
+
+
+def is_used(payload: dict) -> bool:
+    """1回だけの流しに使い終わった評価セットか(`_meta.used`。第104回 パートD)。"""
+    return bool((payload.get("_meta") or {}).get("used"))
 
 
 def allowed_count(payload: dict) -> int:

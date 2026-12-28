@@ -24,6 +24,7 @@ from src.runtime.values import (
     approved_relations_of,
     contradictions_of,
     fill_by_relation,
+    fill_other_answer,
     normalize_answer,
 )
 from src.runtime.wiring_set import (
@@ -286,9 +287,13 @@ def test_an_answer_for_a_word_not_on_the_form_goes_to_a_person(tmp_path):
 
 
 def test_an_answer_with_no_yes_at_all_goes_to_a_person(tmp_path):
-    """4行目: 「はい」が1つも無い答えは、矛盾として人に回す。"""
+    """4行目: 「はい」が1つも無い答えは、矛盾として人に回す（R17 を切ったとき）。
+
+    v0.7（R17）からは、値がすべて「いいえ」なら「その他」を機械で「はい」にするので、
+    この行に当たるのは R17 を切ったときだけになる（第106回 パートA）。
+    """
     wiring = _wiring(tmp_path)
-    record = decide(_request(_answer()), wiring)  # すべて「いいえ」
+    record = decide(_request(_answer()), wiring, fill_other=False)  # すべて「いいえ」
     result = _result(record, MINE)
     assert result["reason_code"] == "unknown_fact_value"
     assert result["_contradictions"][0]["kind"] == "no_yes"
@@ -1047,3 +1052,116 @@ def test_the_expected_side_fills_the_same_way():
     # 比較型の答え（値1つ）はそのまま通す
     assert fill_expected({"name_match": "一致"}, relations)["name_match"] == "一致"
 
+
+
+# --------------------------------------------------------------------------
+# R17: 値がすべて「いいえ」なら「その他」を「はい」にする(第106回 パートA)
+# --------------------------------------------------------------------------
+
+#: R17 の確かめに使う用紙の値(「その他」は関数の中で足される)
+_R17_VALUES = ["時間外労働", "休日労働", "深夜労働"]
+
+
+def test_the_other_fill_follows_the_five_rows():
+    """表の5行（直す1行と、直さない4行）を固定する。"""
+    all_no = {v: NO for v in _R17_VALUES}
+    # 1行目: すべて「いいえ」で「その他」が「いいえ」→ 直す
+    out, fill = fill_other_answer(dict(all_no, **{"その他": NO}), _R17_VALUES)
+    assert out["その他"] == YES
+    assert fill == {"value": "その他", "was": NO}
+    # 1行目: 「その他」が「分からない」→ 直す
+    out, fill = fill_other_answer(dict(all_no, **{"その他": UNKNOWN}), _R17_VALUES)
+    assert out["その他"] == YES and fill["was"] == UNKNOWN
+    # 2行目: 「その他」がすでに「はい」→ そのまま
+    out, fill = fill_other_answer(dict(all_no, **{"その他": YES}), _R17_VALUES)
+    assert fill is None and out["その他"] == YES
+    # 3行目: 「その他」への答えが無い → 直さない(欠けとして人に回す)
+    out, fill = fill_other_answer(dict(all_no), _R17_VALUES)
+    assert fill is None and "その他" not in out
+    # 4行目: 「はい」が1つ以上ある → 本人の答えのまま
+    out, fill = fill_other_answer(
+        dict(all_no, **{"深夜労働": YES, "その他": NO}), _R17_VALUES
+    )
+    assert fill is None and out["その他"] == NO
+    # 5行目: 「分からない」や答えの無い値がある（「はい」は無い）→ 直さない
+    out, fill = fill_other_answer(
+        dict(all_no, **{"休日労働": UNKNOWN, "その他": NO}), _R17_VALUES
+    )
+    assert fill is None and out["その他"] == NO
+    short = {"時間外労働": NO, "その他": NO}  # 深夜労働・休日労働の答えが無い
+    out, fill = fill_other_answer(short, _R17_VALUES)
+    assert fill is None and out["その他"] == NO
+
+
+def test_an_answer_for_a_word_not_on_the_form_is_not_filled():
+    """用紙に無い語への答えがある項目は、これまでどおり直さない（人に回す）。"""
+    answer = {v: NO for v in _R17_VALUES}
+    answer["その他"] = NO
+    answer["＠知らない語＠"] = NO
+    out, fill = fill_other_answer(answer, _R17_VALUES)
+    assert fill is None and out["その他"] == NO
+
+
+def test_the_other_fill_does_not_change_the_original(tmp_path):
+    """R17: 補ったことは記録に残し、元の答えは書き換えない。"""
+    wiring = _wiring(tmp_path)
+    answers = _answer(
+        exemption_request={"請求した者": YES, "請求のあった": YES},
+        work_type={"深夜労働": YES},
+    )  # worker_category はすべて「いいえ」
+    record = decide(_request(answers), wiring)
+    collected = record["collected"]
+    assert collected["filled_other"] == [
+        {"value": "その他", "was": NO, "variable": "worker_category"}
+    ]
+    # 元の答えは `values` に残り、補った後の答えは別に持つ
+    assert collected["values"]["worker_category"]["その他"] == NO
+    assert collected["filled_values"]["worker_category"]["その他"] == YES
+    # 「はい」が1つも無い矛盾では止まらない
+    result = _result(record, MINE)
+    assert result.get("_contradictions", []) == []
+    assert result.get("reason_code") != "unknown_fact_value"
+
+
+def test_the_other_fill_can_be_switched_off(tmp_path):
+    """切り替えの口は R16 と別に持つ（突き合わせ用）。"""
+    wiring = _wiring(tmp_path)
+    answers = _answer(
+        exemption_request={"請求した者": YES, "請求のあった": YES},
+        work_type={"深夜労働": YES},
+    )
+    record = decide(_request(answers), wiring, fill_other=False)
+    assert not record["collected"].get("filled_other")
+    assert _result(record, MINE)["_contradictions"][0]["kind"] == "no_yes"
+    # R16 を切っても R17 は働く（口が別であること）
+    record = decide(_request(answers), wiring, fill_relations=False)
+    assert record["collected"]["filled_other"]
+
+
+def test_the_two_fills_work_together(tmp_path):
+    """R16 のあとに R17 を当てる（広い値を補ってから「その他」を見る）。"""
+    wiring = _wiring(tmp_path)
+    answers = _answer(
+        worker_category={"妊娠中の女性": YES, "妊産婦": NO},  # R16 が「妊産婦」を補う
+        exemption_request={"請求した者": YES, "請求のあった": YES},
+    )  # work_type はすべて「いいえ」→ R17 が「その他」を補う
+    record = decide(_request(answers), wiring)
+    collected = record["collected"]
+    assert [f["broad"] for f in collected["filled_by_relation"]] == ["妊産婦"]
+    assert [f["variable"] for f in collected["filled_other"]] == ["work_type"]
+    # R16 が補った項目は、「はい」があるので R17 の対象にならない
+    assert collected["filled_values"]["worker_category"]["その他"] == NO
+    assert collected["filled_values"]["work_type"]["その他"] == YES
+
+
+def test_a_filled_other_clears_the_declared_unknown(tmp_path):
+    """R17: 「その他」が「分からない」だけだった項目は、人に回る一覧から外れる。"""
+    wiring = _wiring(tmp_path)
+    answers = _answer(
+        exemption_request={"請求した者": YES, "請求のあった": YES},
+        work_type={"深夜労働": YES},
+        worker_category={"その他": UNKNOWN},
+    )
+    record = decide(_request(answers), wiring)
+    assert record["collected"]["declared_unknown"] == []
+    assert record["collected"]["filled_other"][0]["was"] == UNKNOWN

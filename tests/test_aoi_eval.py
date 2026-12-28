@@ -16,11 +16,13 @@ import pytest
 from src.runtime.aoi_answers import (
     ANSWER_SET_PATH,
     HOLDOUT_SET_PATH,
+    HOLDOUT_SET_PATH_V2,
     SPLIT_HOLDOUT,
     Question,
     allowed_count,
     expected_decision_of,
     gold_answers,
+    is_used,
     load_answer_set,
     not_scored_of,
     questions_for,
@@ -28,6 +30,7 @@ from src.runtime.aoi_answers import (
     split_of,
 )
 from src.runtime.aoi_eval import (
+    HOLDOUT_MARK_PATH,
     PASS_MIN_ALLOWED,
     HoldoutAlreadyRun,
     HoldoutMisuse,
@@ -35,6 +38,7 @@ from src.runtime.aoi_eval import (
     build_wiring,
     holdout_cli_guard,
     holdout_guard,
+    holdout_mark_path,
     main,
     pass_rule,
     run_eval,
@@ -627,8 +631,9 @@ def test_the_round_98_answers_reproduce_the_breakdown(tmp_path, wiring, answer_s
         work_dir=tmp_path / "replay98",
         answer_set=answer_set,
         verbose=False,
-        # 第98回の数字は R16（広い値を補う。v0.6）を入れる前のものである
+        # 第98回の数字は R16（v0.6）・R17（v0.7）を入れる前のものである
         fill_relations=False,
+        fill_other=False,
     )
     s = out["summary"]
     assert s["leaks"] == 0 and s["allowed_ok"] == 4 and s["same_decision"] == 15
@@ -693,6 +698,8 @@ def test_the_round_100_answers_with_the_fill_match_the_estimate(
             answer_set=answer_set,
             verbose=False,
             fill_relations=fill,
+            # 第102回の数字は R17（v0.7）を入れる前のものである
+            fill_other=False,
         )
         s = out["summary"]
         strict_ok = sum(
@@ -909,6 +916,8 @@ def test_the_holdout_run_numbers_are_pinned(tmp_path, holdout_set):
         work_dir=tmp_path / "replay104",
         answer_set=holdout_set,
         verbose=False,
+        # 第104回に流したときは R17（v0.7）がまだ無かった
+        fill_other=False,
         holdout_mark=tmp_path / "holdout_run.json",
     )
     s = out["summary"]
@@ -949,6 +958,7 @@ def test_the_fill_changed_no_holdout_decision(tmp_path, holdout_set):
             answer_set=holdout_set,
             verbose=False,
             fill_relations=fill,
+            fill_other=False,
             holdout_mark=tmp_path / f"holdout_run_{fill}.json",
         )
     after = got[True]["summary"]
@@ -989,15 +999,16 @@ def test_a_resume_from_another_work_dir_is_stopped(tmp_path, answer_set):
         holdout_guard(payload, root=tmp_path, resume=True, work=tmp_path / "other")
 
 
-def test_the_holdout_cannot_be_tried_out(answer_set, holdout_set):
+def test_the_holdout_cannot_be_tried_out(answer_set):
     """偽のあおい役と `--limit` では、保留用を流せない。"""
+    fresh = _holdout_payload(answer_set)  # まだ使っていない保留用
     for responder in ("gold", "unsure"):
         with pytest.raises(HoldoutMisuse):
-            holdout_cli_guard(holdout_set, responder=responder, limit=None)
+            holdout_cli_guard(fresh, responder=responder, limit=None)
     with pytest.raises(HoldoutMisuse):
-        holdout_cli_guard(holdout_set, responder="ollama", limit=2)
+        holdout_cli_guard(fresh, responder="ollama", limit=2)
     # 本物のあおい役で全件なら通る。開発用は何でも通る
-    assert holdout_cli_guard(holdout_set, responder="ollama", limit=None) is None
+    assert holdout_cli_guard(fresh, responder="ollama", limit=None) is None
     assert holdout_cli_guard(answer_set, responder="gold", limit=2) is None
 
 
@@ -1007,3 +1018,53 @@ def test_the_cli_stops_a_holdout_try_out_before_the_mark(tmp_path):
         main(["--set", "holdout", "--responder", "gold", "--work-dir", str(tmp_path)])
     assert caught.value.code == 2
     assert not (tmp_path / "calls.jsonl").exists()
+
+
+# ---- 第106回 パートF: 2組目の保留用を流せるようにする ----
+
+
+def test_a_used_holdout_cannot_be_run_by_the_llm(holdout_set):
+    """1組目（使用済み）は、印を消しても LLM では流せない（`_meta.used`）。"""
+    assert is_used(holdout_set) is True
+    with pytest.raises(HoldoutMisuse):
+        holdout_cli_guard(holdout_set, responder="ollama", limit=None)
+
+
+def test_the_mark_is_separate_for_each_holdout_set(answer_set, holdout_set):
+    """印は評価セットごとに別にし、1組目の印は名前を変えずに残す。"""
+    assert holdout_mark_path(holdout_set) == HOLDOUT_MARK_PATH
+    second = dict(
+        _holdout_payload(answer_set),
+        _meta={"split": "holdout", "source": HOLDOUT_SET_PATH_V2},
+    )
+    assert (
+        holdout_mark_path(second) == "docs/eval/aoi_eval_holdout_v2_run.json"
+    )
+    assert holdout_mark_path({}) == HOLDOUT_MARK_PATH
+
+
+def test_the_second_holdout_is_guarded_the_same_way(tmp_path, answer_set):
+    """2組目も、完走後の流し直し・違う作業場所・偽のあおい役・`--limit` を止める。"""
+    payload = dict(
+        _holdout_payload(answer_set),
+        _meta={"split": "holdout", "source": HOLDOUT_SET_PATH_V2},
+    )
+    mark = holdout_guard(payload, root=tmp_path, resume=False, work=tmp_path / "w")
+    assert mark == tmp_path / "docs/eval/aoi_eval_holdout_v2_run.json"
+    with pytest.raises(HoldoutAlreadyRun):
+        holdout_guard(payload, root=tmp_path, resume=False, work=tmp_path / "w")
+    with pytest.raises(HoldoutAlreadyRun):
+        holdout_guard(payload, root=tmp_path, resume=True, work=tmp_path / "other")
+    for responder in ("gold", "unsure"):
+        with pytest.raises(HoldoutMisuse):
+            holdout_cli_guard(payload, responder=responder, limit=None)
+    with pytest.raises(HoldoutMisuse):
+        holdout_cli_guard(payload, responder="ollama", limit=1)
+
+
+def test_the_cli_knows_the_second_holdout_set():
+    """`--set holdout2` は2組目のファイルを見る（まだ無ければ、流さずに止まる）。"""
+    with pytest.raises(SystemExit) as caught:
+        main(["--set", "holdout2"])
+    assert caught.value.code == 2
+    assert not (ROOT / HOLDOUT_SET_PATH_V2).exists()

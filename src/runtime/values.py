@@ -31,6 +31,10 @@ v0.3 から、あおいは**値ごとに「はい／いいえ／分からない�
 v0.6(R16)から、入口の手前で**承認済みの `includes` の組だけ**を補う。狭い値が
 「はい」で広い値が「いいえ」「分からない」なら、広い値を「はい」に直してから上の表に
 かける(`fill_by_relation`)。それ以外の値を自動で直すことはしない(R12)。
+
+v0.7(R17)から、その後で**「その他」だけ**を補う。「その他」を除く値がすべて「いいえ」と
+答えられているのに「その他」が「いいえ」「分からない」なら、「その他」を「はい」に直す
+(`fill_other_answer`)。値に「はい」があるときの「その他」は、本人の答えのまま使う。
 """
 from __future__ import annotations
 
@@ -164,6 +168,42 @@ def fill_by_relation(
         if not changed:
             break
     return out, fills
+
+
+def fill_other_answer(
+    answer: dict[str, str], values: Iterable[str]
+) -> tuple[dict[str, str], Optional[dict]]:
+    """値がすべて「いいえ」なら、「その他」を「はい」にする(R17。第106回 パートA)。
+
+    `values` は**用紙に並べた値**(「その他」を含んでいてもいなくてもよい)である。
+
+    | 「その他」を除く値の答え | 「その他」の答え | 扱い |
+    |---|---|---|
+    | すべて「いいえ」 | いいえ・分からない | 「その他」を「はい」に直す |
+    | すべて「いいえ」 | はい | そのまま |
+    | すべて「いいえ」 | 答えが無い | 直さない(欠けとして人に回す) |
+    | 「はい」が1つ以上ある | どれでも | 直さない(本人の答えのまま) |
+    | 「分からない」か、答えの無い値がある | どれでも | 直さない |
+
+    用紙に無い語への答えがある項目は、これまでどおり直さない(人に回す)。戻り値は
+    `(直した後の答え, 直した記録)` で、**元の答えは書き換えない**。
+    """
+    listed = [value for value in values]
+    known = set(listed) | {OTHER_VALUE}
+    out = dict(answer)
+    if any(key not in known for key in answer):
+        return out, None  # 用紙に無い語がある(R11。人に回す)
+    others = [value for value in listed if value != OTHER_VALUE]
+    if not others:
+        return out, None
+    if not all(answer.get(value) == NO for value in others):
+        # 「はい」・「分からない」・答えの無い値があるときは直さない
+        return out, None
+    got = answer.get(OTHER_VALUE)
+    if got is None or got == YES:
+        return out, None
+    out[OTHER_VALUE] = YES
+    return out, {"value": OTHER_VALUE, "was": got}
 
 
 @dataclass

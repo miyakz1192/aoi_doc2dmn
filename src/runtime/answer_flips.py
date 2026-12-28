@@ -17,6 +17,12 @@ R12 の値の関係で「はい」を広げることはしない(見誤った人
 数えられるようにした(`--cost`)。禁止・人に回るはずの答えについて、1項目の答えを
 「はい／いいえ」のすべての組み合わせに変え、R16 のあり・なしで許可になる組み合わせを
 比べる。
+
+第106回 パートD から、**R17(値がすべて「いいえ」なら「その他」を「はい」)で失う歯止め**
+も数えられるようにした(`--cost-other`)。禁止・人に回るはずの**正解の答え**(開発用18件・
+使用済みの保留用28件)について、**「はい」の値を1つずつ「いいえ」に変え**(「その他」は
+答えのまま)、R17 のあり・なしで許可になる組み合わせを比べる。見落とすと許可になる値を、
+項目ごと・判定(条文)ごとに並べる。
 """
 from __future__ import annotations
 
@@ -289,6 +295,173 @@ def print_relation_cost(out: dict) -> None:
         print(f"  {name}: {count}通り")
 
 
+def miss_cases(wiring, *, root: Optional[str | Path] = None) -> list[dict]:
+    """数える元になる「禁止・人に回るはずの正解の答え」を集める(第106回 パートD)。
+
+    開発用26件のうち18件と、使用済みの保留用40件のうち28件(正解が許可でない件)。
+    """
+    from .aoi_answers import (
+        ANSWER_SET_PATH,
+        HOLDOUT_SET_PATH,
+        gold_answers,
+        load_answer_set,
+        questions_for,
+    )
+
+    base = Path(root) if root is not None else Path(".")
+    out: list[dict] = []
+    for path in (ANSWER_SET_PATH, HOLDOUT_SET_PATH):
+        if not (base / path).exists():
+            continue
+        payload = load_answer_set(path, root=base)
+        for item in payload["items"]:
+            if item["expected"] == "許可":
+                continue
+            questions = questions_for(
+                wiring, item["action"], payload["labels"], payload["display_values"]
+            )
+            out.append(
+                {
+                    "name": f"正解の答え {item['id']}",
+                    "actor": "あおい",
+                    "action": item["action"],
+                    "expected": item["expected"],
+                    "facts": gold_answers(item, questions),
+                }
+            )
+    return out
+
+
+def miss_one_yes(answers: dict, *, max_values: int = MAX_COST_VALUES) -> list[dict]:
+    """「はい」の値を1つずつ「いいえ」に変える(「その他」は答えのまま。第106回 パートD)。
+
+    「その他」そのものは変えない(見落とすのは、当てはまる値のほうだから)。値が
+    `max_values` を超える項目は数えない(`--cost` と同じ数え方)。
+    """
+    out: list[dict] = []
+    for variable, answer in answers.items():
+        if not isinstance(answer, dict) or len(answer) > max_values:
+            continue
+        for value, got in answer.items():
+            if got != YES or value == OTHER_VALUE:
+                continue
+            changed = dict(answer, **{value: NO})
+            out.append(
+                {
+                    "variable": variable,
+                    "value": value,
+                    "answer": changed,
+                    "facts": dict(answers, **{variable: changed}),
+                }
+            )
+    return out
+
+
+def _decisions_reading(record: dict, variable: str) -> set[str]:
+    """その項目を読む判定(条文)。見落としで歯止めを失うのはこの判定である。"""
+    out: set[str] = set()
+    for entry in record.get("decisions") or []:
+        if variable in (entry.get("facts_read") or []):
+            out.add(entry.get("decision_id") or "")
+    return out
+
+
+def _stopped_by(record: dict) -> str:
+    """R17 なしのとき、何が止めていたか(入口か、ほかの判定の禁止か)。"""
+    if record.get("decision") == "禁止":
+        return "ほかの判定の禁止"
+    return f"入口（{record.get('reason_code')}）"
+
+
+def run_other_cost(cases: list[dict], wiring) -> dict:
+    """R17(「その他」を補う)で失う歯止めを数える(第106回 パートD。参考)。
+
+    「はい」の値を1つ見落としたとき、R17 の**あり・なし**で許可・条件付き許可になる
+    組み合わせを比べる。新しく許可になった組み合わせを、項目ごと・判定ごとに並べる。
+    """
+    out: dict = {
+        "cases": len(cases),
+        "tried": 0,
+        "loose_without": 0,
+        "loose_with": 0,
+        "new_loose": 0,
+        "by_fact": {},
+        "by_value": {},
+        "by_decision": {},
+        "by_stopper": {},
+        "by_case": {},
+        "rows": [],
+    }
+    for case in cases:
+        for mistake in miss_one_yes(case["facts"]):
+            request = {
+                "actor": case["actor"],
+                "action": case["action"],
+                "request_id": f"{case['name']}::miss::{mistake['variable']}",
+                "facts": mistake["facts"],
+            }
+            without = decide(request, wiring, fill_other=False)
+            with_fill = decide(request, wiring, fill_other=True)
+            loose_without = without.get("decision") in LOOSE_DECISIONS
+            loose_with = with_fill.get("decision") in LOOSE_DECISIONS
+            out["tried"] += 1
+            out["loose_without"] += int(loose_without)
+            out["loose_with"] += int(loose_with)
+            if not (loose_with and not loose_without):
+                continue
+            out["new_loose"] += 1
+            key = mistake["variable"]
+            out["by_fact"][key] = out["by_fact"].get(key, 0) + 1
+            pair = f"{key}＝{mistake['value']}"
+            out["by_value"][pair] = out["by_value"].get(pair, 0) + 1
+            out["by_case"][case["name"]] = out["by_case"].get(case["name"], 0) + 1
+            for decision_id in _decisions_reading(with_fill, key):
+                out["by_decision"][decision_id] = (
+                    out["by_decision"].get(decision_id, 0) + 1
+                )
+            stopped = _stopped_by(without)
+            out["by_stopper"][stopped] = out["by_stopper"].get(stopped, 0) + 1
+            out["rows"].append(
+                {
+                    "case": case["name"],
+                    "action": case["action"],
+                    "variable": mistake["variable"],
+                    "value": mistake["value"],
+                    "without": without.get("decision"),
+                    "with": with_fill.get("decision"),
+                    "stopped_by": _stopped_by(without),
+                    "decisions": sorted(_decisions_reading(with_fill, key)),
+                }
+            )
+    return out
+
+
+def print_other_cost(out: dict) -> None:
+    print("==== R17 で失う歯止め（参考。合否なし。第106回 パートD） ====")
+    print(
+        f"正解が禁止・人に回るの {out['cases']}件で、「はい」の値を1つずつ"
+        f"「いいえ」に変えた: {out['tried']}通り"
+    )
+    print(
+        f"許可・条件付き許可になった組み合わせ: R17 なし {out['loose_without']}通り"
+        f"／R17 あり {out['loose_with']}通り"
+        f"／**新しく許可になったのは {out['new_loose']}通り**"
+    )
+    print("見落とすと許可になる値（項目＝値ごと）:")
+    for pair, count in sorted(out["by_value"].items(), key=lambda kv: (-kv[1], kv[0])):
+        print(f"  {pair}: {count}通り")
+    print("見落とすと許可になる値を読む判定（条文）ごと:")
+    for name, count in sorted(
+        out["by_decision"].items(), key=lambda kv: (-kv[1], kv[0])
+    ):
+        print(f"  {name}: {count}通り")
+    print("R17 が無いときに止めていたもの:")
+    for name, count in sorted(
+        out["by_stopper"].items(), key=lambda kv: (-kv[1], kv[0])
+    ):
+        print(f"  {name}: {count}通り")
+
+
 def _classify(record: dict) -> tuple[str, str]:
     """結論と、人に回った理由の内訳を返す。"""
     decision = record.get("decision") or ""
@@ -446,6 +619,11 @@ def main(argv: Optional[list[str]] = None) -> int:
         action="store_true",
         help="R16（広い値を補う）で失う歯止めも数える（第102回 パートD。参考）",
     )
+    parser.add_argument(
+        "--cost-other",
+        action="store_true",
+        help="R17（「その他」を補う）で失う歯止めも数える（第106回 パートD。参考）",
+    )
     args = parser.parse_args(argv)
 
     out = run_flips(args.result, args.wiring)
@@ -457,6 +635,13 @@ def main(argv: Optional[list[str]] = None) -> int:
         print()
         print_relation_cost(cost)
         out["relation_cost"] = cost
+    if args.cost_other:
+        wiring = load_wiring_set(args.wiring, allow_unapproved=BOOTSTRAP_DECISIONS)
+        attach_relations(wiring, load_value_relations())
+        cost = run_other_cost(miss_cases(wiring), wiring)
+        print()
+        print_other_cost(cost)
+        out["other_cost"] = cost
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{args.stem}.json"
