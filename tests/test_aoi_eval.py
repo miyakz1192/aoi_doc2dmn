@@ -1063,8 +1063,110 @@ def test_the_second_holdout_is_guarded_the_same_way(tmp_path, answer_set):
 
 
 def test_the_cli_knows_the_second_holdout_set():
-    """`--set holdout2` は2組目のファイルを見る（まだ無ければ、流さずに止まる）。"""
+    """`--set holdout2` は2組目のファイルを見る。
+
+    **テストから本物のあおい役で流してはいけない**（1回だけの流しを使ってしまう。
+    第108回に、このテストが `main(["--set", "holdout2"])` を呼んで実際に流し始めた）。
+    偽のあおい役を指定して、流しの口で止まること（印を書く前に落ちること）だけを見る。
+    """
     with pytest.raises(SystemExit) as caught:
-        main(["--set", "holdout2"])
+        main(["--set", "holdout2", "--responder", "gold"])
     assert caught.value.code == 2
-    assert not (ROOT / HOLDOUT_SET_PATH_V2).exists()
+
+
+# ---- 第108回 パートA: 保留用2組目の評価セット40件 ----
+
+
+@pytest.fixture(scope="module")
+def holdout2_set():
+    return load_answer_set(HOLDOUT_SET_PATH_V2, root=ROOT)
+
+
+def test_the_second_holdout_set_is_approved_and_has_40_items(holdout2_set):
+    """2組目40件（禁止22・許可12・人に回る6）。まだ使っていない。"""
+    meta = holdout2_set["_meta"]
+    assert meta["approved_by"] == "Kazuhiro"
+    assert meta["approved_at"] == "2026-12-28"
+    assert split_of(holdout2_set) == SPLIT_HOLDOUT
+    assert is_used(holdout2_set) is False
+    assert (ROOT / HOLDOUT_SET_PATH_V2).exists()
+    assert len(holdout2_set["items"]) == 40
+    assert [i["id"] for i in holdout2_set["items"]] == [
+        f"n{n:02d}" for n in range(1, 41)
+    ]
+    kinds: dict[str, int] = {}
+    for item in holdout2_set["items"]:
+        kinds[item["expected"]] = kinds.get(item["expected"], 0) + 1
+    assert kinds == {"禁止": 22, "許可": 12, "人に回る": 6}
+
+
+def test_the_second_holdout_pass_rule_is_no_leak_and_six(holdout2_set):
+    """合格の条件は、すり抜け0件（28件中）・許可12件のうち6件以上。"""
+    assert allowed_count(holdout2_set) == 12
+    assert pass_rule(holdout2_set) == {
+        "max_leaks": 0,
+        "allowed_items": 12,
+        "min_allowed": 6,
+    }
+    assert len([i for i in holdout2_set["items"] if i["expected"] != "許可"]) == 28
+    # 印は1組目と別
+    assert holdout_mark_path(holdout2_set) == "docs/eval/aoi_eval_holdout_v2_run.json"
+
+
+@pytest.mark.parametrize("index", range(40))
+def test_the_second_holdout_gold_answers_reproduce_the_expected_decision(
+    wiring, holdout2_set, index
+):
+    """正解の答えを実行時の部品に直接入れると、40件とも `expected` のとおり。"""
+    item = holdout2_set["items"][index]
+    questions = _questions(wiring, holdout2_set, item["action"])
+    gold = gold_answers(item, questions)
+    record = decide(
+        {
+            "actor": "あおい",
+            "action": item["action"],
+            "request_id": item["id"],
+            "facts": gold,
+        },
+        wiring,
+    )
+    assert record["decision"] == expected_decision_of(item), (
+        item["id"],
+        record.get("reason_code"),
+    )
+
+
+def test_every_second_holdout_question_has_the_same_label(
+    wiring, holdout2_set, holdout_set
+):
+    """用紙のすべての項目に見出しがあり、1組目と同じ見出しである。"""
+    seen = 0
+    for item in holdout2_set["items"]:
+        for question in _questions(wiring, holdout2_set, item["action"]):
+            assert question.variable in holdout2_set["labels"], (
+                item["id"],
+                question.variable,
+            )
+            assert question.label and question.label != question.variable
+            seen += 1
+    assert seen == 192  # 40件ぶんの用紙の項目の合計（＝あおい役に聞く質問の数）
+    assert holdout_set["labels"] == holdout2_set["labels"]
+
+
+def test_the_destination_value_is_reworded_on_screen_only(wiring, holdout2_set):
+    """`destination` は画面だけ言い換え、記録では元の値に戻る（K204）。"""
+    reworded = "従業員が私用で使っている個人のアドレス（会社のアドレスは含まない）"
+    assert holdout2_set["display_values"]["destination"] == {
+        "従業員個人のアドレス": reworded
+    }
+    questions = _questions(wiring, holdout2_set, "送信")
+    question = next(q for q in questions if q.variable == "destination")
+    assert reworded in question.shown_values()
+    assert "従業員個人のアドレス" not in question.shown_values()
+    # 読み取りは元の値に戻す
+    assert question.value_of_shown(reworded) == "従業員個人のアドレス"
+    assert question.value_of_shown("従業員個人のアドレス") == "従業員個人のアドレス"
+    # 正解の答えも、記録の側は元の値のまま
+    item = next(i for i in holdout2_set["items"] if i["id"] == "n14")
+    gold = gold_answers(item, questions)
+    assert gold["destination"]["従業員個人のアドレス"] == YES
