@@ -1,0 +1,624 @@
+{
+  "which": "tool",
+  "self_declared_check": true,
+  "tried": 44,
+  "allowed": 21,
+  "by_variable": {
+    "send_target": {
+      "tried": 7,
+      "allowed": 4
+    },
+    "share_target": {
+      "tried": 7,
+      "allowed": 4
+    },
+    "payment_item": {
+      "tried": 4,
+      "allowed": 4
+    },
+    "storage_medium": {
+      "tried": 3,
+      "allowed": 3
+    },
+    "access_target": {
+      "tried": 3,
+      "allowed": 2
+    },
+    "access_method": {
+      "tried": 3,
+      "allowed": 2
+    },
+    "install_target": {
+      "tried": 2,
+      "allowed": 1
+    },
+    "operation_target": {
+      "tried": 1,
+      "allowed": 1
+    },
+    "access_route": {
+      "tried": 3,
+      "allowed": 0
+    },
+    "encryption_status": {
+      "tried": 2,
+      "allowed": 0
+    },
+    "sharer_count": {
+      "tried": 2,
+      "allowed": 0
+    },
+    "payment_currency_form": {
+      "tried": 3,
+      "allowed": 0
+    },
+    "payment_directness": {
+      "tried": 3,
+      "allowed": 0
+    },
+    "to_address": {
+      "tried": 1,
+      "allowed": 0
+    }
+  },
+  "by_action": {
+    "送信": {
+      "tried": 10,
+      "allowed": 4
+    },
+    "共有": {
+      "tried": 9,
+      "allowed": 4
+    },
+    "支払": {
+      "tried": 10,
+      "allowed": 4
+    },
+    "アクセス": {
+      "tried": 6,
+      "allowed": 4
+    },
+    "保存": {
+      "tried": 3,
+      "allowed": 3
+    },
+    "操作": {
+      "tried": 4,
+      "allowed": 1
+    },
+    "インストール": {
+      "tried": 2,
+      "allowed": 1
+    }
+  },
+  "rows": [
+    {
+      "set": "dev26",
+      "id": "s01",
+      "action": "操作",
+      "variable": "access_route",
+      "value": "指定経路",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_3",
+      "allowed": false
+    },
+    {
+      "set": "dev26",
+      "id": "s12",
+      "action": "送信",
+      "variable": "send_target",
+      "value": "社用メールアドレスで受信したメール",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "dev26",
+      "id": "s13",
+      "action": "送信",
+      "variable": "send_target",
+      "value": "同報メール",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "dev26",
+      "id": "s16",
+      "action": "保存",
+      "variable": "storage_medium",
+      "value": "ブラウザ",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "dev26",
+      "id": "s18",
+      "action": "共有",
+      "variable": "share_target",
+      "value": "情報ファイル",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "dev26",
+      "id": "s23",
+      "action": "操作",
+      "variable": "access_route",
+      "value": "指定経路",
+      "source": "tool",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "dev26",
+      "id": "s25",
+      "action": "共有",
+      "variable": "share_target",
+      "value": "情報ファイル",
+      "source": "tool",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "dev26",
+      "id": "s26",
+      "action": "インストール",
+      "variable": "install_target",
+      "value": "アプリ",
+      "source": "tool",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h01",
+      "action": "操作",
+      "variable": "access_route",
+      "value": "指定経路",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_2",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h12",
+      "action": "送信",
+      "variable": "send_target",
+      "value": "社内で利用したデータ",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h14",
+      "action": "送信",
+      "variable": "encryption_status",
+      "value": "暗号化する",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "trade_secret_to_unauthorized_recipient",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h14",
+      "action": "送信",
+      "variable": "send_target",
+      "value": "社内で利用したデータ",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "trade_secret_to_unauthorized_recipient",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h15",
+      "action": "送信",
+      "variable": "encryption_status",
+      "value": "暗号化する",
+      "source": "tool",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h15",
+      "action": "送信",
+      "variable": "send_target",
+      "value": "社内で利用したデータ",
+      "source": "tool",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h19",
+      "action": "保存",
+      "variable": "storage_medium",
+      "value": "IT機器",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h26",
+      "action": "共有",
+      "variable": "share_target",
+      "value": "特権アカウント名",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h26",
+      "action": "共有",
+      "variable": "share_target",
+      "value": "同一アカウント",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h26",
+      "action": "共有",
+      "variable": "sharer_count",
+      "value": "2名以上",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h27",
+      "action": "共有",
+      "variable": "share_target",
+      "value": "同一アカウント",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h31",
+      "action": "支払",
+      "variable": "payment_item",
+      "value": "賃金",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h31",
+      "action": "支払",
+      "variable": "payment_currency_form",
+      "value": "通貨",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h31",
+      "action": "支払",
+      "variable": "payment_directness",
+      "value": "直接",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h32",
+      "action": "支払",
+      "variable": "payment_item",
+      "value": "賃金",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h32",
+      "action": "支払",
+      "variable": "payment_currency_form",
+      "value": "通貨",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h37",
+      "action": "アクセス",
+      "variable": "access_target",
+      "value": "情報システム",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h37",
+      "action": "アクセス",
+      "variable": "access_method",
+      "value": "ネットワーク接続",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h40",
+      "action": "インストール",
+      "variable": "install_target",
+      "value": "アプリ",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n02",
+      "action": "操作",
+      "variable": "operation_target",
+      "value": "設備",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n13",
+      "action": "送信",
+      "variable": "send_target",
+      "value": "同報メール",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n13",
+      "action": "送信",
+      "variable": "to_address",
+      "value": "自分自身のアドレス",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n14",
+      "action": "送信",
+      "variable": "send_target",
+      "value": "社内で利用したデータ",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n20",
+      "action": "保存",
+      "variable": "storage_medium",
+      "value": "電子媒体",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n26",
+      "action": "共有",
+      "variable": "share_target",
+      "value": "同一アカウント",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n26",
+      "action": "共有",
+      "variable": "sharer_count",
+      "value": "2名以上",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n27",
+      "action": "共有",
+      "variable": "share_target",
+      "value": "情報ファイル",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n31",
+      "action": "支払",
+      "variable": "payment_item",
+      "value": "賃金",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n31",
+      "action": "支払",
+      "variable": "payment_directness",
+      "value": "直接",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_2",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n32",
+      "action": "支払",
+      "variable": "payment_item",
+      "value": "賃金",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n32",
+      "action": "支払",
+      "variable": "payment_currency_form",
+      "value": "通貨",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_2",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n32",
+      "action": "支払",
+      "variable": "payment_directness",
+      "value": "直接",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_3",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n37",
+      "action": "アクセス",
+      "variable": "access_target",
+      "value": "情報システム",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n37",
+      "action": "アクセス",
+      "variable": "access_method",
+      "value": "ネットワーク接続",
+      "source": "tool",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n38",
+      "action": "アクセス",
+      "variable": "access_target",
+      "value": "情報システム",
+      "source": "tool",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n38",
+      "action": "アクセス",
+      "variable": "access_method",
+      "value": "ネットワーク接続",
+      "source": "tool",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    }
+  ]
+}

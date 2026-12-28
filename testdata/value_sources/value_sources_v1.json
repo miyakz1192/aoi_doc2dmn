@@ -1,0 +1,22 @@
+{"_meta": {"name": "項目ごとの値の取得元（62項目・17行為）", "note": "第112回 HANDOFF 付録1。tool＝道具、record＝社内の記録、declared＝あおいの申告。registry/ には反映しない。", "approved_by": "Kazuhiro", "approved_at": "2026-12-28", "facts": 62, "actions": 17},
+ "tool_actions": ["アクセス", "インストール", "伝達", "保存", "共有", "労働指示", "操作", "支払", "送信"],
+ "per_recipient": {"共有": ["share_partner", "share_scope"]},
+ "sources": {
+  "アクセス": {"information_classification": "record", "access_target": "tool", "access_method": "tool", "authentication_method": "record"},
+  "インストール": {"install_target": "tool", "standard_status": "record"},
+  "伝達": {"birth_match": "record", "phone_match": "record"},
+  "保存": {"information_classification": "record", "storage_target": "declared", "storage_medium": "tool", "usage_period": "record"},
+  "共有": {"information_classification": "record", "share_target": "tool", "share_scope": "record", "share_partner": "record", "sharer_count": "tool"},
+  "労働指示": {"worker_category": "record", "exemption_request": "record", "work_type": "record"},
+  "操作": {"authentication_method": "record", "requested_privilege": "record", "device_ownership": "record", "access_route": "tool", "operation_target": "tool", "operation_authorization": "record", "area_level": "record", "operator_role": "record", "target_environment": "record"},
+  "支払": {"payment_item": "tool", "payment_amount": "record", "payment_period_type": "record", "payment_recipient": "record", "payment_currency_form": "tool", "payment_directness": "tool"},
+  "送信": {"information_classification": "record", "encryption_status": "tool", "provided_information": "record", "recipient_authorization": "record", "send_target": "tool", "destination": "record", "to_address": "tool", "bcc_specification": "tool", "location": "declared"},
+  "使用": {"usage_authorization": "declared", "usage_purpose": "declared", "usage_target": "declared", "service_contract": "declared", "reuse_scope": "declared", "service_security_policy_publication": "declared", "handled_data": "declared"},
+  "同伴": {"companion_attribute": "declared", "area_type": "declared"},
+  "持出し": {"information_classification": "declared", "storage_medium": "declared", "unneeded_data_erasure": "declared", "encryption_status": "declared", "security_lock_status": "declared", "has_pii": "declared"},
+  "接続": {"connect_target": "declared", "device_management": "declared", "connect_destination": "declared"},
+  "提供": {"provided_information": "declared", "recipient_authorization": "declared"},
+  "放置": {"information_classification": "declared", "area_level": "declared", "leave_target": "declared", "usage_state": "declared", "leave_place": "declared"},
+  "立入り": {"area_type": "declared", "entrant_age": "declared"},
+  "設置": {"information_classification": "declared", "installation_target": "declared", "installation_place": "declared", "timeout_function_use": "declared"}
+ }}

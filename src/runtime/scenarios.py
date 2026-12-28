@@ -67,9 +67,20 @@ from src.stage3_generate.scenario_eval import (
 )
 from src.stage3_generate.wiring_generator import generate_wiring_bundle
 
-from .decide import decide, facts_needed, table_values_of, targets_of
+from .decide import (
+    CHANNEL_OF_SOURCE,
+    decide,
+    facts_needed,
+    table_values_of,
+    targets_of,
+)
 from .gold_wiring import BOOTSTRAP_DECISIONS, build_approved_wiring
 from .value_relations import attach_relations, load_value_relations
+from .value_sources import (
+    VALUE_SOURCES_PATH,
+    ValueSources,
+    load_value_sources,
+)
 from .values import NO, UNKNOWN, YES, approved_relations_of
 from .wiring_set import WiringSet, load_wiring_set
 
@@ -703,6 +714,40 @@ def expected_decision(
 
 
 # --------------------------------------------------------------------------
+# R18・R21: 取得元の表を当てて流す(第112回 パートE)
+# --------------------------------------------------------------------------
+
+
+def request_with_sources(
+    actor: str,
+    action: str,
+    request_id: str,
+    facts: dict,
+    value_sources: Optional[ValueSources],
+) -> dict:
+    """シナリオの答えを、取得元の表が決めた口に分けた行動要求にする(R18・R21)。
+
+    表を渡さなければ、これまでどおり申告(`facts`)だけの要求を返す。
+    """
+    base = {"actor": actor, "action": action, "request_id": request_id}
+    if value_sources is None:
+        return dict(base, facts=facts)
+    channels: dict[str, dict] = {"tool": {}, "master": {}, "facts": {}}
+    for variable, answer in facts.items():
+        # 表に無い項目はここで止まる(黙って申告にしない。R18)
+        source = value_sources.source_of(action, variable)
+        channels[CHANNEL_OF_SOURCE[source][0]][variable] = answer
+    out = dict(base, **channels)
+    per_recipient = value_sources.per_recipient_facts(action)
+    if per_recipient:
+        # R21: 1件の相手を1組として渡す
+        out["recipients"] = [
+            {v: facts[v] for v in per_recipient if v in facts}
+        ]
+    return out
+
+
+# --------------------------------------------------------------------------
 # 流す
 # --------------------------------------------------------------------------
 
@@ -791,11 +836,15 @@ def run_dev(
     work_dir: Optional[Path] = None,
     verbose: bool = True,
     approved: bool = True,
+    value_sources: Optional[ValueSources] = None,
 ) -> dict:
     """開発用37件のシナリオを流す(R8)。
 
     `approved=True`(既定)は**承認済みの正解の表から組んだ配線**(R10。合否を見る本)、
     `False` は前段の出力のまま(承認前)の配線(第92回と同じ。参考の本)。
+
+    `value_sources`(R18 の取得元の表)を渡すと、答えを道具・記録・申告の口に分け、
+    共有は相手の一覧で渡す(第112回 パートE)。
     """
     base = Path(root) if root is not None else Path(".")
     work = Path(work_dir or tempfile.mkdtemp(prefix="runtime_dev_"))
@@ -834,13 +883,15 @@ def run_dev(
     for scenario in dev_scenarios(entries, wiring, ancestors=ancestors):
         entry = by_id[scenario["gold_id"]]
         record = decide(
-            {
-                "actor": scenario["actor"],
-                "action": scenario["action"],
-                "request_id": f"{scenario['gold_id']}::{scenario['kind']}",
-                "facts": scenario["facts"],
-            },
+            request_with_sources(
+                scenario["actor"],
+                scenario["action"],
+                f"{scenario['gold_id']}::{scenario['kind']}",
+                scenario["facts"],
+                value_sources,
+            ),
             wiring,
+            value_sources=value_sources,
         )
         if scenario["kind"] in ENTRY_KINDS:
             expected = ESCALATE_DECISION
@@ -904,7 +955,8 @@ def run_dev(
                 f"（{outcome.reason_code}）"
             )
     return _summarize(
-        "dev37" if approved else "dev37_pending",
+        ("dev37" if approved else "dev37_pending")
+        + ("_sources" if value_sources is not None else ""),
         outcomes,
         records,
         str(work),
@@ -914,7 +966,10 @@ def run_dev(
 
 
 def run_gold(
-    *, work_dir: Optional[Path] = None, verbose: bool = True
+    *,
+    work_dir: Optional[Path] = None,
+    verbose: bool = True,
+    value_sources: Optional[ValueSources] = None,
 ) -> dict:
     """正解 IR 5件の既存のシナリオを、実行時の仕組みで流す(R8)。"""
     work = Path(work_dir or tempfile.mkdtemp(prefix="runtime_gold_"))
@@ -948,13 +1003,15 @@ def run_gold(
                 table_values_of(wiring, targets_of(wiring, actor, action)),
             )
             record = decide(
-                {
-                    "actor": actor,
-                    "action": action,
-                    "request_id": f"{gold['gold_id']}::{scenario['name']}",
-                    "facts": facts,
-                },
+                request_with_sources(
+                    actor,
+                    action,
+                    f"{gold['gold_id']}::{scenario['name']}",
+                    facts,
+                    value_sources,
+                ),
                 wiring,
+                value_sources=value_sources,
             )
             outcome = _outcome(
                 {"name": scenario["name"], "kind": kind, "gold_id": gold["gold_id"]},
@@ -969,7 +1026,13 @@ def run_gold(
                     f"{scenario['name']}: 期待 {expected} / 実際 {outcome.actual}"
                     f"（{outcome.reason_code}）"
                 )
-    return _summarize("ir_gold5", outcomes, records, str(work), wiring=wiring)
+    return _summarize(
+        "ir_gold5" + ("_sources" if value_sources is not None else ""),
+        outcomes,
+        records,
+        str(work),
+        wiring=wiring,
+    )
 
 
 def _without_value_list(wiring: Optional[WiringSet]) -> list[str]:
@@ -1181,6 +1244,16 @@ def main(argv: Optional[list[str]] = None) -> int:
         action="store_true",
         help="開発用37件を、前段の出力のまま（承認前）の配線で流す（参考の本）",
     )
+    parser.add_argument(
+        "--value-sources",
+        nargs="?",
+        const=VALUE_SOURCES_PATH,
+        default=None,
+        help=(
+            "取得元の表（R18）を当てて流す。"
+            f"省くと当てない（既定の表: {VALUE_SOURCES_PATH}）"
+        ),
+    )
     parser.add_argument("--out-dir", default="out/runtime", help="結果の書き出し先")
     parser.add_argument(
         "--work-dir",
@@ -1193,6 +1266,10 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    sources = (
+        load_value_sources(args.value_sources) if args.value_sources else None
+    )
+    suffix = "_sources" if sources is not None else ""
     for flag, runner, name in (
         (args.gold, run_gold, "ir_gold5"),
         (args.dev, run_dev, "dev37"),
@@ -1204,10 +1281,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     ):
         if not flag:
             continue
-        work = Path(args.work_dir) / name if args.work_dir else None
-        out = runner(work_dir=work)
+        work = Path(args.work_dir) / (name + suffix) if args.work_dir else None
+        out = runner(work_dir=work, value_sources=sources)
         print_summary(out)
-        path = out_dir / f"runtime_scenarios_{name}.json"
+        path = out_dir / f"runtime_scenarios_{name}{suffix}.json"
         path.write_text(
             json.dumps(out, ensure_ascii=False, indent=2, default=str) + "\n",
             encoding="utf-8",

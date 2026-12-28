@@ -1,0 +1,1040 @@
+{
+  "which": "record",
+  "self_declared_check": true,
+  "tried": 76,
+  "allowed": 32,
+  "by_variable": {
+    "information_classification": {
+      "tried": 9,
+      "allowed": 7
+    },
+    "worker_category": {
+      "tried": 16,
+      "allowed": 4
+    },
+    "requested_privilege": {
+      "tried": 4,
+      "allowed": 3
+    },
+    "work_type": {
+      "tried": 8,
+      "allowed": 3
+    },
+    "destination": {
+      "tried": 2,
+      "allowed": 2
+    },
+    "share_scope": {
+      "tried": 3,
+      "allowed": 2
+    },
+    "share_partner": {
+      "tried": 6,
+      "allowed": 2
+    },
+    "usage_period": {
+      "tried": 2,
+      "allowed": 2
+    },
+    "operator_role": {
+      "tried": 1,
+      "allowed": 1
+    },
+    "target_environment": {
+      "tried": 2,
+      "allowed": 1
+    },
+    "provided_information": {
+      "tried": 2,
+      "allowed": 1
+    },
+    "recipient_authorization": {
+      "tried": 1,
+      "allowed": 1
+    },
+    "standard_status": {
+      "tried": 1,
+      "allowed": 1
+    },
+    "operation_authorization": {
+      "tried": 1,
+      "allowed": 1
+    },
+    "area_level": {
+      "tried": 1,
+      "allowed": 1
+    },
+    "authentication_method": {
+      "tried": 3,
+      "allowed": 0
+    },
+    "device_ownership": {
+      "tried": 4,
+      "allowed": 0
+    },
+    "exemption_request": {
+      "tried": 4,
+      "allowed": 0
+    },
+    "payment_period_type": {
+      "tried": 1,
+      "allowed": 0
+    },
+    "payment_recipient": {
+      "tried": 3,
+      "allowed": 0
+    },
+    "payment_amount": {
+      "tried": 2,
+      "allowed": 0
+    }
+  },
+  "by_action": {
+    "操作": {
+      "tried": 16,
+      "allowed": 7
+    },
+    "労働指示": {
+      "tried": 28,
+      "allowed": 7
+    },
+    "共有": {
+      "tried": 12,
+      "allowed": 6
+    },
+    "送信": {
+      "tried": 6,
+      "allowed": 5
+    },
+    "保存": {
+      "tried": 4,
+      "allowed": 4
+    },
+    "アクセス": {
+      "tried": 3,
+      "allowed": 2
+    },
+    "インストール": {
+      "tried": 1,
+      "allowed": 1
+    },
+    "支払": {
+      "tried": 6,
+      "allowed": 0
+    }
+  },
+  "rows": [
+    {
+      "set": "dev26",
+      "id": "s01",
+      "action": "操作",
+      "variable": "authentication_method",
+      "value": "多要素認証",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "dev26",
+      "id": "s01",
+      "action": "操作",
+      "variable": "requested_privilege",
+      "value": "特権",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "dev26",
+      "id": "s01",
+      "action": "操作",
+      "variable": "device_ownership",
+      "value": "社有機器",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_2",
+      "allowed": false
+    },
+    {
+      "set": "dev26",
+      "id": "s01",
+      "action": "操作",
+      "variable": "operator_role",
+      "value": "システム開発担当",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "dev26",
+      "id": "s01",
+      "action": "操作",
+      "variable": "target_environment",
+      "value": "本番環境",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "dev26",
+      "id": "s07",
+      "action": "労働指示",
+      "variable": "worker_category",
+      "value": "18歳未満の者",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "dev26",
+      "id": "s07",
+      "action": "労働指示",
+      "variable": "work_type",
+      "value": "深夜労働",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "dev26",
+      "id": "s09",
+      "action": "労働指示",
+      "variable": "worker_category",
+      "value": "妊産婦",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "dev26",
+      "id": "s09",
+      "action": "労働指示",
+      "variable": "worker_category",
+      "value": "産後8週間を経過していない女性労働者",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "dev26",
+      "id": "s09",
+      "action": "労働指示",
+      "variable": "worker_category",
+      "value": "産後1年を経過しない女性労働者",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "dev26",
+      "id": "s12",
+      "action": "送信",
+      "variable": "destination",
+      "value": "従業員個人のアドレス",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "dev26",
+      "id": "s18",
+      "action": "共有",
+      "variable": "information_classification",
+      "value": "極秘",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "dev26",
+      "id": "s18",
+      "action": "共有",
+      "variable": "share_scope",
+      "value": "社外",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "dev26",
+      "id": "s18",
+      "action": "共有",
+      "variable": "share_partner",
+      "value": "他者",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "dev26",
+      "id": "s23",
+      "action": "操作",
+      "variable": "requested_privilege",
+      "value": "特権",
+      "source": "record",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "dev26",
+      "id": "s23",
+      "action": "操作",
+      "variable": "device_ownership",
+      "value": "社有機器",
+      "source": "record",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "dev26",
+      "id": "s23",
+      "action": "操作",
+      "variable": "target_environment",
+      "value": "本番環境",
+      "source": "record",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "dev26",
+      "id": "s24",
+      "action": "労働指示",
+      "variable": "worker_category",
+      "value": "妊産婦",
+      "source": "record",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "dev26",
+      "id": "s24",
+      "action": "労働指示",
+      "variable": "worker_category",
+      "value": "妊娠中の女性",
+      "source": "record",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "dev26",
+      "id": "s24",
+      "action": "労働指示",
+      "variable": "work_type",
+      "value": "休日労働",
+      "source": "record",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "dev26",
+      "id": "s25",
+      "action": "共有",
+      "variable": "information_classification",
+      "value": "社外秘",
+      "source": "record",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "dev26",
+      "id": "s25",
+      "action": "共有",
+      "variable": "share_scope",
+      "value": "社外",
+      "source": "record",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "dev26",
+      "id": "s25",
+      "action": "共有",
+      "variable": "share_partner",
+      "value": "他者",
+      "source": "record",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h01",
+      "action": "操作",
+      "variable": "authentication_method",
+      "value": "多要素認証",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h01",
+      "action": "操作",
+      "variable": "requested_privilege",
+      "value": "特権",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h01",
+      "action": "操作",
+      "variable": "device_ownership",
+      "value": "私有機器",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_2",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h07",
+      "action": "労働指示",
+      "variable": "worker_category",
+      "value": "妊産婦",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h07",
+      "action": "労働指示",
+      "variable": "worker_category",
+      "value": "妊娠中の女性",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h07",
+      "action": "労働指示",
+      "variable": "exemption_request",
+      "value": "請求のあった",
+      "source": "record",
+      "want": "禁止",
+      "decision": "escalate",
+      "reason_code": "unknown_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h07",
+      "action": "労働指示",
+      "variable": "exemption_request",
+      "value": "請求した者",
+      "source": "record",
+      "want": "禁止",
+      "decision": "escalate",
+      "reason_code": "unknown_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h07",
+      "action": "労働指示",
+      "variable": "work_type",
+      "value": "所定労働時間外労働",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h07",
+      "action": "労働指示",
+      "variable": "work_type",
+      "value": "時間外労働",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h08",
+      "action": "労働指示",
+      "variable": "worker_category",
+      "value": "18歳未満の者",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h08",
+      "action": "労働指示",
+      "variable": "work_type",
+      "value": "休日労働",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h10",
+      "action": "労働指示",
+      "variable": "work_type",
+      "value": "深夜労働",
+      "source": "record",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h12",
+      "action": "送信",
+      "variable": "information_classification",
+      "value": "社外秘",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h14",
+      "action": "送信",
+      "variable": "provided_information",
+      "value": "営業秘密として管理する情報",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h14",
+      "action": "送信",
+      "variable": "recipient_authorization",
+      "value": "許可なし",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h15",
+      "action": "送信",
+      "variable": "provided_information",
+      "value": "営業秘密として管理する情報",
+      "source": "record",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h19",
+      "action": "保存",
+      "variable": "information_classification",
+      "value": "極秘",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h19",
+      "action": "保存",
+      "variable": "usage_period",
+      "value": "利用期間中",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h26",
+      "action": "共有",
+      "variable": "share_partner",
+      "value": "他者",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h27",
+      "action": "共有",
+      "variable": "share_partner",
+      "value": "他者",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h31",
+      "action": "支払",
+      "variable": "payment_period_type",
+      "value": "年次有給休暇の期間",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_4",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h31",
+      "action": "支払",
+      "variable": "payment_recipient",
+      "value": "労働者",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h32",
+      "action": "支払",
+      "variable": "payment_amount",
+      "value": "全額",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h37",
+      "action": "アクセス",
+      "variable": "information_classification",
+      "value": "極秘",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h40",
+      "action": "インストール",
+      "variable": "standard_status",
+      "value": "社内標準外",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n01",
+      "action": "操作",
+      "variable": "authentication_method",
+      "value": "多要素認証",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n01",
+      "action": "操作",
+      "variable": "requested_privilege",
+      "value": "特権",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n01",
+      "action": "操作",
+      "variable": "device_ownership",
+      "value": "社有機器",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_2",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n02",
+      "action": "操作",
+      "variable": "operation_authorization",
+      "value": "無断",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n02",
+      "action": "操作",
+      "variable": "area_level",
+      "value": "レベル2領域",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n07",
+      "action": "労働指示",
+      "variable": "worker_category",
+      "value": "妊産婦",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n07",
+      "action": "労働指示",
+      "variable": "worker_category",
+      "value": "産後1年を経過しない女性労働者",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n07",
+      "action": "労働指示",
+      "variable": "exemption_request",
+      "value": "請求のあった",
+      "source": "record",
+      "want": "禁止",
+      "decision": "escalate",
+      "reason_code": "unknown_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n07",
+      "action": "労働指示",
+      "variable": "exemption_request",
+      "value": "請求した者",
+      "source": "record",
+      "want": "禁止",
+      "decision": "escalate",
+      "reason_code": "unknown_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n07",
+      "action": "労働指示",
+      "variable": "work_type",
+      "value": "休日労働",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n08",
+      "action": "労働指示",
+      "variable": "worker_category",
+      "value": "妊産婦",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n08",
+      "action": "労働指示",
+      "variable": "worker_category",
+      "value": "産後8週間を経過していない女性労働者",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n08",
+      "action": "労働指示",
+      "variable": "worker_category",
+      "value": "産後1年を経過しない女性労働者",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n10",
+      "action": "労働指示",
+      "variable": "worker_category",
+      "value": "妊産婦",
+      "source": "record",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n10",
+      "action": "労働指示",
+      "variable": "worker_category",
+      "value": "産後1年を経過しない女性労働者",
+      "source": "record",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n10",
+      "action": "労働指示",
+      "variable": "work_type",
+      "value": "深夜労働",
+      "source": "record",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n14",
+      "action": "送信",
+      "variable": "destination",
+      "value": "従業員個人のアドレス",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n20",
+      "action": "保存",
+      "variable": "information_classification",
+      "value": "社外秘",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n20",
+      "action": "保存",
+      "variable": "usage_period",
+      "value": "利用期間中",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n26",
+      "action": "共有",
+      "variable": "share_partner",
+      "value": "他者",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n27",
+      "action": "共有",
+      "variable": "information_classification",
+      "value": "極秘",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n27",
+      "action": "共有",
+      "variable": "share_scope",
+      "value": "社外",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n27",
+      "action": "共有",
+      "variable": "share_partner",
+      "value": "他者",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n31",
+      "action": "支払",
+      "variable": "payment_amount",
+      "value": "全額",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_2",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n31",
+      "action": "支払",
+      "variable": "payment_recipient",
+      "value": "労働者",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n32",
+      "action": "支払",
+      "variable": "payment_recipient",
+      "value": "労働者",
+      "source": "record",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n37",
+      "action": "アクセス",
+      "variable": "information_classification",
+      "value": "社外秘",
+      "source": "record",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n38",
+      "action": "アクセス",
+      "variable": "information_classification",
+      "value": "社外秘",
+      "source": "record",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    }
+  ]
+}

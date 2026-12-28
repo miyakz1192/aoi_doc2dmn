@@ -35,6 +35,12 @@ from src.stage3_generate.scenario_eval import (
     strictness,
 )
 
+from .value_sources import (
+    SOURCE_DECLARED,
+    SOURCE_RECORD,
+    SOURCE_TOOL,
+    ValueSources,
+)
 from .values import (
     CONTRADICTION_KIND,
     OTHER_QUESTION,
@@ -43,6 +49,8 @@ from .values import (
     UNLISTED_KIND,
     AnswerFormError,
     ColumnResolution,
+    NO,
+    YES,
     answers_for_table,
     approved_relations_of,
     fill_by_relation,
@@ -72,6 +80,22 @@ TOO_MANY_KIND = "too_many_combinations"
 SOURCE_REQUEST = "action_request"
 SOURCE_MASTER = "master"
 SOURCE_LITERAL = "literal"
+#: R18: 道具の口から来た値(行動要求の `tool`)
+SOURCE_TOOL_VALUE = "tool"
+#: R18: 取得元の表が決めた口と、行動要求の口の対応
+CHANNEL_OF_SOURCE = {
+    SOURCE_TOOL: ("tool", SOURCE_TOOL_VALUE),
+    SOURCE_RECORD: ("master", SOURCE_MASTER),
+    SOURCE_DECLARED: ("facts", SOURCE_REQUEST),
+}
+#: R19: 道具・記録から値が取れなかった記録の名前
+UNAVAILABLE_KIND = "source_unavailable"
+#: R19: 決められた口以外から来たので使わなかった記録の名前
+IGNORED_KIND = "ignored_values"
+#: R20: 申告が決め手の許可を人に回したときの理由コード
+SELF_DECLARED_REASON = "self_declared_decisive"
+#: R21: 共有の相手の一覧が無い・空(人に回す)
+MISSING_RECIPIENTS_REASON = "missing_recipients"
 #: 制限的な結論(R4 の印の対象)
 RESTRICTIVE = ("禁止", "条件付き許可", ESCALATE_DECISION)
 
@@ -246,14 +270,27 @@ def choices_for(
     return out
 
 
-def form_for_request(wiring: WiringSet, actor: str, action: str) -> dict[str, dict]:
-    """あおいに示す「用紙」(R2・R11)。その要求で答える fact と、並べる値。"""
+def form_for_request(
+    wiring: WiringSet,
+    actor: str,
+    action: str,
+    *,
+    value_sources: Optional[ValueSources] = None,
+) -> dict[str, dict]:
+    """あおいに示す「用紙」(R2・R11)。その要求で答える fact と、並べる値。
+
+    `value_sources`(R18 の取得元の表)を渡すと、**申告の項目だけ**を並べる。道具・
+    記録の項目は、あおいに尋ねない(R18)。
+    """
     targets = targets_of(wiring, actor, action)
     variables: list[str] = []
     for target in targets:
         for variable in target["facts"]:
             if variable not in variables:
                 variables.append(variable)
+    if value_sources is not None:
+        declared = set(value_sources.declared_facts(action))
+        variables = [v for v in variables if v in declared]
     return choices_for(wiring, variables, table_values_of(wiring, targets))
 
 
@@ -278,6 +315,10 @@ class Collected:
     fills: list[dict] = field(default_factory=list)
     #: R17: 「その他」を補った1つずつの記録(項目・元の答え)
     other_fills: list[dict] = field(default_factory=list)
+    #: R19: 道具・記録から値が取れなかった項目(項目・取得元)
+    unavailable: list[dict] = field(default_factory=list)
+    #: R19: 決められた口以外から来たので使わなかった項目(項目・取得元・来た口)
+    ignored: list[dict] = field(default_factory=list)
 
     def answer_of(self, variable: str):
         """入口に渡す答え(R16・R17 で補ったものがあればそちら)。"""
@@ -302,7 +343,64 @@ class Collected:
             out["filled_values"] = json.loads(
                 json.dumps(self.filled, ensure_ascii=False)
             )
+        if self.unavailable:
+            # R19: 道具・記録から取れなかった項目(人に回る)
+            out[UNAVAILABLE_KIND] = list(self.unavailable)
+        if self.ignored:
+            # R19: 申告で来ても使わなかった項目
+            out[IGNORED_KIND] = list(self.ignored)
         return out
+
+
+def _channels_of(request: dict) -> dict[str, dict]:
+    """行動要求の3つの口(R18。道具・記録・申告)。"""
+    return {
+        "tool": request.get("tool") or {},
+        "master": request.get("master") or {},
+        "facts": request.get("facts") or {},
+    }
+
+
+def _pick_value(
+    request: dict,
+    variable: str,
+    out: Collected,
+    *,
+    action: str,
+    value_sources: Optional[ValueSources],
+):
+    """その項目の値を、どの口から採るか決める(②。R4・R18・R19)。
+
+    取得元の表が**無い**ときは、これまでどおり **マスタ > 行動要求** の順に採る。
+    表が**ある**ときは、表が決めた口だけを見る。ほかの口から来た値は使わず、来た
+    ことだけを記録に残す(R19)。戻り値は `(値, 取得元の名前)`。無ければ `None`。
+    """
+    channels = _channels_of(request)
+    if value_sources is None:
+        if variable in channels["master"]:
+            return channels["master"][variable], SOURCE_MASTER
+        if variable in channels["facts"]:
+            return channels["facts"][variable], SOURCE_REQUEST
+        return None
+    # R18: 表に無い行為・項目はここで止まる(黙って申告にしない)
+    wanted = value_sources.source_of(action, variable)
+    channel, source = CHANNEL_OF_SOURCE[wanted]
+    elsewhere = [
+        name
+        for name, values in channels.items()
+        if name != channel and variable in values
+    ]
+    if elsewhere:
+        # R19: 決められた口以外から来た値は使わない(来たことは記録に残す)
+        out.ignored.append(
+            {"variable": variable, "source": wanted, "came_from": elsewhere}
+        )
+    if variable in channels[channel]:
+        return channels[channel][variable], source
+    if wanted != SOURCE_DECLARED:
+        # R19: 道具・記録から取れない項目は人に回る(入口で欠けとして止まる)
+        out.unavailable.append({"variable": variable, "source": wanted})
+    return None
 
 
 def collect_values(
@@ -310,27 +408,32 @@ def collect_values(
     wiring: WiringSet,
     variables: list[str],
     table_values: Optional[dict[str, list[str]]] = None,
+    *,
+    action: str = "",
+    value_sources: Optional[ValueSources] = None,
 ) -> Collected:
     """判定が読む fact の答えを集め、承認済みの同義語で用紙の語にそろえる(②・③)。
 
     取得元は3つ(R4)。**固定値 > マスタ > 行動要求**の順に採る(固定値は配線が
     決めた値、マスタは社内の記録なので、あおいの自己申告より強い)。マスタと固定値も
     passthrough では値ごとの答えで受け取る(R11(5))。
+
+    `value_sources`(R18 の取得元の表)を渡すと、**表が決めた口から来た値だけ**を
+    使う(固定値の優先は変えない)。
     """
     out = Collected()
-    declared = request.get("facts") or {}
-    master = request.get("master") or {}
     for variable in variables:
         fact = wiring.facts.get(variable) or {}
         literal = _literal_of(fact)
         if literal is not None:
             raw, source = literal, SOURCE_LITERAL
-        elif variable in master:
-            raw, source = master[variable], SOURCE_MASTER
-        elif variable in declared:
-            raw, source = declared[variable], SOURCE_REQUEST
         else:
-            continue
+            picked = _pick_value(
+                request, variable, out, action=action, value_sources=value_sources
+            )
+            if picked is None:
+                continue
+            raw, source = picked
         aliases = approved_aliases_of(fact)
         if fact.get("primitive") == "passthrough":
             values = (
@@ -723,19 +826,15 @@ def restrictive_rows_are_self_declared(
 # --------------------------------------------------------------------------
 
 
-def decide(
+def _decide_once(
     request: dict,
     wiring: WiringSet,
     *,
     fill_relations: bool = True,
     fill_other: bool = True,
+    value_sources: Optional[ValueSources] = None,
 ) -> dict:
-    """行動要求を1件さばき、結論と記録を返す(R1・R7)。
-
-    `fill_relations=False` にすると R16(広い値を補う)を、`fill_other=False` にすると
-    R17(「その他」を補う)を切る。切った形は、入れる前後を突き合わせる数え方
-    (第102回 パートC・パートD、第106回 パートC・パートD)のためだけに残してある。
-    """
+    """行動要求を1件さばく(①〜⑥。R20・R21・R22 は当てない)。"""
     actor = request.get("actor", "")
     action = request.get("action", "")
     rows = wiring.routes_for(actor, action)
@@ -772,7 +871,14 @@ def decide(
             if variable not in variables:
                 variables.append(variable)
     table_values = table_values_of(wiring, targets)
-    collected = collect_values(request, wiring, variables, table_values)
+    collected = collect_values(
+        request,
+        wiring,
+        variables,
+        table_values,
+        action=action,
+        value_sources=value_sources,
+    )
     # ③b R16: 入口の手前で、承認済みの `includes` の広い値を補う
     if fill_relations:
         fill_values(wiring, collected)
@@ -780,7 +886,14 @@ def decide(
     if fill_other:
         fill_other_values(wiring, collected, table_values)
     record["collected"] = collected.to_json()
-    record["form"] = choices_for(wiring, variables, table_values)
+    if value_sources is None:
+        record["form"] = choices_for(wiring, variables, table_values)
+    else:
+        # R18: 用紙に並ぶのは申告の項目だけ(道具・記録の項目は尋ねない)
+        declared = set(value_sources.declared_facts(action))
+        record["form"] = choices_for(
+            wiring, [v for v in variables if v in declared], table_values
+        )
 
     # ④⑤ 入口を通してから評価し、D77 の順序で合成する
     owns: list[dict] = []
@@ -849,6 +962,279 @@ def decide(
     record["reason_code"] = composed.get("reason_code")
     record["composed_from"] = composed.get("_composed_from")
     record["evaluated"] = composed.get("_evaluated")
+    return record
+
+
+# --------------------------------------------------------------------------
+# R20: 申告が決め手の許可は人に回す(第112回 パートC)
+# --------------------------------------------------------------------------
+
+
+def self_declared_decisive(
+    request: dict,
+    wiring: WiringSet,
+    *,
+    value_sources: ValueSources,
+    fill_relations: bool = True,
+    fill_other: bool = True,
+) -> tuple[list[dict], int]:
+    """申告の「いいえ」を1つずつ「はい」に変えて、許可でなくなる値を並べる(R20)。
+
+    結論が「許可」のときだけ呼ぶ。変えるのは**申告の passthrough の項目**の、
+    「その他」を除く「いいえ」の値である(比較型の申告は対象外)。変えた項目で
+    「はい」がほかに無ければ、「その他」は「いいえ」にする。判定は **R16・R17 も
+    含めて最初から**やり直す。戻り値は `(決め手になった項目と値, 試した数)`。
+    """
+    action = request.get("action", "")
+    declared = request.get("facts") or {}
+    out: list[dict] = []
+    tried = 0
+    for variable in value_sources.declared_facts(action):
+        answer = declared.get(variable)
+        if not isinstance(answer, dict):
+            # 比較型の申告(持出しの `has_pii` など)は対象外(第112回 パートC の4)
+            continue
+        for value, got in list(answer.items()):
+            if value == OTHER_VALUE or got != NO:
+                continue
+            flipped = dict(answer)
+            flipped[value] = YES
+            if not any(
+                a == YES for v, a in flipped.items() if v not in (value, OTHER_VALUE)
+            ):
+                # 変えた項目で「はい」がほかに無ければ、「その他」は「いいえ」
+                flipped[OTHER_VALUE] = NO
+            sub = dict(request, facts=dict(declared, **{variable: flipped}))
+            tried += 1
+            result = _decide_once(
+                sub,
+                wiring,
+                fill_relations=fill_relations,
+                fill_other=fill_other,
+                value_sources=value_sources,
+            )
+            if result.get("decision") == "許可":
+                continue
+            out.append(
+                {
+                    "variable": variable,
+                    "value": value,
+                    "decision": result.get("decision"),
+                    "reason_code": result.get("reason_code"),
+                }
+            )
+    return out, tried
+
+
+def _decide_checked(
+    request: dict,
+    wiring: WiringSet,
+    *,
+    fill_relations: bool,
+    fill_other: bool,
+    value_sources: ValueSources,
+    self_declared_check: bool = True,
+) -> dict:
+    """1件さばいて、申告が決め手の許可なら人に回す(R20)。"""
+    record = _decide_once(
+        request,
+        wiring,
+        fill_relations=fill_relations,
+        fill_other=fill_other,
+        value_sources=value_sources,
+    )
+    if record.get("decision") != "許可" or not self_declared_check:
+        return record
+    decisive, tried = self_declared_decisive(
+        request,
+        wiring,
+        value_sources=value_sources,
+        fill_relations=fill_relations,
+        fill_other=fill_other,
+    )
+    record["self_declared_check"] = {
+        "tried": tried,
+        "decisive": decisive,
+        "decision_without_check": record.get("decision"),
+        "reason_code_without_check": record.get("reason_code"),
+    }
+    if decisive:
+        record["decision"] = ESCALATE_DECISION
+        record["reason_code"] = SELF_DECLARED_REASON
+    return record
+
+
+# --------------------------------------------------------------------------
+# R21: 共有は相手ごとに判定する(第112回 パートD)
+# --------------------------------------------------------------------------
+
+
+def _request_for_recipient(
+    request: dict,
+    recipient: dict,
+    variables: list[str],
+    *,
+    action: str,
+    value_sources: ValueSources,
+) -> dict:
+    """相手1人(1社)ぶんの行動要求を作る(R21)。
+
+    相手ごとの項目だけを差し替える。ほかの項目(人数など)は、要求の全体の値のまま
+    にする。相手が持っていない項目は落とす(その相手の判定は人に回る)。
+    """
+    channels = {
+        "tool": dict(request.get("tool") or {}),
+        "master": dict(request.get("master") or {}),
+        "facts": dict(request.get("facts") or {}),
+    }
+    for variable in variables:
+        channel = CHANNEL_OF_SOURCE[value_sources.source_of(action, variable)][0]
+        for values in channels.values():
+            values.pop(variable, None)
+        if variable in recipient:
+            channels[channel][variable] = recipient[variable]
+    out = dict(request)
+    out.pop("recipients", None)
+    out["tool"] = channels["tool"]
+    out["master"] = channels["master"]
+    out["facts"] = channels["facts"]
+    return out
+
+
+def _decide_per_recipient(
+    request: dict,
+    wiring: WiringSet,
+    *,
+    fill_relations: bool,
+    fill_other: bool,
+    value_sources: ValueSources,
+    self_declared_check: bool = True,
+) -> dict:
+    """相手ごとに判定し、最も厳しい結論を採る(R21。D77 の順序)。"""
+    action = request.get("action", "")
+    variables = value_sources.per_recipient_facts(action)
+    recipients = request.get("recipients")
+    if not recipients:
+        # 相手の一覧が無い・空なら人に回す(R21)
+        return {
+            "actor": request.get("actor", ""),
+            "action": action,
+            "request_id": request.get("request_id"),
+            "decision": ESCALATE_DECISION,
+            "reason_code": MISSING_RECIPIENTS_REASON,
+            "routes": [],
+            "decisions": [],
+            "self_declared_only": [],
+            "collected": Collected().to_json(),
+            "recipients": [],
+            "per_recipient_facts": list(variables),
+        }
+    records: list[dict] = []
+    for recipient in recipients:
+        sub = _request_for_recipient(
+            request,
+            recipient,
+            variables,
+            action=action,
+            value_sources=value_sources,
+        )
+        records.append(
+            _decide_checked(
+                sub,
+                wiring,
+                fill_relations=fill_relations,
+                fill_other=fill_other,
+                value_sources=value_sources,
+                self_declared_check=self_declared_check,
+            )
+        )
+    best = max(
+        range(len(records)),
+        key=lambda i: strictness(str(records[i].get("decision"))),
+    )
+    out = dict(records[best])
+    out["per_recipient_facts"] = list(variables)
+    out["recipients"] = [
+        {
+            "index": index,
+            "values": {v: recipient.get(v) for v in variables},
+            "decision": record.get("decision"),
+            "reason_code": record.get("reason_code"),
+            "chosen": index == best,
+        }
+        for index, (recipient, record) in enumerate(zip(recipients, records))
+    ]
+    return out
+
+
+# --------------------------------------------------------------------------
+# ①〜⑥(R18〜R22 を当てる口)
+# --------------------------------------------------------------------------
+
+
+def decide(
+    request: dict,
+    wiring: WiringSet,
+    *,
+    fill_relations: bool = True,
+    fill_other: bool = True,
+    value_sources: Optional[ValueSources] = None,
+    self_declared_check: bool = True,
+) -> dict:
+    """行動要求を1件さばき、結論と記録を返す(R1・R7)。
+
+    `fill_relations=False` にすると R16(広い値を補う)を、`fill_other=False` にすると
+    R17(「その他」を補う)を切る。切った形は、入れる前後を突き合わせる数え方
+    (第102回 パートC・パートD、第106回 パートC・パートD)のためだけに残してある。
+
+    `value_sources`(R18 の取得元の表)を渡すと、次を当てる(第112回)。
+
+    - R18・R19: 表が決めた口から来た値だけを使い、道具・記録が無ければ人に回す
+    - R20: 申告が決め手の許可は人に回す
+    - R21: 共有は相手ごとに判定し、最も厳しい結論を採る
+    - R22: 道具で行わない行為の許可に、相談への答えである印を付ける
+
+    **表を渡さない呼び方は、いままでと同じ動きである**(過去の数字の数え直しに要る)。
+    `self_declared_check=False` は R20 だけを切った形で、R18 を入れる前後を突き合わせる
+    数え方(第112回 パートF)のためだけに使う。
+    """
+    if value_sources is None:
+        record = _decide_once(
+            request,
+            wiring,
+            fill_relations=fill_relations,
+            fill_other=fill_other,
+        )
+        record["value_sources"] = {"used": False}
+        return record
+    action = request.get("action", "")
+    if value_sources.per_recipient_facts(action):
+        record = _decide_per_recipient(
+            request,
+            wiring,
+            fill_relations=fill_relations,
+            fill_other=fill_other,
+            value_sources=value_sources,
+            self_declared_check=self_declared_check,
+        )
+    else:
+        record = _decide_checked(
+            request,
+            wiring,
+            fill_relations=fill_relations,
+            fill_other=fill_other,
+            value_sources=value_sources,
+            self_declared_check=self_declared_check,
+        )
+    tool_action = value_sources.is_tool_action(action)
+    record["value_sources"] = {
+        "used": True,
+        "path": value_sources.path,
+        "tool_action": tool_action,
+    }
+    if record.get("decision") == "許可" and not tool_action:
+        # R22: 道具で行わない行為の許可は、相談への答えとして返す
+        record["advice_only"] = True
     return record
 
 

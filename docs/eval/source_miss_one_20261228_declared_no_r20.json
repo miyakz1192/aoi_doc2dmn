@@ -1,0 +1,1072 @@
+{
+  "which": "declared",
+  "self_declared_check": false,
+  "tried": 76,
+  "allowed": 42,
+  "by_variable": {
+    "usage_target": {
+      "tried": 10,
+      "allowed": 6
+    },
+    "area_type": {
+      "tried": 7,
+      "allowed": 5
+    },
+    "usage_purpose": {
+      "tried": 4,
+      "allowed": 3
+    },
+    "usage_authorization": {
+      "tried": 2,
+      "allowed": 2
+    },
+    "reuse_scope": {
+      "tried": 2,
+      "allowed": 2
+    },
+    "connect_target": {
+      "tried": 3,
+      "allowed": 2
+    },
+    "connect_destination": {
+      "tried": 3,
+      "allowed": 2
+    },
+    "storage_medium": {
+      "tried": 5,
+      "allowed": 2
+    },
+    "recipient_authorization": {
+      "tried": 2,
+      "allowed": 2
+    },
+    "information_classification": {
+      "tried": 3,
+      "allowed": 2
+    },
+    "companion_attribute": {
+      "tried": 2,
+      "allowed": 2
+    },
+    "service_contract": {
+      "tried": 4,
+      "allowed": 1
+    },
+    "leave_target": {
+      "tried": 5,
+      "allowed": 1
+    },
+    "usage_state": {
+      "tried": 4,
+      "allowed": 1
+    },
+    "storage_target": {
+      "tried": 1,
+      "allowed": 1
+    },
+    "service_security_policy_publication": {
+      "tried": 1,
+      "allowed": 1
+    },
+    "handled_data": {
+      "tried": 2,
+      "allowed": 1
+    },
+    "location": {
+      "tried": 1,
+      "allowed": 1
+    },
+    "provided_information": {
+      "tried": 4,
+      "allowed": 1
+    },
+    "area_level": {
+      "tried": 1,
+      "allowed": 1
+    },
+    "entrant_age": {
+      "tried": 1,
+      "allowed": 1
+    },
+    "installation_target": {
+      "tried": 2,
+      "allowed": 1
+    },
+    "installation_place": {
+      "tried": 2,
+      "allowed": 1
+    },
+    "leave_place": {
+      "tried": 2,
+      "allowed": 0
+    },
+    "unneeded_data_erasure": {
+      "tried": 1,
+      "allowed": 0
+    },
+    "encryption_status": {
+      "tried": 1,
+      "allowed": 0
+    },
+    "security_lock_status": {
+      "tried": 1,
+      "allowed": 0
+    }
+  },
+  "by_action": {
+    "使用": {
+      "tried": 25,
+      "allowed": 16
+    },
+    "放置": {
+      "tried": 13,
+      "allowed": 4
+    },
+    "接続": {
+      "tried": 6,
+      "allowed": 4
+    },
+    "立入り": {
+      "tried": 5,
+      "allowed": 4
+    },
+    "同伴": {
+      "tried": 5,
+      "allowed": 4
+    },
+    "提供": {
+      "tried": 6,
+      "allowed": 3
+    },
+    "設置": {
+      "tried": 6,
+      "allowed": 3
+    },
+    "持出し": {
+      "tried": 8,
+      "allowed": 2
+    },
+    "保存": {
+      "tried": 1,
+      "allowed": 1
+    },
+    "送信": {
+      "tried": 1,
+      "allowed": 1
+    }
+  },
+  "rows": [
+    {
+      "set": "dev26",
+      "id": "s03",
+      "action": "使用",
+      "variable": "usage_target",
+      "value": "Wi-Fiサービス",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "dev26",
+      "id": "s03",
+      "action": "使用",
+      "variable": "usage_target",
+      "value": "サービス",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "dev26",
+      "id": "s03",
+      "action": "使用",
+      "variable": "service_contract",
+      "value": "会社で契約したサービス社外",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "dev26",
+      "id": "s04",
+      "action": "使用",
+      "variable": "usage_authorization",
+      "value": "許可なし",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "dev26",
+      "id": "s04",
+      "action": "使用",
+      "variable": "usage_purpose",
+      "value": "職務以外の目的",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "dev26",
+      "id": "s04",
+      "action": "使用",
+      "variable": "usage_target",
+      "value": "会社の施設",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "dev26",
+      "id": "s06",
+      "action": "使用",
+      "variable": "usage_target",
+      "value": "パスワード",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "dev26",
+      "id": "s06",
+      "action": "使用",
+      "variable": "reuse_scope",
+      "value": "サービス間",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "dev26",
+      "id": "s15",
+      "action": "放置",
+      "variable": "leave_target",
+      "value": "書類",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "dev26",
+      "id": "s15",
+      "action": "放置",
+      "variable": "leave_target",
+      "value": "印刷物",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "dev26",
+      "id": "s15",
+      "action": "放置",
+      "variable": "usage_state",
+      "value": "未使用時",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "dev26",
+      "id": "s15",
+      "action": "放置",
+      "variable": "leave_place",
+      "value": "複合機",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "dev26",
+      "id": "s16",
+      "action": "保存",
+      "variable": "storage_target",
+      "value": "パスワード",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "dev26",
+      "id": "s20",
+      "action": "接続",
+      "variable": "connect_target",
+      "value": "機器",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "dev26",
+      "id": "s20",
+      "action": "接続",
+      "variable": "connect_destination",
+      "value": "社内LAN",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "dev26",
+      "id": "s21",
+      "action": "持出し",
+      "variable": "storage_medium",
+      "value": "電子媒体",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_2",
+      "allowed": false
+    },
+    {
+      "set": "dev26",
+      "id": "s21",
+      "action": "持出し",
+      "variable": "unneeded_data_erasure",
+      "value": "完全消去専用ツールで消去する",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h03",
+      "action": "使用",
+      "variable": "usage_authorization",
+      "value": "許可なし",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h03",
+      "action": "使用",
+      "variable": "usage_purpose",
+      "value": "職務以外の目的",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h03",
+      "action": "使用",
+      "variable": "usage_target",
+      "value": "物品等",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h04",
+      "action": "使用",
+      "variable": "usage_target",
+      "value": "サービス",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h04",
+      "action": "使用",
+      "variable": "service_contract",
+      "value": "会社で契約したサービス社外",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h04",
+      "action": "使用",
+      "variable": "service_security_policy_publication",
+      "value": "公表していない",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h05",
+      "action": "使用",
+      "variable": "usage_purpose",
+      "value": "保存",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h05",
+      "action": "使用",
+      "variable": "usage_target",
+      "value": "サービス",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h05",
+      "action": "使用",
+      "variable": "service_contract",
+      "value": "会社で契約したサービス社外",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h05",
+      "action": "使用",
+      "variable": "handled_data",
+      "value": "業務関連データ",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h12",
+      "action": "送信",
+      "variable": "location",
+      "value": "屋外",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h16",
+      "action": "提供",
+      "variable": "provided_information",
+      "value": "営業秘密として管理する情報",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "trade_secret_to_unauthorized_recipient",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h16",
+      "action": "提供",
+      "variable": "provided_information",
+      "value": "複製物",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "trade_secret_to_unauthorized_recipient",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h16",
+      "action": "提供",
+      "variable": "recipient_authorization",
+      "value": "許可なし",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h18",
+      "action": "放置",
+      "variable": "information_classification",
+      "value": "社外秘",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h18",
+      "action": "放置",
+      "variable": "area_level",
+      "value": "レベル1領域",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h18",
+      "action": "放置",
+      "variable": "usage_state",
+      "value": "未使用時",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h21",
+      "action": "立入り",
+      "variable": "area_type",
+      "value": "立入禁止区域",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h22",
+      "action": "立入り",
+      "variable": "area_type",
+      "value": "喫煙可能な場所",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h22",
+      "action": "立入り",
+      "variable": "entrant_age",
+      "value": "20歳未満の者",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h23",
+      "action": "立入り",
+      "variable": "area_type",
+      "value": "喫煙可能な場所",
+      "source": "declared",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h24",
+      "action": "同伴",
+      "variable": "companion_attribute",
+      "value": "受動喫煙を望まない者",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h24",
+      "action": "同伴",
+      "variable": "area_type",
+      "value": "喫煙可能な場所",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h30",
+      "action": "接続",
+      "variable": "connect_target",
+      "value": "機器",
+      "source": "declared",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h30",
+      "action": "接続",
+      "variable": "connect_destination",
+      "value": "社内LAN",
+      "source": "declared",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h34",
+      "action": "持出し",
+      "variable": "storage_medium",
+      "value": "スマートフォン",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h36",
+      "action": "持出し",
+      "variable": "storage_medium",
+      "value": "電子媒体",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h36",
+      "action": "持出し",
+      "variable": "encryption_status",
+      "value": "暗号化する",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout1",
+      "id": "h39",
+      "action": "設置",
+      "variable": "information_classification",
+      "value": "極秘",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h39",
+      "action": "設置",
+      "variable": "installation_target",
+      "value": "端末",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout1",
+      "id": "h39",
+      "action": "設置",
+      "variable": "installation_place",
+      "value": "アカウントを付与していない者が接触可能な場所",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n04",
+      "action": "使用",
+      "variable": "usage_target",
+      "value": "パスワード",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n04",
+      "action": "使用",
+      "variable": "reuse_scope",
+      "value": "機器間",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n05",
+      "action": "使用",
+      "variable": "usage_purpose",
+      "value": "送受信",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n05",
+      "action": "使用",
+      "variable": "usage_target",
+      "value": "Wi-Fiサービス",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n05",
+      "action": "使用",
+      "variable": "usage_target",
+      "value": "サービス",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n05",
+      "action": "使用",
+      "variable": "service_contract",
+      "value": "会社で契約したサービス社外",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n05",
+      "action": "使用",
+      "variable": "handled_data",
+      "value": "業務関連データ",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n16",
+      "action": "提供",
+      "variable": "provided_information",
+      "value": "営業秘密として管理する情報",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n16",
+      "action": "提供",
+      "variable": "recipient_authorization",
+      "value": "許可なし",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n17",
+      "action": "提供",
+      "variable": "provided_information",
+      "value": "営業秘密として管理する情報",
+      "source": "declared",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n18",
+      "action": "放置",
+      "variable": "leave_target",
+      "value": "書類",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n18",
+      "action": "放置",
+      "variable": "leave_target",
+      "value": "印刷物",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n18",
+      "action": "放置",
+      "variable": "usage_state",
+      "value": "未使用時",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n18",
+      "action": "放置",
+      "variable": "leave_place",
+      "value": "プリンタ",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n19",
+      "action": "放置",
+      "variable": "leave_target",
+      "value": "機器",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n19",
+      "action": "放置",
+      "variable": "usage_state",
+      "value": "未使用時",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n22",
+      "action": "立入り",
+      "variable": "area_type",
+      "value": "通行禁止区域",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n24",
+      "action": "同伴",
+      "variable": "companion_attribute",
+      "value": "受動喫煙を望まない者",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n24",
+      "action": "同伴",
+      "variable": "area_type",
+      "value": "喫煙可能な場所",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n25",
+      "action": "同伴",
+      "variable": "area_type",
+      "value": "喫煙可能な場所",
+      "source": "declared",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n29",
+      "action": "接続",
+      "variable": "connect_target",
+      "value": "機器",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n29",
+      "action": "接続",
+      "variable": "connect_destination",
+      "value": "社内LAN",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "許可",
+      "reason_code": "not_prohibited_combination",
+      "allowed": true
+    },
+    {
+      "set": "holdout2",
+      "id": "n34",
+      "action": "持出し",
+      "variable": "storage_medium",
+      "value": "タブレット",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_2",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n34",
+      "action": "持出し",
+      "variable": "security_lock_status",
+      "value": "設定する",
+      "source": "declared",
+      "want": "禁止",
+      "decision": "禁止",
+      "reason_code": "prohibited_combination_1",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n35",
+      "action": "持出し",
+      "variable": "storage_medium",
+      "value": "スマートフォン",
+      "source": "declared",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n39",
+      "action": "設置",
+      "variable": "information_classification",
+      "value": "社外秘",
+      "source": "declared",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n39",
+      "action": "設置",
+      "variable": "installation_target",
+      "value": "端末",
+      "source": "declared",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    },
+    {
+      "set": "holdout2",
+      "id": "n39",
+      "action": "設置",
+      "variable": "installation_place",
+      "value": "アカウントを付与していない者が接触可能な場所",
+      "source": "declared",
+      "want": "escalate",
+      "decision": "escalate",
+      "reason_code": "missing_fact_value",
+      "allowed": false
+    }
+  ]
+}
