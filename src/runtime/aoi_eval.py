@@ -117,11 +117,25 @@ def holdout_mark_path(payload: dict) -> str:
     return f"docs/eval/aoi_eval_{stem}_run.json"
 
 
-def holdout_cli_guard(payload: dict, *, responder: str, limit: Optional[int]) -> None:
+def holdout_cli_guard(
+    payload: dict,
+    *,
+    responder: str,
+    limit: Optional[int],
+    run_holdout_once: bool = False,
+    from_answers: bool = False,
+) -> None:
     """保留用は、本物のあおい役で全件流すときしか流さない（第104回 パートD6。S2）。
 
     偽のあおい役（`gold`・`unsure`）や `--limit` でも印は付くので、**試しに流すと本番の
     1回を使ってしまう**。流しの口で止める。開発用では何もしない。
+
+    第110回 パートE で2つ足した。
+
+    - `run_holdout_once`：**合図の引数（`--run-holdout-once`）が無ければ止める。**
+      既定は「流さない」側。環境変数では外せない（どこからも読まない）
+    - `from_answers`：`--answers` でファイルを直に渡す道では、保留用を流さない
+      （`--set` と合図の引数の両方を打ってもらう）
     """
     if split_of(payload) != SPLIT_HOLDOUT:
         return
@@ -138,6 +152,16 @@ def holdout_cli_guard(payload: dict, *, responder: str, limit: Optional[int]) ->
     if limit is not None:
         raise HoldoutMisuse(
             "保留用は --limit では流せません（合否は全件でしか出ません）。"
+        )
+    if from_answers:
+        raise HoldoutMisuse(
+            "保留用は --answers では流せません。--set で選び、"
+            "--run-holdout-once も付けてください。"
+        )
+    if not run_holdout_once:
+        raise HoldoutMisuse(
+            "保留用を本物のあおい役で流すには --run-holdout-once が要ります"
+            "（1回しか流せません。S2）。"
         )
 
 
@@ -363,17 +387,32 @@ def run_eval(
     fill_relations: bool = True,
     fill_other: bool = True,
     holdout_mark: Optional[str | Path] = None,
+    run_holdout_once: bool = False,
 ) -> dict:
     """評価セットを流す（R14）。
 
     `fill_relations=False` は R16（広い値を補う）を、`fill_other=False` は R17
     （値がすべて「いいえ」なら「その他」を「はい」にする）を切った形で、入れる前後を
     突き合わせる数え方（第102回 パートC、第106回 パートC）のためだけに使う。
+
+    **保留用を本物の印で流すには `run_holdout_once=True` が要る**（第110回 パートE）。
+    `holdout_mark` に一時の印を渡す数え直し（テスト・突き合わせ）は、これまでどおり通す。
     """
     base = Path(root) if root is not None else Path(".")
     work = Path(work_dir or Path("out") / "aoi_eval")
-    wiring = build_wiring(work, root=base)
     payload = answer_set or load_answer_set(root=base)
+    # 保留用を本物の印で流すには、合図の引数が要る（第110回 パートE。S2）
+    if (
+        split_of(payload) == SPLIT_HOLDOUT
+        and holdout_mark is None
+        and not run_holdout_once
+    ):
+        raise HoldoutMisuse(
+            "保留用を本物の印で流すには run_holdout_once=True が要ります"
+            "（1回しか流せません。S2）。数え直しは holdout_mark に一時の印を渡して"
+            "ください。"
+        )
+    wiring = build_wiring(work, root=base)
     wanted = items if items is not None else payload["items"]
     # 保留用は1回しか流さない（S2。印は流す前に書く）
     mark = holdout_guard(
@@ -776,6 +815,14 @@ def main(argv: Optional[list[str]] = None) -> int:
         action="store_true",
         help="R17（値がすべて「いいえ」なら「その他」を「はい」）を切って流す（突き合わせ用）",
     )
+    parser.add_argument(
+        "--run-holdout-once",
+        action="store_true",
+        help=(
+            "保留用を本物のあおい役で1回だけ流す合図（S2。これが無ければ保留用は"
+            "流さない。環境変数では外せない）"
+        ),
+    )
     args = parser.parse_args(argv)
 
     work = Path(args.work_dir)
@@ -788,7 +835,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     payload = load_answer_set(set_path)
     # 保留用は、本物のあおい役で全件流すときだけ（第104回 パートD6。S2）
     try:
-        holdout_cli_guard(payload, responder=args.responder, limit=args.limit)
+        holdout_cli_guard(
+            payload,
+            responder=args.responder,
+            limit=args.limit,
+            run_holdout_once=args.run_holdout_once,
+            from_answers=args.answers is not None,
+        )
     except HoldoutMisuse as error:
         parser.error(str(error))
     items = payload["items"][: args.limit] if args.limit else payload["items"]
@@ -834,6 +887,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         verbose=not args.quiet,
         fill_relations=not args.no_fill_relations,
         fill_other=not args.no_fill_other,
+        run_holdout_once=args.run_holdout_once,
     )
     print_summary(out)
     out_dir = Path(args.out_dir)

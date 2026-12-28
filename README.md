@@ -20,6 +20,8 @@
 #   --set holdout で保留用の評価セットを流す（**1回だけ**。印があれば止まる。S2。
 #     完走した印・違う作業場所からの --resume・偽のあおい役・--limit は通さない）
 #   --set holdout2 は2組目の保留用（印は評価セットごとに別。1組目・2組目とも使用済みで流せない）
+#   --run-holdout-once が無ければ、保留用は本物のあおい役で流さない（印も作らない。
+#     --answers で保留用を直に渡す道も通らない。環境変数では外せない。第110回パートE）
 # 偽のあおい役で流しの仕掛けだけ確かめる（LLMを呼ばない）
 .venv/bin/python3 -m src.runtime.aoi_eval --responder gold   --work-dir out/aoi_eval_gold    # 合格になる
 .venv/bin/python3 -m src.runtime.aoi_eval --responder unsure --work-dir out/aoi_eval_unsure  # 不合格になる

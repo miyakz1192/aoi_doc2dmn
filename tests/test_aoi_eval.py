@@ -1007,8 +1007,13 @@ def test_the_holdout_cannot_be_tried_out(answer_set):
             holdout_cli_guard(fresh, responder=responder, limit=None)
     with pytest.raises(HoldoutMisuse):
         holdout_cli_guard(fresh, responder="ollama", limit=2)
-    # 本物のあおい役で全件なら通る。開発用は何でも通る
-    assert holdout_cli_guard(fresh, responder="ollama", limit=None) is None
+    # 本物のあおい役で全件、かつ合図の引数があれば通る。開発用は何でも通る
+    assert (
+        holdout_cli_guard(
+            fresh, responder="ollama", limit=None, run_holdout_once=True
+        )
+        is None
+    )
     assert holdout_cli_guard(answer_set, responder="gold", limit=2) is None
 
 
@@ -1338,3 +1343,122 @@ def test_a_known_hole_shares_confidential_data_with_both_kinds_of_partner(wiring
     assert share(YES, NO) == ("許可", "not_prohibited_combination")
     # 両方に共有する場合も許可になってしまう ← これが塞ぐべき穴
     assert share(YES, YES) == ("許可", "not_prohibited_combination")
+
+
+# ---- 第110回 パートE: 保留用の流しの口を、合図の引数で塞ぐ ----
+
+
+class _NeverCalled:
+    """テストの中で本物のあおい役が呼ばれたら落ちる偽物（14b を絶対に呼ばない）。"""
+
+    answer_format = "schema"
+    retries: list = []
+
+    def __init__(self, *args, **kwargs) -> None:
+        self.model = "qwen2.5:14b-instruct"
+
+    def answer(self, prompt, context=None):  # pragma: no cover
+        raise AssertionError("テストから本物のあおい役を呼んではいけない")
+
+
+@pytest.fixture
+def no_llm(monkeypatch):
+    """`main` が作る本物のあおい役を偽物に差し替え、空きメモリの確かめも飛ばす。"""
+    import src.runtime.aoi_eval as module
+
+    from src.common import mem_guard
+
+    monkeypatch.setattr(module, "OllamaResponder", _NeverCalled)
+    monkeypatch.setattr(mem_guard, "check", lambda *a, **k: None)
+    return _NeverCalled
+
+
+def _unused_holdout(tmp_path, answer_set, name="aoi_answers_holdout_v9.json"):
+    """まだ使っていない保留用のファイル（作り物）を書いて、その道を返す。"""
+    payload = _holdout_payload(answer_set)
+    payload["_meta"] = {
+        "name": "作り物の保留用（まだ使っていない）",
+        "split": "holdout",
+        "count": len(payload["items"]),
+    }
+    path = tmp_path / name
+    path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    return path
+
+
+def test_the_cli_needs_the_run_once_flag_for_a_holdout(tmp_path, answer_set, no_llm):
+    """合図の引数（`--run-holdout-once`）が無ければ、保留用は流れない。
+
+    **印も作業場所も作らず、14b も1回も呼ばない**（第110回 パートE。第108回の事故の
+    もとを塞ぐ）。
+    """
+    path = _unused_holdout(tmp_path, answer_set)
+    work = tmp_path / "w"
+    with pytest.raises(SystemExit) as caught:
+        main(["--answers", str(path), "--work-dir", str(work)])
+    assert caught.value.code == 2
+    assert not work.exists()
+    assert not (tmp_path / "docs").exists()
+
+
+def test_the_cli_does_not_run_a_holdout_given_by_answers(tmp_path, answer_set, no_llm):
+    """`--answers` でファイルを直に渡す道では、合図の引数があっても流さない。"""
+    path = _unused_holdout(tmp_path, answer_set)
+    work = tmp_path / "w"
+    with pytest.raises(SystemExit) as caught:
+        main(
+            [
+                "--answers", str(path),
+                "--work-dir", str(work),
+                "--run-holdout-once",
+            ]
+        )
+    assert caught.value.code == 2
+    assert not work.exists()
+
+
+def test_the_run_once_flag_cannot_be_switched_on_by_the_environment(
+    tmp_path, answer_set, no_llm, monkeypatch
+):
+    """環境変数では外せない（設定したまま残ると、テストにも効いてしまうため）。"""
+    for name in (
+        "RUN_HOLDOUT_ONCE",
+        "AOI_RUN_HOLDOUT_ONCE",
+        "AOI_EVAL_RUN_HOLDOUT_ONCE",
+    ):
+        monkeypatch.setenv(name, "1")
+    path = _unused_holdout(tmp_path, answer_set)
+    with pytest.raises(SystemExit) as caught:
+        main(["--answers", str(path), "--work-dir", str(tmp_path / "w")])
+    assert caught.value.code == 2
+
+
+def test_run_eval_needs_the_run_once_flag_for_the_real_mark(tmp_path, answer_set):
+    """`run_eval` を直に呼ぶ道にも同じ歯止めが効く（印は作らない）。"""
+    payload = dict(
+        _holdout_payload(answer_set),
+        _meta={"split": "holdout", "source": HOLDOUT_SET_PATH_V2},
+    )
+    with pytest.raises(HoldoutMisuse):
+        run_eval(
+            responder=_NeverCalled(),
+            root=tmp_path,
+            work_dir=tmp_path / "w",
+            answer_set=payload,
+            verbose=False,
+        )
+    # 配線を組む前に止まるので、作業場所も印もできない
+    assert not (tmp_path / "w").exists()
+    assert not (tmp_path / "docs").exists()
+    # 一時の印を渡す数え直し（テスト・突き合わせ）は、これまでどおり通る
+    out = run_eval(
+        responder=_NeverCalled(),
+        root=ROOT,
+        work_dir=tmp_path / "w2",
+        answer_set=payload,
+        items=[],
+        verbose=False,
+        holdout_mark=tmp_path / "mark.json",
+    )
+    assert out["summary"]["items"] == 0
+    assert (tmp_path / "mark.json").exists()
