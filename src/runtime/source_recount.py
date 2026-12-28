@@ -20,7 +20,7 @@ from typing import Optional
 from src.stage3_generate.ir_schema import OTHER_VALUE
 
 from .aoi_eval import build_wiring
-from .decide import CHANNEL_OF_SOURCE, decide
+from .decide import CHANNEL_OF_SOURCE, RECIPIENT_COUNT_KEY, decide
 from .value_sources import (
     SOURCE_DECLARED,
     ValueSources,
@@ -89,6 +89,8 @@ def build_request(
             request[channel][variable] = value
     per_recipient = value_sources.per_recipient_facts(action)
     if per_recipient:
+        # R21: 1件の相手を1組、人数1として渡す(第114回 パートB の4)
+        request[RECIPIENT_COUNT_KEY] = 1
         request["recipients"] = [
             {
                 v: gold.get(v)

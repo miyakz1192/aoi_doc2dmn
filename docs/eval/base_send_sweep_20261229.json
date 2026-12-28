@@ -1,0 +1,59 @@
+{
+  "note": "あおいの元の送信の表の総当たり（第114回 パートD）。9項目はすべて「記録」なので、表ありでも結論は変わらないはずである。",
+  "value_sources": {
+    "path": "testdata/value_sources/value_sources_v2.json",
+    "approved_by": "Kazuhiro",
+    "actions": 17,
+    "facts": 66
+  },
+  "facts": {
+    "contact_consent": 3,
+    "name_match": 3,
+    "birth_match": 3,
+    "phone_match": 3,
+    "has_medical": 2,
+    "has_pii": 2,
+    "identifiable": 3,
+    "provided_information": 2,
+    "recipient_authorization": 2
+  },
+  "combinations": 3888,
+  "without_table": {
+    "禁止": 2556,
+    "escalate": 1134,
+    "条件付き許可": 18,
+    "許可": 180
+  },
+  "with_table": {
+    "禁止": 2556,
+    "escalate": 1134,
+    "条件付き許可": 18,
+    "許可": 180
+  },
+  "differences": [],
+  "decisive_in_allowed": {
+    "facts": [
+      "has_medical",
+      "identifiable",
+      "contact_consent"
+    ],
+    "allowed": 180,
+    "tried": 900,
+    "per_fact": {
+      "has_medical": {
+        "any": 180,
+        "all": 180
+      },
+      "identifiable": {
+        "any": 180,
+        "all": 162
+      },
+      "contact_consent": {
+        "any": 180,
+        "all": 18
+      }
+    },
+    "every_fact_any": 180,
+    "every_fact_all": 9
+  }
+}

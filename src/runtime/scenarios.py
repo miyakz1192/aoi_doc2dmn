@@ -69,6 +69,7 @@ from src.stage3_generate.wiring_generator import generate_wiring_bundle
 
 from .decide import (
     CHANNEL_OF_SOURCE,
+    RECIPIENT_COUNT_KEY,
     decide,
     facts_needed,
     table_values_of,
@@ -740,10 +741,11 @@ def request_with_sources(
     out = dict(base, **channels)
     per_recipient = value_sources.per_recipient_facts(action)
     if per_recipient:
-        # R21: 1件の相手を1組として渡す
+        # R21: 1件の相手を1組として渡し、道具が示す人数も1とする(第114回 パートB の4)
         out["recipients"] = [
             {v: facts[v] for v in per_recipient if v in facts}
         ]
+        out[RECIPIENT_COUNT_KEY] = 1
     return out
 
 

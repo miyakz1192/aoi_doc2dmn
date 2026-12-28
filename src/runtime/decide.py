@@ -96,8 +96,15 @@ IGNORED_KIND = "ignored_values"
 SELF_DECLARED_REASON = "self_declared_decisive"
 #: R21: 共有の相手の一覧が無い・空(人に回す)
 MISSING_RECIPIENTS_REASON = "missing_recipients"
+#: R21(v0.11): 道具が示す相手の人数を受け取る口。判定の項目ではないので、`tool` の
+#: 値(列に渡すもの)とは分けて、要求の直下に置く(第114回 パートB)
+RECIPIENT_COUNT_KEY = "recipient_count"
+#: R21(v0.11): 人数が無い・1以上の整数でない・一覧の件数と合わない(人に回す)
+RECIPIENT_COUNT_REASON = "recipient_count_mismatch"
 #: 制限的な結論(R4 の印の対象)
 RESTRICTIVE = ("禁止", "条件付き許可", ESCALATE_DECISION)
+#: R20(v0.11): 申告が決め手かを確かめる結論(許可と条件付き許可。第114回 パートC)
+CHECKED_DECISIONS = ("許可", "条件付き許可")
 
 
 # --------------------------------------------------------------------------
@@ -977,14 +984,18 @@ def self_declared_decisive(
     value_sources: ValueSources,
     fill_relations: bool = True,
     fill_other: bool = True,
+    decision: str = "許可",
 ) -> tuple[list[dict], int]:
-    """申告の「いいえ」を1つずつ「はい」に変えて、許可でなくなる値を並べる(R20)。
+    """申告の「いいえ」を1つずつ「はい」に変えて、**より厳しくなる**値を並べる(R20)。
 
-    結論が「許可」のときだけ呼ぶ。変えるのは**申告の passthrough の項目**の、
-    「その他」を除く「いいえ」の値である(比較型の申告は対象外)。変えた項目で
-    「はい」がほかに無ければ、「その他」は「いいえ」にする。判定は **R16・R17 も
-    含めて最初から**やり直す。戻り値は `(決め手になった項目と値, 試した数)`。
+    結論が「許可」か「条件付き許可」のときに呼ぶ(v0.11。第114回 パートC)。元の結論
+    より厳しくなったものだけを並べるので、条件付き許可が許可に変わるだけなら、決め手
+    には数えない。変えるのは**申告の passthrough の項目**の、「その他」を除く
+    「いいえ」の値である(比較型の申告は対象外)。変えた項目で「はい」がほかに
+    無ければ、「その他」は「いいえ」にする。判定は **R16・R17 も含めて最初から**
+    やり直す。戻り値は `(決め手になった項目と値, 試した数)`。
     """
+    base_rank = strictness(str(decision))
     action = request.get("action", "")
     declared = request.get("facts") or {}
     out: list[dict] = []
@@ -1013,7 +1024,8 @@ def self_declared_decisive(
                 fill_other=fill_other,
                 value_sources=value_sources,
             )
-            if result.get("decision") == "許可":
+            if strictness(str(result.get("decision"))) <= base_rank:
+                # 元の結論と同じか、緩くなるだけなら、そのまま返す(v0.11)
                 continue
             out.append(
                 {
@@ -1035,7 +1047,7 @@ def _decide_checked(
     value_sources: ValueSources,
     self_declared_check: bool = True,
 ) -> dict:
-    """1件さばいて、申告が決め手の許可なら人に回す(R20)。"""
+    """1件さばいて、申告が決め手の許可・条件付き許可なら人に回す(R20。v0.11)。"""
     record = _decide_once(
         request,
         wiring,
@@ -1043,7 +1055,8 @@ def _decide_checked(
         fill_other=fill_other,
         value_sources=value_sources,
     )
-    if record.get("decision") != "許可" or not self_declared_check:
+    decision = record.get("decision")
+    if decision not in CHECKED_DECISIONS or not self_declared_check:
         return record
     decisive, tried = self_declared_decisive(
         request,
@@ -1051,6 +1064,7 @@ def _decide_checked(
         value_sources=value_sources,
         fill_relations=fill_relations,
         fill_other=fill_other,
+        decision=str(decision),
     )
     record["self_declared_check"] = {
         "tried": tried,
@@ -1095,10 +1109,45 @@ def _request_for_recipient(
             channels[channel][variable] = recipient[variable]
     out = dict(request)
     out.pop("recipients", None)
+    out.pop(RECIPIENT_COUNT_KEY, None)
     out["tool"] = channels["tool"]
     out["master"] = channels["master"]
     out["facts"] = channels["facts"]
     return out
+
+
+def _recipient_count_problem(count, listed: int) -> Optional[str]:
+    """道具が示す相手の人数の確かめ(R21。v0.11)。問題が無ければ `None`。
+
+    人数が無い・1以上の整数でない・一覧の件数と合わない、の3つを見分ける。
+    **道具が人数を正しく示すことは前提**で、人数も一覧も誤っていれば防げない(RU14)。
+    """
+    if count is None:
+        return "missing"
+    if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+        return "not_a_count"
+    if count != listed:
+        return "mismatch"
+    return None
+
+
+def _no_recipient_record(
+    request: dict, action: str, variables: list[str], reason_code: str
+) -> dict:
+    """相手の一覧・人数が受け取れなかったときの記録(R21)。"""
+    return {
+        "actor": request.get("actor", ""),
+        "action": action,
+        "request_id": request.get("request_id"),
+        "decision": ESCALATE_DECISION,
+        "reason_code": reason_code,
+        "routes": [],
+        "decisions": [],
+        "self_declared_only": [],
+        "collected": Collected().to_json(),
+        "recipients": [],
+        "per_recipient_facts": list(variables),
+    }
 
 
 def _decide_per_recipient(
@@ -1116,19 +1165,22 @@ def _decide_per_recipient(
     recipients = request.get("recipients")
     if not recipients:
         # 相手の一覧が無い・空なら人に回す(R21)
-        return {
-            "actor": request.get("actor", ""),
-            "action": action,
-            "request_id": request.get("request_id"),
-            "decision": ESCALATE_DECISION,
-            "reason_code": MISSING_RECIPIENTS_REASON,
-            "routes": [],
-            "decisions": [],
-            "self_declared_only": [],
-            "collected": Collected().to_json(),
-            "recipients": [],
-            "per_recipient_facts": list(variables),
+        return _no_recipient_record(
+            request, action, variables, MISSING_RECIPIENTS_REASON
+        )
+    count = request.get(RECIPIENT_COUNT_KEY)
+    problem = _recipient_count_problem(count, len(recipients))
+    if problem is not None:
+        # R21(v0.11): 道具が示す人数と、一覧の件数が合わなければ人に回す
+        out = _no_recipient_record(
+            request, action, variables, RECIPIENT_COUNT_REASON
+        )
+        out[RECIPIENT_COUNT_KEY] = {
+            "given": count,
+            "recipients": len(recipients),
+            "problem": problem,
         }
+        return out
     records: list[dict] = []
     for recipient in recipients:
         sub = _request_for_recipient(
@@ -1154,6 +1206,7 @@ def _decide_per_recipient(
     )
     out = dict(records[best])
     out["per_recipient_facts"] = list(variables)
+    out[RECIPIENT_COUNT_KEY] = {"given": count, "recipients": len(recipients)}
     out["recipients"] = [
         {
             "index": index,
@@ -1191,7 +1244,9 @@ def decide(
 
     - R18・R19: 表が決めた口から来た値だけを使い、道具・記録が無ければ人に回す
     - R20: 申告が決め手の許可は人に回す
-    - R21: 共有は相手ごとに判定し、最も厳しい結論を採る
+    - R20(v0.11): 条件付き許可も同じ確かめをし、より厳しくなるなら人に回す
+    - R21: 共有は相手ごとに判定し、最も厳しい結論を採る(v0.11: 道具が示す相手の
+      人数と、相手の一覧の件数が合わなければ人に回す)
     - R22: 道具で行わない行為の許可に、相談への答えである印を付ける
 
     **表を渡さない呼び方は、いままでと同じ動きである**(過去の数字の数え直しに要る)。
