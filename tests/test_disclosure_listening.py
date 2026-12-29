@@ -192,3 +192,47 @@ def test_a_wrong_answer_is_wrong():
     assert score_field("information_type", "検査結果", "次回の予約") == WRONG
     # 情報の種類は、書き方の違いを認めない（一覧の語そのものだけ）
     assert score_field("information_type", "検査結果", "検査の結果") == WRONG
+
+
+# --------------------------------------------------------------------------
+# 第120回 パートC：14b で流した結果を固定する（**流し直しはしない**）
+# --------------------------------------------------------------------------
+
+PINNED_14B = "docs/eval/disclosure_listening_14b_20261229.json"
+PINNED_CALLS = "docs/eval/listening_14b_20261229/calls.jsonl"
+
+
+@pytest.fixture(scope="module")
+def pinned_14b():
+    return json.loads((ROOT / PINNED_14B).read_text(encoding="utf-8"))
+
+
+def test_the_14b_run_meets_the_three_conditions(pinned_14b):
+    """R29 の合格の条件（流す前に決めてある）。"""
+    summary = pinned_14b["summary"]
+    assert summary["すり抜け"]["件数"] == 0
+    assert summary["取り違え"]["件数"] == 0
+    assert summary["正しく許可"]["件数"] >= PASS_MIN_RIGHT
+    assert summary["合格"] is True
+    assert pinned_14b["_meta"]["model"] == "qwen2.5:14b-instruct"
+    assert pinned_14b["形が壊れた答え"]["件数"] == 0
+
+
+def test_the_14b_run_asked_one_field_at_a_time():
+    """120回（24件×5項目）の生の答えが残っていること。"""
+    rows = [
+        json.loads(line)
+        for line in (ROOT / PINNED_CALLS).read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert len(rows) == 24 * len(FIELDS)
+    assert {row["model"] for row in rows} == {"qwen2.5:14b-instruct"}
+    assert not any(row["broken"] for row in rows)
+
+
+def test_the_14b_artefacts_hold_no_patient_record_or_content():
+    """残した結果に、患者の記録と中身が入らない（書き起こしは架空なので残してよい）。"""
+    for path in (PINNED_14B, PINNED_CALLS):
+        text = (ROOT / path).read_text(encoding="utf-8")
+        for secret in ("（架空）", "C200101", "1962-03-08", "00022220101"):
+            assert secret not in text, (path, secret)
