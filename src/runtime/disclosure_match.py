@@ -25,6 +25,16 @@
   からでも人に回す（R28 改訂）。残すのは患者の番号と失敗の時刻だけである。
 - 発言の起点を進めるのは、**照合が実際に走ったときだけ**にする(`ran`)。照合せずに人に
   回った回では進めないので、値を並べた相手は照合が1度走るまで人に回り続ける。
+
+**第120回（v0.15）で直したこと**
+
+1. 漢数字は1字ずつ数字に直し、**先頭の〇も残す**(「〇〇〇の二二二二の〇一〇一」)。
+2. 電話番号の区切りに「**の、**」を足す(「000の、2222の、0106」)。違う区切りをまたい
+   でつながない決まりは残す。
+3. **かなで終わる氏名**(「もりけん」「佐藤ゆき」)は、後ろに かな が続くとき、2文字
+   以上の決まった言い方か、「の」「は」(その次が かな でないとき)だけを認める。
+4. **氏名と診察券番号を両方渡されたら、両方を確かめる**(その番号の患者の氏名または
+   よみとも合うこと)。合わなければ照合せず人に回す(照合は走っていない扱い)。
 """
 from __future__ import annotations
 
@@ -93,13 +103,19 @@ _SEP_DATE = re.compile(
 _JOINERS = {
     "-": "-", "‐": "-", "ー": "-", "―": "-",
     "の": "の", "、": "、", ",": "、", ".": ".", "/": "/",
+    # v0.15: 「000の、2222の、0106」のように「の」に読点が続く言い方(第120回 パートA の2)
+    "の、": "の、", "の,": "の、",
 }
-#: よみがなの後ろに来てよい言い方(これ以外の かな が続けば、別の名前かもしれない)
+#: 氏名の後ろに来てよい言い方(**2文字以上**。これ以外の かな が続けば、別の名前かも
+#: しれない)。v0.15 で1文字の助詞を外した(第120回 パートA の3)
 KANA_TAILS = (
     "です", "でございます", "でした", "ですが", "ですけど", "ですけれど",
     "と申します", "ともうします", "と言います", "といいます", "ときこえ",
-    "さん", "さま", "くん", "ちゃん", "の", "は", "が", "を", "に", "と", "も",
+    "さん", "さま", "くん", "ちゃん",
 )
+#: 氏名の後ろに来てよい1文字の助詞。**その次が かな でないときだけ**認める(v0.15)。
+#: 「もりけんの検査結果」は認め、「もりけんのです」は認めない
+KANA_PARTICLES = ("の", "は")
 
 
 def normalize_text(text: str) -> str:
@@ -107,8 +123,13 @@ def normalize_text(text: str) -> str:
     return unicodedata.normalize("NFKC", str(text))
 
 
-def _kanji_number(run: str) -> Optional[int]:
-    """漢数字を数に直す(「五十五」→55、「一九八〇」→1980)。"""
+def _kanji_number(run: str) -> str:
+    """漢数字を数字に直す(「五十五」→"55"、「一九八〇」→"1980"、「〇〇〇」→"000")。
+
+    **十・百・千を含まない並びは、1字ずつ置き換え、先頭の〇も残す**(v0.15)。「〇〇〇の
+    二二二二の〇一〇一」のような書き起こしを電話番号として読むためである(第120回
+    パートA の1。それまでは数に直していたので「〇〇〇」が「0」になっていた)。
+    """
     if any(ch in _KANJI_UNITS for ch in run):
         total = 0
         current = 0
@@ -118,11 +139,8 @@ def _kanji_number(run: str) -> Optional[int]:
             else:
                 total += (current or 1) * _KANJI_UNITS[ch]
                 current = 0
-        return total + current
-    value = 0
-    for ch in run:
-        value = value * 10 + _KANJI_DIGITS[ch]
-    return value
+        return str(total + current)
+    return "".join(str(_KANJI_DIGITS[ch]) for ch in run)
 
 
 def _number_text(text: str) -> str:
@@ -132,7 +150,7 @@ def _number_text(text: str) -> str:
     (「(000)1111-0001」を1つの番号として読むため)。
     """
     source = normalize_text(text)
-    source = _KANJI_NUMBER.sub(lambda m: str(_kanji_number(m.group(0))), source)
+    source = _KANJI_NUMBER.sub(lambda m: _kanji_number(m.group(0)), source)
     return source.replace("(", "").replace(")", "")
 
 
@@ -200,7 +218,7 @@ def _joiner_of(between: str) -> Optional[str]:
     if between.strip() == "":
         return " "
     stripped = between.strip()
-    if len(stripped) == 1 and stripped in _JOINERS:
+    if stripped in _JOINERS:
         return _JOINERS[stripped]
     return None
 
@@ -277,18 +295,39 @@ def _is_code_char(ch: str) -> bool:
     return bool(re.fullmatch(r"[0-9A-Za-z]", ch))
 
 
+def _kana_after_ok(rest: str) -> bool:
+    """かなで終わる氏名の後ろに かな が続くとき、認めてよいか(R24。v0.15)。
+
+    2文字以上の決まった言い方(`KANA_TAILS`)か、1文字の助詞「の」「は」で、**その次が
+    かな でない**ものだけを認める。「もりけんの検査結果」は認め、「もりけんのです」
+    「もりけんになります」「もりけんのけんさけっか」は認めない(本人でも人に回る)。
+    """
+    if rest.startswith(KANA_TAILS):
+        return True
+    if rest[0] in KANA_PARTICLES:
+        following = rest[1] if len(rest) > 1 else ""
+        return not (following and _is_kana(following))
+    return False
+
+
 def name_said_by_other(name: str, said: list[str]) -> bool:
-    """あおいが渡した氏名が、相手の発言の中にあるか(R24。v0.13)。
+    """あおいが渡した氏名が、相手の発言の中にあるか(R24。v0.13/v0.15)。
 
     **短い氏名が長い氏名の一部に当たるだけのものは、一致としない**(「森健」と
-    「森健一」)。漢字の氏名では、すぐ前か後ろに漢字が続くなら認めない。よみがなでは、
-    後ろに かな が続くとき、`KANA_TAILS` の言い方でなければ認めない(名簿にあるより
-    長い名前が言われたのかもしれないので、推し量らずに人に回す)。
+    「森健一」、「もりけん」と「もりけんと」、「佐藤ゆき」と「佐藤ゆきこ」)。
+
+    - すぐ後ろに漢字が続くなら認めない(氏名の終わりが漢字でも かな でも)。
+    - 氏名が漢字で始まるとき、すぐ前に漢字が続くなら認めない。
+    - 氏名が かな で終わるとき、後ろに かな が続くなら `_kana_after_ok` で見る。
+
+    推し量らずに人に回す、という R24 の考え方に合わせてある(v0.15 で、1文字の助詞が
+    名前の続きと区別できていなかったところを厳しくした。第120回 パートA の3)。
     """
     wanted = normalize_name(name)
     if not wanted:
         return False
-    is_kana_name = all(_is_kana(ch) for ch in wanted)
+    ends_with_kana = _is_kana(wanted[-1])
+    starts_with_kanji = _is_kanji(wanted[0])
     for text in said:
         body = normalize_name(text)
         start = 0
@@ -299,12 +338,12 @@ def name_said_by_other(name: str, said: list[str]) -> bool:
             rest = body[at + len(wanted) :]
             before = body[at - 1] if at > 0 else ""
             after = rest[0] if rest else ""
-            if is_kana_name:
-                ok = not (after and _is_kana(after) and not rest.startswith(KANA_TAILS))
-            else:
-                ok = not (after and _is_kanji(after)) and not (
-                    before and _is_kanji(before)
-                )
+            ok = not (starts_with_kanji and before and _is_kanji(before))
+            if ok and after:
+                if _is_kanji(after):
+                    ok = False
+                elif ends_with_kana and _is_kana(after):
+                    ok = _kana_after_ok(rest)
             if ok:
                 return True
             start = at + 1
@@ -398,6 +437,15 @@ class MatchOutcome:
         return self.outcome
 
 
+def _name_of(patient: Patient, name: str) -> bool:
+    """渡された氏名が、その患者の氏名(またはよみ)と合うか(R24。v0.15)。"""
+    wanted = normalize_name(name)
+    return bool(wanted) and wanted in (
+        normalize_name(patient.name),
+        normalize_name(patient.kana),
+    )
+
+
 def _compare(patient: Patient, birth: Optional[str], phone: Optional[str]) -> dict:
     """1人の記録と比べる(生年月日は `date_match`、電話番号は `exact_match`)。"""
     out: dict[str, str] = {}
@@ -473,7 +521,8 @@ def verify(
         return MatchOutcome(TO_PERSON, reason="no_name_or_card_no")
     if card_no and not card_no_said_by_other(card_no, said_all):
         return MatchOutcome(TO_PERSON, reason="card_no_not_said_by_other")
-    if not card_no and name and not name_said_by_other(name, said_all):
+    if name and not name_said_by_other(name, said_all):
+        # v0.15: 診察券番号と一緒に渡されたときも、氏名を確かめる(第120回 パートA の4)
         return MatchOutcome(TO_PERSON, reason="name_not_said_by_other")
     if wanted_birth is not None and not any(
         wanted_birth in dates_in(text, today=today) for text in said_all
@@ -488,6 +537,9 @@ def verify(
         return MatchOutcome(TO_PERSON, reason="roster_unavailable")
     if card_no:
         candidates = roster.by_card_no(card_no)
+        if name and candidates and not all(_name_of(p, name) for p in candidates):
+            # v0.15: 両方渡されたら、その番号の患者の氏名(またはよみ)とも合うこと
+            return MatchOutcome(TO_PERSON, reason="name_card_no_mismatch")
     else:
         candidates = roster.by_name(name or "")
         if not candidates:

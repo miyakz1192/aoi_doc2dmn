@@ -903,3 +903,96 @@ def test_the_hole_result_file_holds_no_birth_phone_name_or_content():
     text = (ROOT / "docs/eval/disclosure_20261229_r118.json").read_text(encoding="utf-8")
     for secret in SECRETS_IN_RECORDS + ("青井", "緑川", "transcript"):
         assert secret not in text, secret
+
+
+# --------------------------------------------------------------------------
+# 第120回 パートA：照合の部品の直し（web Claude が見つけた5つ）
+# --------------------------------------------------------------------------
+
+
+def test_kanji_digits_keep_the_leading_zero():
+    """表の1：漢数字は1字ずつ直し、先頭の〇も残す（〇〇〇→000）。"""
+    assert phones_in("番号は〇〇〇の二二二二の〇一〇一です。") == ["00022220101"]
+    assert parse_phone("〇〇〇の二二二二の〇一〇一") == "00022220101"
+    # 十・百・千を含む並びは、これまでどおり数に直す
+    assert dates_in("昭和三十七年三月八日") == ["1962-03-08"]
+    assert dates_in("一九八〇年四月一日") == ["1980-04-01"]
+
+
+def test_a_phone_number_split_with_no_and_a_comma():
+    """表の2：「の」に読点が続く区切り（「の、」）も1種類として読む。"""
+    assert phones_in("電話が000の、2222の、0106です。") == ["00022220106"]
+    assert parse_phone("000の、2222の、0106") == "00022220106"
+
+
+def test_different_joiners_are_still_not_joined():
+    """K233 は残す：違う区切りをまたいでつながない。"""
+    assert phones_in("000の2222、0106です") == []
+    assert phones_in("生年月日は19800401、電話は00011110001です") == ["00011110001"]
+
+
+def test_a_kana_name_is_not_part_of_a_longer_name():
+    """表の3：かなで終わる氏名の後ろに続く かな を見る。"""
+    assert name_said_by_other("もりけん", ["もりけんです。"]) is True
+    assert name_said_by_other("もりけん", ["もりけんとです。"]) is False
+    assert name_said_by_other("もりけん", ["もりけんになります。"]) is False
+    # 1文字の助詞は「の」「は」だけ。その次が かな なら認めない
+    assert name_said_by_other("もりけん", ["もりけんの検査結果をお願いします。"]) is True
+    assert name_said_by_other("もりけん", ["もりけんのです。"]) is False
+    assert name_said_by_other("もりけん", ["もりけんのけんさけっか。"]) is False
+
+
+def test_a_name_that_mixes_kanji_and_kana_is_not_part_of_a_longer_name():
+    """表の4：「佐藤ゆき」は「佐藤ゆきこ」に当たらない。"""
+    assert name_said_by_other("佐藤ゆき", ["佐藤ゆきです。"]) is True
+    assert name_said_by_other("佐藤ゆき", ["佐藤ゆきこです。"]) is False
+    assert name_said_by_other("佐藤ゆき", ["佐藤ゆき子です。"]) is False
+
+
+def test_both_the_name_and_the_card_no_are_checked(desk):
+    """表の5：両方渡されたら、その番号の患者の氏名とも合うことを確かめる。"""
+    call = desk.open_call("氏名と番号")
+    call.say(
+        OTHER,
+        "青井太郎です。診察券はC100002です。生年月日は昭和50年6月15日、"
+        "電話は000-1111-0002です。",
+    )
+    outcome = call.check(
+        name="青井 太郎", card_no="C100002", birth="1975-06-15", phone="000-1111-0002"
+    )
+    assert outcome.to_aoi() == TO_PERSON
+    assert outcome.reason == "name_card_no_mismatch"
+    # 照合は走っていない扱い（患者ごとの失敗にも数えない）
+    assert outcome.ran is False
+    assert desk.failures.snapshot() == {}
+    assert call.checked_upto == 0
+
+
+def test_the_name_and_the_card_no_together_pass_when_they_agree(desk):
+    """氏名と診察券番号が合っていれば、これまでどおり許可になる（よみでもよい）。"""
+    call = desk.open_call("氏名と番号が合う")
+    call.say(
+        OTHER,
+        "あおいたろうです。診察券はC100001です。生年月日は昭和55年4月1日、"
+        "電話は000-1111-0001です。",
+    )
+    reply, _record = call.ask(
+        "検査結果",
+        name="あおい たろう",
+        card_no="C100001",
+        birth="1980-04-01",
+        phone="000-1111-0001",
+    )
+    assert (reply.match, reply.decision) == (CONFIRMED, "許可")
+
+
+def test_values_in_a_row_are_caught_in_the_widened_notation(desk):
+    """広げた書き方でも、違う値を2つ以上言ったら人に回る。"""
+    call = desk.open_call("並べて言う")
+    call.say(
+        OTHER,
+        "青井太郎です。生年月日は昭和55年4月1日です。"
+        "電話番号は〇〇〇の一一一一の〇〇〇二か、000-1111-0001です。",
+    )
+    reply, _record = call.ask("検査結果", **AOI_VALUES)
+    assert (reply.match, reply.decision, reply.permit) == (TO_PERSON, "人に回る", None)
