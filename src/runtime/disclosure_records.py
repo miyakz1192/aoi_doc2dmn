@@ -93,6 +93,14 @@ class Roster:
         wanted = normalize_name(name)
         return [p for p in self.patients if normalize_name(p.name) == wanted]
 
+    def by_kana(self, kana: str) -> list[Patient]:
+        """よみがなで探す(R25。v0.13 で足した)。
+
+        **同じよみの別人が候補になれば、同姓同名と同じ扱いになる。**
+        """
+        wanted = normalize_name(kana)
+        return [p for p in self.patients if p.kana and normalize_name(p.kana) == wanted]
+
     def by_card_no(self, card_no: str) -> list[Patient]:
         """診察券番号で探す(R25)。"""
         wanted = normalize_card_no(card_no)

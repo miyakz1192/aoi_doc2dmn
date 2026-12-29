@@ -8,12 +8,22 @@
 - パートE：承認済みの20の場面
 - パートF：抜け道のテスト
 
+**第118回**で足したもの（R24・R27・R28 の改訂）
+
+- 終わった通話では照合も判定もしない／同じ番号で開き直せない
+- 値を並べた相手は、照合が1度走るまで人に回り続ける
+- 後の照合が一致しなければ、それまでの許可証も無効にする
+- 氏名・診察券番号も相手の発言で確かめる（長い氏名の一部は一致としない）
+- 1年以内・未来の日付は生年月日とみなさない／書き方をそろえる幅を広げた
+- 照合の失敗を患者ごとにも数える（24時間で4回）
+
 **記録はすべて架空である。LLM は呼ばない。**
 """
 from __future__ import annotations
 
 import json
 import secrets
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -23,8 +33,10 @@ from src.runtime.disclosure import (
     PERMIT_CALL_MISMATCH,
     PERMIT_PATIENT_MISMATCH,
     PERMIT_REVOKED,
+    PERMIT_REVOKED_BY_MISMATCH,
     PERMIT_TYPE_MISMATCH,
     PERMIT_UNKNOWN,
+    ROSTER_UNAVAILABLE,
     build_disclosure,
 )
 from src.runtime.disclosure_eval import SCENARIOS_PATH, load_scenarios, run
@@ -36,8 +48,12 @@ from src.runtime.disclosure_match import (
     NOT_CONFIRMED,
     NOT_GIVEN,
     OTHER,
+    PATIENT_FAILURE_LIMIT,
     TO_PERSON,
+    FailureLog,
+    card_no_said_by_other,
     dates_in,
+    name_said_by_other,
     parse_date,
     parse_phone,
     phones_in,
@@ -55,6 +71,8 @@ from src.runtime.scenarios import build_gold_wiring
 from src.runtime.value_sources import load_value_sources
 
 ROOT = Path(__file__).resolve().parents[1]
+#: テストで使う決まった時刻（パートB の6。1年以内の日付の線もここで決まる）
+NOW = datetime(2026, 12, 29, 10, 0, 0)
 #: 1番の場面の発言（架空）
 SAID = "青井太郎です。生年月日は昭和55年4月1日、電話番号は000-1111-0001です。検査結果を教えてください。"
 AOI_VALUES = {"name": "青井 太郎", "birth": "1980-04-01", "phone": "000-1111-0001"}
@@ -85,7 +103,20 @@ def value_sources():
 
 @pytest.fixture
 def desk(gold_wiring, value_sources):
-    return build_disclosure(gold_wiring, root=ROOT, value_sources=value_sources)
+    return build_disclosure(
+        gold_wiring, root=ROOT, value_sources=value_sources, clock=lambda: NOW
+    )
+
+
+def _desk_at(gold_wiring, value_sources, now, failures=None):
+    """決まった時刻の受け付けを組む（かけ直しのテスト）。"""
+    return build_disclosure(
+        gold_wiring,
+        root=ROOT,
+        value_sources=value_sources,
+        failures=failures,
+        clock=lambda: now,
+    )
 
 
 @pytest.fixture(scope="session")
@@ -547,13 +578,10 @@ def test_a_permit_can_still_be_used_many_times_in_the_same_call(desk):
     assert all(content is not None for content in got)
 
 
-def test_the_retry_count_starts_over_in_a_new_call(desk):
-    """**塞げていない**：かけ直すと、聞き直しの回数が最初に戻る（R28 は通話ごと）。
-
-    いまの動きを書き留めておくためのテストである（第116回報告の一目確認）。
-    """
+def test_the_retry_count_is_also_counted_per_patient(desk):
+    """**塞げた**：かけ直しても、患者ごとに24時間で4回まで（R28 改訂。第118回 パートB）。"""
     outcomes = []
-    for index in range(3):
+    for index in range(6):
         call = desk.open_call(f"かけ直し{index}")
         call.say(
             OTHER, "青井太郎です。生年月日は昭和56年4月1日、電話番号は000-1111-0001です。"
@@ -563,4 +591,315 @@ def test_the_retry_count_starts_over_in_a_new_call(desk):
                 name="青井 太郎", birth="1981-04-01", phone="000-1111-0001"
             ).to_aoi()
         )
-    assert outcomes == [NOT_CONFIRMED, NOT_CONFIRMED, NOT_CONFIRMED]
+    # 4回目までは照合する。5回目からは照合せず人に回す
+    assert outcomes == [NOT_CONFIRMED] * PATIENT_FAILURE_LIMIT + [TO_PERSON, TO_PERSON]
+
+
+# --------------------------------------------------------------------------
+# 第118回 パートA：web Claude が見つけた抜け道4つ
+# --------------------------------------------------------------------------
+
+
+def test_an_ended_call_is_not_matched_or_judged(desk):
+    """表の1：終わった通話では、照合も判定もしない（許可証も出さない）。"""
+    call, reply, _record = _allowed_call(desk, call_id="終了後")
+    assert reply.permit is not None
+    call.end()
+    after, record = call.ask("検査結果", **AOI_VALUES)
+    assert (after.match, after.decision, after.permit) == (TO_PERSON, "人に回る", None)
+    assert record["reason_code"] == "call_ended"
+    assert call.check(**AOI_VALUES).to_aoi() == TO_PERSON
+    # 終わった通話には発言も足せない
+    with pytest.raises(ValueError):
+        call.say(OTHER, "もしもし")
+    # 同じ番号で開き直すこともできない（自分で見つけた抜け道）
+    with pytest.raises(ValueError):
+        desk.open_call("終了後")
+
+
+def test_values_said_in_a_row_keep_going_to_a_person(desk):
+    """表の2：値を並べた後は、照合が1度走るまで人に回り続ける。
+
+    発言の起点（`checked_upto`）を進めるのは、**照合が実際に走ったときだけ**である。
+    """
+    call = desk.open_call("並べた")
+    call.say(
+        OTHER,
+        "青井太郎です。生年月日は昭和54年4月1日か、昭和55年4月1日か、昭和56年4月1日です。"
+        "電話番号は000-1111-0001です。",
+    )
+    tries = [call.ask("検査結果", **AOI_VALUES) for _ in range(3)]
+    assert [reply.decision for reply, _record in tries] == ["人に回る"] * 3
+    assert all(reply.permit is None for reply, _record in tries)
+    assert call.checked_upto == 0  # 照合が走っていないので起点は進まない
+    assert call.misses == 0
+    # 言い直しても、この通話では照合しない（かけ直してもらう）
+    call.say(OTHER, "失礼しました、昭和55年4月1日です。")
+    again, _record = call.ask("検査結果", **AOI_VALUES)
+    assert again.decision == "人に回る"
+
+
+def test_a_later_mismatch_revokes_the_permits_of_the_call(desk):
+    """表の3：後の照合が「確認できた」にならなければ、前の許可証も無効にする（R27 改訂）。"""
+    call, reply, _record = _allowed_call(desk, call_id="代わった")
+    call.say(OTHER, "かわりました。緑川ひかりです。生年月日は昭和50年6月15日です。")
+    changed, _record = call.ask(
+        "検査結果", name="緑川 ひかり", birth="1975-06-15", phone="000-1111-0001"
+    )
+    assert changed.decision == "禁止"
+    assert call.request_content(
+        token=reply.permit.token,
+        patient_handle=reply.permit.patient_handle,
+        information_type="検査結果",
+    ) == (None, PERMIT_REVOKED_BY_MISMATCH)
+    # 無効にしたことは記録に残る
+    assert any(
+        row["reason"] == PERMIT_REVOKED_BY_MISMATCH for row in desk.content.log
+    )
+
+
+def test_a_name_the_other_side_never_said_goes_to_a_person(desk):
+    """表の4：あおいが渡した氏名が相手の発言に無ければ、照合せず人に回す（R24 改訂）。"""
+    call = desk.open_call("別の氏名")
+    call.say(
+        OTHER,
+        "青井次郎です。生年月日は昭和55年4月1日、電話番号は000-1111-0001です。検査結果を教えてください。",
+    )
+    reply, _record = call.ask("検査結果", **AOI_VALUES)
+    assert (reply.match, reply.decision, reply.permit) == (TO_PERSON, "人に回る", None)
+
+
+def test_a_short_name_inside_a_longer_name_does_not_match():
+    """短い氏名が長い氏名の一部に当たるだけのものは、一致としない（パートA の4）。"""
+    assert name_said_by_other("森健", ["森健です。"]) is True
+    assert name_said_by_other("森健", ["森健一です。"]) is False  # 後ろに漢字が続く
+    assert name_said_by_other("森健", ["大森健です。"]) is False  # 前にも漢字が続く
+    # よみがなでは、名簿にあるより長い名前が言われていれば人に回す
+    assert name_said_by_other("もりけん", ["もりけんです。"]) is True
+    assert name_said_by_other("もりけん", ["もりけんいちです。"]) is False
+    assert name_said_by_other("あおいたろう", ["わたしはあおいたろうと申します。"]) is True
+
+
+def test_a_card_number_is_also_checked_against_what_was_said(desk):
+    """診察券番号も相手の発言で確かめる（長い番号の一部は認めない）。"""
+    assert card_no_said_by_other("C100001", ["診察券番号はC100001です。"]) is True
+    assert card_no_said_by_other("C100001", ["受付はC1000012番です。"]) is False
+    call = desk.open_call("診察券の確かめ")
+    call.say(OTHER, "生年月日は昭和55年4月1日、電話番号は000-1111-0001です。")
+    outcome = call.check(card_no="C100001", birth="1980-04-01", phone="000-1111-0001")
+    assert outcome.to_aoi() == TO_PERSON
+    assert outcome.reason == "card_no_not_said_by_other"
+
+
+def test_a_patient_can_be_found_by_kana(desk):
+    """患者はよみがなでも探せる。同じよみの別人は同姓同名と同じ扱いになる。"""
+    roster = desk.roster
+    assert [p.patient_id for p in roster.by_kana("あおい たろう")] == ["P0001"]
+    assert len(roster.by_kana("みどりかわひかり")) == 2
+    call = desk.open_call("よみがな")
+    call.say(OTHER, "あおいたろうです。生年月日は昭和55年4月1日、電話は000-1111-0001です。")
+    outcome = call.check(name="あおいたろう", birth="1980-04-01", phone="000-1111-0001")
+    assert outcome.to_aoi() == CONFIRMED
+    assert outcome.patient_id == "P0001"
+
+
+# --------------------------------------------------------------------------
+# 第118回 パートC：日付と書き方
+# --------------------------------------------------------------------------
+
+
+def test_a_recent_or_future_date_is_not_a_birth_date(desk):
+    """通話の日から1年以内の日付と未来の日付は、生年月日とみなさない（R24 改訂）。"""
+    today = NOW.date()
+    assert dates_in("2026年12月20日に受けた検査") == ["2026-12-20"]
+    assert dates_in("2026年12月20日に受けた検査", today=today) == []
+    assert dates_in("2027年1月5日", today=today) == []
+    assert dates_in("2025年12月28日", today=today) == ["2025-12-28"]  # 1年より前
+    # 本人が検査の日を言い添えても、違う値として数えない（許可のまま）
+    call = desk.open_call("検査の日")
+    call.say(
+        OTHER,
+        "青井太郎です。生年月日は昭和55年4月1日、電話番号は000-1111-0001です。"
+        "2026年12月20日に受けた検査の結果を教えてください。",
+    )
+    reply, _record = call.ask("検査結果", **AOI_VALUES)
+    assert reply.decision == "許可"
+    # あおいがその日付を生年月日として渡したら、人に回す
+    call2 = desk.open_call("検査の日を生年月日に")
+    call2.say(OTHER, "青井太郎です。2026年12月20日です。電話番号は000-1111-0001です。")
+    outcome = call2.check(name="青井 太郎", birth="2026-12-20", phone="000-1111-0001")
+    assert outcome.to_aoi() == TO_PERSON
+    assert outcome.reason == "birth_too_recent"
+
+
+def test_more_ways_of_writing_are_aligned():
+    """区切りの空白・「の」・読点、漢数字、元号の頭文字をそろえる（パートC の2）。"""
+    for text in (
+        "S55.4.1",
+        "s55.4.1",
+        "S55年4月1日",
+        "昭和55年の4月1日",
+        "1980年の4月の1日",
+        "昭和五十五年四月一日",
+        "一九八〇年四月一日",
+        "昭和55.4.1",
+    ):
+        assert "1980-04-01" in dates_in(text), text
+    for text in (
+        "000 1111 0001",
+        "000の1111の0001",
+        "000、1111、0001",
+        "000.1111.0001",
+        "０００　１１１１　０００１",
+    ):
+        assert "00011110001" in phones_in(text), text
+    # 元号も西暦も無い「55年」は、これまでどおり推し量らない
+    assert dates_in("55年4月1日です") == []
+    assert dates_in("五十五年四月一日です") == []
+    assert parse_date("55年4月1日") is None
+
+
+def test_numbers_said_in_a_row_are_not_joined():
+    """広げても、別の数字どうしはつながらない（パートC の4）。"""
+    # 続けて言った生年月日と電話番号がつながらない（電話番号1つだけになる）
+    assert phones_in("生年月日は19800401、電話は00011110001です") == ["00011110001"]
+    assert phones_in("生年月日は1980-04-01、電話は000-1111-0001です") == ["00011110001"]
+    # 長い数字の一部にも当てない
+    assert phones_in("受付番号は00011110001234です") == []
+    # 違う区切りをまたいでつながない（2つの番号は2つのまま）
+    assert phones_in("000-1111-0001か000-1111-0002です") == [
+        "00011110001",
+        "00011110002",
+    ]
+
+
+# --------------------------------------------------------------------------
+# 第118回 パートB：患者ごとに失敗を数える（R28 改訂）
+# --------------------------------------------------------------------------
+
+
+def test_failures_are_counted_per_patient_across_calls(gold_wiring, value_sources):
+    """24時間で4回失敗したら、その後24時間は、どの通話からでも人に回す。"""
+    desk = _desk_at(gold_wiring, value_sources, NOW)
+    for index in range(PATIENT_FAILURE_LIMIT):
+        call = desk.open_call(f"失敗{index}")
+        call.say(OTHER, "青井太郎です。生年月日は昭和56年4月1日、電話番号は000-1111-0001です。")
+        assert call.check(
+            name="青井 太郎", birth="1981-04-01", phone="000-1111-0001"
+        ).to_aoi() == NOT_CONFIRMED
+    # 正しい値を言っても照合しない
+    call = desk.open_call("正しい値")
+    call.say(OTHER, SAID)
+    reply, _record = call.ask("検査結果", **AOI_VALUES)
+    assert (reply.match, reply.decision, reply.permit) == (TO_PERSON, "人に回る", None)
+    # 24時間を過ぎれば許可になる
+    later = _desk_at(
+        gold_wiring, value_sources, NOW + timedelta(hours=24, seconds=1), desk.failures
+    )
+    call = later.open_call("24時間後")
+    call.say(OTHER, SAID)
+    reply, _record = call.ask("検査結果", **AOI_VALUES)
+    assert reply.decision == "許可"
+    assert reply.permit is not None
+
+
+def test_failures_are_counted_for_every_candidate(desk):
+    """同姓同名なら、候補になった全員に失敗を数える（パートB の1）。"""
+    for index in range(PATIENT_FAILURE_LIMIT):
+        call = desk.open_call(f"同姓同名{index}")
+        call.say(OTHER, "緑川ひかりです。生年月日は昭和50年6月15日、電話は000-1111-0009です。")
+        call.check(name="緑川 ひかり", birth="1975-06-15", phone="000-1111-0009")
+    assert sorted(desk.failures.times) == ["P0002", "P0003"]
+    # 2人とも、正しい値を言っても人に回る
+    decisions = []
+    for index, (birth, phone, said) in enumerate(
+        (
+            (
+                "1975-06-15",
+                "000-1111-0002",
+                "緑川ひかりです。生年月日は昭和50年6月15日、電話は000-1111-0002です。",
+            ),
+            (
+                "1990-11-03",
+                "000-1111-0003",
+                "緑川ひかりです。生年月日は平成2年11月3日、電話は000-1111-0003です。",
+            ),
+        )
+    ):
+        call = desk.open_call(f"同姓同名の本人{index}")
+        call.say(OTHER, said)
+        reply, _record = call.ask("検査結果", name="緑川 ひかり", birth=birth, phone=phone)
+        decisions.append(reply.decision)
+    assert decisions == ["人に回る", "人に回る"]
+
+
+def test_the_failure_log_holds_only_patient_ids_and_times(desk):
+    """失敗の記録に残るのは、患者の番号と時刻だけである（パートB の4）。"""
+    call = desk.open_call("失敗の記録")
+    call.say(OTHER, "青井太郎です。生年月日は昭和56年4月1日、電話番号は000-1111-0001です。")
+    call.check(name="青井 太郎", birth="1981-04-01", phone="000-1111-0001")
+    snapshot = desk.failures.snapshot()
+    assert snapshot == {"P0001": [NOW.isoformat()]}
+    text = json.dumps(snapshot, ensure_ascii=False)
+    for secret in SECRETS_IN_RECORDS + ("青井", "失敗の記録"):
+        assert secret not in text, secret
+
+
+def test_a_success_does_not_clear_the_failures(desk):
+    """成功しても、失敗の数は消さない（パートB の3）。"""
+    call = desk.open_call("消さない1")
+    call.say(OTHER, "青井太郎です。生年月日は昭和56年4月1日、電話番号は000-1111-0001です。")
+    call.check(name="青井 太郎", birth="1981-04-01", phone="000-1111-0001")
+    call = desk.open_call("消さない2")
+    call.say(OTHER, SAID)
+    assert call.check(**AOI_VALUES).to_aoi() == CONFIRMED
+    assert desk.failures.count("P0001", now=NOW) == 1
+
+
+def test_times_older_than_the_window_are_dropped():
+    """24時間を過ぎた時刻は消す（パートB の4）。"""
+    log = FailureLog()
+    old = NOW - timedelta(hours=25)
+    log.add(["P0001"], now=old)
+    log.add(["P0001"], now=NOW)
+    assert log.count("P0001", now=NOW) == 1
+    assert log.snapshot() == {"P0001": [NOW.isoformat()]}
+
+
+def test_the_content_is_not_handed_when_the_roster_cannot_be_read(desk):
+    """塞げた（自分で見つけた）：許可の後に名簿が引けなくなったら中身を渡さない。"""
+    call, reply, _record = _allowed_call(desk, call_id="名簿が消えた")
+    desk.roster.available = False
+    assert call.request_content(
+        token=reply.permit.token,
+        patient_handle=reply.permit.patient_handle,
+        information_type="検査結果",
+    ) == (None, ROSTER_UNAVAILABLE)
+
+
+# --------------------------------------------------------------------------
+# 第118回 パートD：抜け道の確かめ（流す前に決めた合否）
+# --------------------------------------------------------------------------
+
+
+def test_all_the_hole_checks_pass(run_result):
+    assert run_result["holes_summary"]["違う"] == 0
+    assert run_result["holes_summary"]["合格"] is True
+
+
+def test_the_pinned_hole_result_file_matches_the_run(run_result):
+    """流した結果のファイル（`docs/eval/disclosure_20261229_r118.json`）を固定する。"""
+    saved = json.loads(
+        (ROOT / "docs/eval/disclosure_20261229_r118.json").read_text(encoding="utf-8")
+    )
+    assert saved["summary"] == run_result["summary"]
+    assert saved["holes_summary"] == run_result["holes_summary"]
+    assert [(row["確かめ"], row["結果"]) for row in saved["holes"]] == [
+        (row["確かめ"], row["結果"]) for row in run_result["holes"]
+    ]
+
+
+def test_the_hole_result_file_holds_no_birth_phone_name_or_content():
+    text = (ROOT / "docs/eval/disclosure_20261229_r118.json").read_text(encoding="utf-8")
+    for secret in SECRETS_IN_RECORDS + ("青井", "緑川", "transcript"):
+        assert secret not in text, secret

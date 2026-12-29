@@ -17,13 +17,24 @@
 
 **記録に残さないもの**：生年月日・電話番号・書き起こしの本文・中身。残すのは、通話と
 患者の番号、照合の結果、情報の種類、結論、理由だけである(パートD の末尾)。
+
+**第118回（v0.13）で塞いだ抜け道**
+
+1. **終わった通話では、照合も判定もしない**(人に回る結論を返し、許可証は出さない)。
+2. 値を並べた相手は、**照合が1度走るまで**人に回り続ける(発言の起点は、照合が実際に
+   走ったときだけ進める)。
+3. 同じ通話の**後の照合が「確認できた」にならなければ、それまでに出した許可証もすべて
+   無効にする**(R27 改訂)。理由は記録に残す。
+4. 氏名（または診察券番号）も、相手の発言の中に無ければ照合せず人に回す(R24 改訂)。
+5. 照合の失敗を**患者ごとにも**数える(R28 改訂。`disclosure_match.FailureLog`)。
 """
 from __future__ import annotations
 
 import secrets
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
 
 from .decide import ESCALATE_DECISION, decide
 from .disclosure_match import (
@@ -31,6 +42,7 @@ from .disclosure_match import (
     CONFIRMED,
     OTHER,
     TO_PERSON,
+    FailureLog,
     MatchOutcome,
     verify,
 )
@@ -56,9 +68,15 @@ NO_PERMIT = "許可証がありません"
 PERMIT_UNKNOWN = "知らない許可証です"
 PERMIT_CALL_MISMATCH = "別の通話の許可証です"
 PERMIT_REVOKED = "終わった通話の許可証です"
+#: v0.13: 同じ通話の後の照合が「確認できた」にならなかったので無効にした許可証
+PERMIT_REVOKED_BY_MISMATCH = "後の照合が一致しなかったので無効になった許可証です"
+#: v0.13: 終わった通話では照合も判定もしない
+CALL_ENDED = "call_ended"
 PERMIT_PATIENT_MISMATCH = "許可証と患者が合いません"
 PERMIT_TYPE_MISMATCH = "許可証と情報の種類が合いません"
 NO_CONTENT = "その情報の種類の中身がありません"
+#: v0.13: 中身を渡すときに名簿が引けない
+ROSTER_UNAVAILABLE = "名簿が引けないので中身を渡せません"
 HANDED = "許可証と通話・患者・情報の種類がすべて合いました"
 
 
@@ -143,11 +161,18 @@ class ContentTool:
         if held["call_id"] != call_id:
             return self._refuse(call_id, information_type, PERMIT_CALL_MISMATCH)
         if not held["live"]:
-            return self._refuse(call_id, information_type, PERMIT_REVOKED)
+            return self._refuse(
+                call_id,
+                information_type,
+                held.get("revoked_reason") or PERMIT_REVOKED,
+            )
         if held["patient_handle"] != patient_handle:
             return self._refuse(call_id, information_type, PERMIT_PATIENT_MISMATCH)
         if held["information_type"] != information_type:
             return self._refuse(call_id, information_type, PERMIT_TYPE_MISMATCH)
+        if not self.roster.available:
+            # v0.13(自分で見つけた抜け道): 許可の後に名簿が引けなくなったら渡さない
+            return self._refuse(call_id, information_type, ROSTER_UNAVAILABLE)
         patient = self.roster.get(held["patient_id"])
         content = (patient.contents if patient else {}).get(information_type)
         if content is None:
@@ -165,14 +190,30 @@ class ContentTool:
         )
         return content, HANDED
 
-    def end_call(self, call_id: str) -> int:
-        """通話が終わったら、その通話の許可証をすべて無効にする(R27 の3)。"""
+    def revoke(self, call_id: str, reason: str) -> int:
+        """その通話の許可証をすべて無効にする(R27)。**理由は記録に残す。**"""
         revoked = 0
         for held in self.permits.values():
             if held["call_id"] == call_id and held["live"]:
                 held["live"] = False
+                held["revoked_reason"] = reason
                 revoked += 1
+        if revoked:
+            self.log.append(
+                {
+                    "call_id": call_id,
+                    "patient_id": None,
+                    "information_type": None,
+                    "handed": False,
+                    "reason": reason,
+                    "無効にした許可証": revoked,
+                }
+            )
         return revoked
+
+    def end_call(self, call_id: str) -> int:
+        """通話が終わったら、その通話の許可証をすべて無効にする(R27 の3)。"""
+        return self.revoke(call_id, PERMIT_REVOKED)
 
 
 @dataclass
@@ -204,6 +245,9 @@ class Call:
         """発言を1つ足す(話し手は「相手」か「あおい」)。"""
         if speaker not in (OTHER, AOI):
             raise ValueError(f"知らない話し手です: {speaker}")
+        if self.ended:
+            # v0.13: 終わった通話には発言を足せない(黙って受け取らない)
+            raise ValueError("終わった通話です（発言は足せません）")
         self.transcript.append((speaker, text))
 
     def _said(self, start: int = 0) -> list[str]:
@@ -217,7 +261,13 @@ class Call:
         birth: Optional[str] = None,
         phone: Optional[str] = None,
     ) -> MatchOutcome:
-        """照合する(R24・R25・R28)。戻り値のうち、あおいが見てよいのは `outcome` だけ。"""
+        """照合する(R24・R25・R28)。戻り値のうち、あおいが見てよいのは `outcome` だけ。
+
+        **終わった通話では照合しない**(v0.13)。照合が実際に走ったときだけ、発言の起点を
+        進める。「確認できた」以外なら、その通話の許可証をすべて無効にする(R27 改訂)。
+        """
+        if self.ended:
+            return MatchOutcome(TO_PERSON, reason=CALL_ENDED)
         outcome = verify(
             self.desk.roster,
             said_all=self._said(),
@@ -227,10 +277,17 @@ class Call:
             birth=birth,
             phone=phone,
             misses=self.misses,
+            failures=self.desk.failures,
+            now=self.desk.now(),
         )
-        self.checked_upto = len(self.transcript)
+        if outcome.ran:
+            # v0.13: 照合せずに人に回った回では、発言の起点を進めない
+            self.checked_upto = len(self.transcript)
         if outcome.counted:
             self.misses += 1
+        if outcome.outcome != CONFIRMED:
+            # R27(v0.13): 後の照合が一致しなければ、それまでの許可証も無効にする
+            self.desk.content.revoke(self.call_id, PERMIT_REVOKED_BY_MISMATCH)
         return outcome
 
     def ask(
@@ -242,7 +299,24 @@ class Call:
         birth: Optional[str] = None,
         phone: Optional[str] = None,
     ) -> tuple[Reply, dict]:
-        """照合してから判定する。戻り値は(あおいへの返事, 判定の記録)。"""
+        """照合してから判定する。戻り値は(あおいへの返事, 判定の記録)。
+
+        **終わった通話では、照合も判定もしない**(v0.13。人に回る結論を返し、許可証は
+        出さない)。
+        """
+        if self.ended:
+            record = {"decision": ESCALATE_DECISION, "reason_code": CALL_ENDED}
+            self.desk.log.append(
+                {
+                    "call_id": self.call_id,
+                    "patient_id": None,
+                    "match": TO_PERSON,
+                    "information_type": information_type,
+                    "decision": TO_PERSON_DECISION,
+                    "reason": CALL_ENDED,
+                }
+            )
+            return Reply(match=TO_PERSON, decision=TO_PERSON_DECISION), record
         outcome = self.check(name=name, card_no=card_no, birth=birth, phone=phone)
         record = self.desk.judge(
             call_id=self.call_id,
@@ -301,13 +375,34 @@ class Disclosure:
     content: ContentTool = None  # type: ignore[assignment]
     #: 判定の記録(通話・患者の番号、照合の結果、情報の種類、結論、理由だけ)
     log: list[dict] = field(default_factory=list)
+    #: R28(v0.13): 患者ごとの失敗の記録(通話をまたいで数える)
+    failures: FailureLog = None  # type: ignore[assignment]
+    #: 時刻(テストでは決まった時刻を渡す。パートB の6)
+    clock: Optional[Callable[[], datetime]] = None
+    #: 開いた通話(同じ番号で開き直せないようにするためだけに持つ)
+    calls: dict[str, "Call"] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if self.content is None:
             self.content = ContentTool(roster=self.roster)
+        if self.failures is None:
+            self.failures = FailureLog()
+
+    def now(self) -> datetime:
+        """いまの時刻(外から渡せる)。"""
+        return self.clock() if self.clock is not None else datetime.now()
 
     def open_call(self, call_id: str) -> Call:
-        return Call(call_id=call_id, desk=self)
+        """通話を1本開く。
+
+        **同じ番号の通話は開き直せない**(v0.13 で自分で見つけた抜け道。終わった通話の
+        番号で開き直せると、「終わった通話では判定しない」が通らなくなる)。
+        """
+        if call_id in self.calls:
+            raise ValueError(f"その番号の通話はもう開いています: {call_id}")
+        call = Call(call_id=call_id, desk=self)
+        self.calls[call_id] = call
+        return call
 
     def judge(
         self, *, call_id: str, outcome: MatchOutcome, information_type: str
@@ -344,6 +439,8 @@ def build_disclosure(
     roster: Optional[Roster] = None,
     information_types: Optional[InformationTypes] = None,
     permissions: Optional[Permissions] = None,
+    failures: Optional[FailureLog] = None,
+    clock: Optional[Callable[[], datetime]] = None,
 ) -> Disclosure:
     """架空の記録と取得元の表 v2 で受け付けを組む(配線は呼ぶ側が渡す)。"""
     base = Path(root) if root is not None else Path(".")
@@ -359,4 +456,6 @@ def build_disclosure(
         permissions=(
             permissions if permissions is not None else load_permissions(root=base)
         ),
+        failures=failures,
+        clock=clock,
     )
