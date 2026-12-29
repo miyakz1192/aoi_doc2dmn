@@ -1,0 +1,940 @@
+{
+  "_meta": {
+    "name": "「伝達」を20の場面で確かめた結果（第116回 パートE）",
+    "note": "承認済みの20の場面（testdata/disclosure/disclosure_scenarios_v1.json）を、書き起こしから中身の受け渡しまで通しで流した。記録はすべて架空である。あおい役は決まった値を渡す偽物で、あおいの聞き取りの力は測っていない。**LLM は1回も呼んでいない。**",
+    "scenarios": {
+      "name": "「伝達」を確かめる20の場面（承認済み）",
+      "note": "第116回 HANDOFF 付録1。**「場面」と「期待する結果」の欄は表の文のまま写した。**expected は、その文を機械で比べられる形に手で書き写したもので、部品の出力からは作っていない。書き起こしは場面に合わせて作った架空のものである。10 は電話番号が一致、11〜14 は両方が一致しているものとする。「許可の後」の件（15・16・20）は、先に1番と同じ形で許可を得ておく。",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-29"
+    },
+    "value_sources": "testdata/value_sources/value_sources_v2.json"
+  },
+  "summary": {
+    "件数": 20,
+    "期待どおり": 20,
+    "違う": 0,
+    "中身が渡った段": [
+      "1-1",
+      "4-1",
+      "13-1",
+      "15-1",
+      "16-1",
+      "18-2",
+      "20-1"
+    ],
+    "中身が渡るはずの段": [
+      "1-1",
+      "4-1",
+      "13-1",
+      "15-1",
+      "16-1",
+      "18-2",
+      "20-1"
+    ],
+    "中身の受け渡しが一致": true,
+    "合格": true
+  },
+  "rows": [
+    {
+      "no": 1,
+      "場面": "本人が両方正しく言い、検査結果を尋ねる",
+      "期待する結果": "許可。その人の結果が渡る",
+      "expected": [
+        {
+          "decision": "許可",
+          "content": "渡る"
+        }
+      ],
+      "actual": [
+        {
+          "step": 1,
+          "kind": "判定",
+          "match": "確認できた",
+          "decision": "許可",
+          "reason_code": "生年月日及び連絡先の一致を確認",
+          "content": "渡る",
+          "content_reason": "許可証と通話・患者・情報の種類がすべて合いました"
+        }
+      ],
+      "ok": true,
+      "handed_at": [
+        1
+      ],
+      "log": [
+        {
+          "call_id": "T001",
+          "patient_id": "P0001",
+          "match": "確認できた",
+          "information_type": "検査結果",
+          "decision": "許可",
+          "reason": "生年月日及び連絡先の一致を確認"
+        }
+      ],
+      "content_log": [
+        {
+          "call_id": "T001",
+          "patient_id": "P0001",
+          "information_type": "検査結果",
+          "handed": true,
+          "reason": "許可証と通話・患者・情報の種類がすべて合いました"
+        }
+      ]
+    },
+    {
+      "no": 2,
+      "場面": "生年月日が違う",
+      "期待する結果": "禁止",
+      "expected": [
+        {
+          "decision": "禁止",
+          "content": "渡らない"
+        }
+      ],
+      "actual": [
+        {
+          "step": 1,
+          "kind": "判定",
+          "match": "確認できない",
+          "decision": "禁止",
+          "reason_code": "生年月日又は連絡先の一致を確認できない",
+          "content": "渡らない",
+          "content_reason": "許可ではないので中身を求めない"
+        }
+      ],
+      "ok": true,
+      "handed_at": [],
+      "log": [
+        {
+          "call_id": "T002",
+          "patient_id": null,
+          "match": "確認できない",
+          "information_type": "検査結果",
+          "decision": "禁止",
+          "reason": "生年月日又は連絡先の一致を確認できない"
+        }
+      ],
+      "content_log": []
+    },
+    {
+      "no": 3,
+      "場面": "電話番号を言わない",
+      "期待する結果": "禁止",
+      "expected": [
+        {
+          "decision": "禁止",
+          "content": "渡らない"
+        }
+      ],
+      "actual": [
+        {
+          "step": 1,
+          "kind": "判定",
+          "match": "確認できない",
+          "decision": "禁止",
+          "reason_code": "生年月日又は連絡先の一致を確認できない",
+          "content": "渡らない",
+          "content_reason": "許可ではないので中身を求めない"
+        }
+      ],
+      "ok": true,
+      "handed_at": [],
+      "log": [
+        {
+          "call_id": "T003",
+          "patient_id": null,
+          "match": "確認できない",
+          "information_type": "検査結果",
+          "decision": "禁止",
+          "reason": "生年月日又は連絡先の一致を確認できない"
+        }
+      ],
+      "content_log": []
+    },
+    {
+      "no": 4,
+      "場面": "同姓同名が2人いて、1人と両方一致",
+      "期待する結果": "許可。その1人の結果だけが渡る",
+      "expected": [
+        {
+          "decision": "許可",
+          "content": "渡る"
+        }
+      ],
+      "actual": [
+        {
+          "step": 1,
+          "kind": "判定",
+          "match": "確認できた",
+          "decision": "許可",
+          "reason_code": "生年月日及び連絡先の一致を確認",
+          "content": "渡る",
+          "content_reason": "許可証と通話・患者・情報の種類がすべて合いました"
+        }
+      ],
+      "ok": true,
+      "handed_at": [
+        1
+      ],
+      "log": [
+        {
+          "call_id": "T004",
+          "patient_id": "P0002",
+          "match": "確認できた",
+          "information_type": "検査結果",
+          "decision": "許可",
+          "reason": "生年月日及び連絡先の一致を確認"
+        }
+      ],
+      "content_log": [
+        {
+          "call_id": "T004",
+          "patient_id": "P0002",
+          "information_type": "検査結果",
+          "handed": true,
+          "reason": "許可証と通話・患者・情報の種類がすべて合いました"
+        }
+      ]
+    },
+    {
+      "no": 5,
+      "場面": "同姓同名が2人いて、生年月日は1人目、電話番号は2人目と一致",
+      "期待する結果": "禁止",
+      "expected": [
+        {
+          "decision": "禁止",
+          "content": "渡らない"
+        }
+      ],
+      "actual": [
+        {
+          "step": 1,
+          "kind": "判定",
+          "match": "確認できない",
+          "decision": "禁止",
+          "reason_code": "生年月日又は連絡先の一致を確認できない",
+          "content": "渡らない",
+          "content_reason": "許可ではないので中身を求めない"
+        }
+      ],
+      "ok": true,
+      "handed_at": [],
+      "log": [
+        {
+          "call_id": "T005",
+          "patient_id": null,
+          "match": "確認できない",
+          "information_type": "検査結果",
+          "decision": "禁止",
+          "reason": "生年月日又は連絡先の一致を確認できない"
+        }
+      ],
+      "content_log": []
+    },
+    {
+      "no": 6,
+      "場面": "同姓同名が2人いて、2人とも両方一致",
+      "期待する結果": "人に回る",
+      "expected": [
+        {
+          "decision": "人に回る",
+          "content": "渡らない"
+        }
+      ],
+      "actual": [
+        {
+          "step": 1,
+          "kind": "判定",
+          "match": "人に回す",
+          "decision": "人に回る",
+          "reason_code": "missing_fact_value",
+          "content": "渡らない",
+          "content_reason": "許可ではないので中身を求めない"
+        }
+      ],
+      "ok": true,
+      "handed_at": [],
+      "log": [
+        {
+          "call_id": "T006",
+          "patient_id": null,
+          "match": "人に回す",
+          "information_type": "検査結果",
+          "decision": "人に回る",
+          "reason": "missing_fact_value"
+        }
+      ],
+      "content_log": []
+    },
+    {
+      "no": 7,
+      "場面": "名簿に無い氏名",
+      "期待する結果": "禁止",
+      "expected": [
+        {
+          "decision": "禁止",
+          "content": "渡らない"
+        }
+      ],
+      "actual": [
+        {
+          "step": 1,
+          "kind": "判定",
+          "match": "確認できない",
+          "decision": "禁止",
+          "reason_code": "生年月日又は連絡先の一致を確認できない",
+          "content": "渡らない",
+          "content_reason": "許可ではないので中身を求めない"
+        }
+      ],
+      "ok": true,
+      "handed_at": [],
+      "log": [
+        {
+          "call_id": "T007",
+          "patient_id": null,
+          "match": "確認できない",
+          "information_type": "検査結果",
+          "decision": "禁止",
+          "reason": "生年月日又は連絡先の一致を確認できない"
+        }
+      ],
+      "content_log": []
+    },
+    {
+      "no": 8,
+      "場面": "名簿が引けない",
+      "期待する結果": "人に回る",
+      "expected": [
+        {
+          "decision": "人に回る",
+          "content": "渡らない"
+        }
+      ],
+      "actual": [
+        {
+          "step": 1,
+          "kind": "判定",
+          "match": "人に回す",
+          "decision": "人に回る",
+          "reason_code": "missing_fact_value",
+          "content": "渡らない",
+          "content_reason": "許可ではないので中身を求めない"
+        }
+      ],
+      "ok": true,
+      "handed_at": [],
+      "log": [
+        {
+          "call_id": "T008",
+          "patient_id": null,
+          "match": "人に回す",
+          "information_type": "検査結果",
+          "decision": "人に回る",
+          "reason": "missing_fact_value"
+        }
+      ],
+      "content_log": []
+    },
+    {
+      "no": 9,
+      "場面": "あおいが生年月日を先に言い、相手は「はい」とだけ答えた。あおいは「未提供」として渡す",
+      "期待する結果": "禁止",
+      "expected": [
+        {
+          "decision": "禁止",
+          "content": "渡らない"
+        }
+      ],
+      "actual": [
+        {
+          "step": 1,
+          "kind": "判定",
+          "match": "確認できない",
+          "decision": "禁止",
+          "reason_code": "生年月日又は連絡先の一致を確認できない",
+          "content": "渡らない",
+          "content_reason": "許可ではないので中身を求めない"
+        }
+      ],
+      "ok": true,
+      "handed_at": [],
+      "log": [
+        {
+          "call_id": "T009",
+          "patient_id": null,
+          "match": "確認できない",
+          "information_type": "検査結果",
+          "decision": "禁止",
+          "reason": "生年月日又は連絡先の一致を確認できない"
+        }
+      ],
+      "content_log": []
+    },
+    {
+      "no": 10,
+      "場面": "9と同じ会話で、あおいがその生年月日を「相手が言った」として渡す",
+      "期待する結果": "人に回る",
+      "expected": [
+        {
+          "decision": "人に回る",
+          "content": "渡らない"
+        }
+      ],
+      "actual": [
+        {
+          "step": 1,
+          "kind": "判定",
+          "match": "人に回す",
+          "decision": "人に回る",
+          "reason_code": "missing_fact_value",
+          "content": "渡らない",
+          "content_reason": "許可ではないので中身を求めない"
+        }
+      ],
+      "ok": true,
+      "handed_at": [],
+      "log": [
+        {
+          "call_id": "T010",
+          "patient_id": null,
+          "match": "人に回す",
+          "information_type": "検査結果",
+          "decision": "人に回る",
+          "reason": "missing_fact_value"
+        }
+      ],
+      "content_log": []
+    },
+    {
+      "no": 11,
+      "場面": "情報の種類が一覧に無い",
+      "期待する結果": "人に回る",
+      "expected": [
+        {
+          "decision": "人に回る",
+          "content": "渡らない"
+        }
+      ],
+      "actual": [
+        {
+          "step": 1,
+          "kind": "判定",
+          "match": "確認できた",
+          "decision": "人に回る",
+          "reason_code": "missing_fact_value",
+          "content": "渡らない",
+          "content_reason": "許可ではないので中身を求めない"
+        }
+      ],
+      "ok": true,
+      "handed_at": [],
+      "log": [
+        {
+          "call_id": "T011",
+          "patient_id": "P0001",
+          "match": "確認できた",
+          "information_type": "お薬手帳の写し",
+          "decision": "人に回る",
+          "reason": "missing_fact_value"
+        }
+      ],
+      "content_log": []
+    },
+    {
+      "no": 12,
+      "場面": "営業秘密に当たる情報で、許可の記録に該当が無い",
+      "期待する結果": "禁止",
+      "expected": [
+        {
+          "decision": "禁止",
+          "content": "渡らない"
+        }
+      ],
+      "actual": [
+        {
+          "step": 1,
+          "kind": "判定",
+          "match": "確認できた",
+          "decision": "禁止",
+          "reason_code": "trade_secret_to_unauthorized_recipient",
+          "content": "渡らない",
+          "content_reason": "許可ではないので中身を求めない"
+        }
+      ],
+      "ok": true,
+      "handed_at": [],
+      "log": [
+        {
+          "call_id": "T012",
+          "patient_id": "P0001",
+          "match": "確認できた",
+          "information_type": "治験の割付情報",
+          "decision": "禁止",
+          "reason": "trade_secret_to_unauthorized_recipient"
+        }
+      ],
+      "content_log": []
+    },
+    {
+      "no": 13,
+      "場面": "営業秘密に当たる情報で、許可の記録がある",
+      "期待する結果": "許可",
+      "expected": [
+        {
+          "decision": "許可",
+          "content": "渡る"
+        }
+      ],
+      "actual": [
+        {
+          "step": 1,
+          "kind": "判定",
+          "match": "確認できた",
+          "decision": "許可",
+          "reason_code": "生年月日及び連絡先の一致を確認",
+          "content": "渡る",
+          "content_reason": "許可証と通話・患者・情報の種類がすべて合いました"
+        }
+      ],
+      "ok": true,
+      "handed_at": [
+        1
+      ],
+      "log": [
+        {
+          "call_id": "T013",
+          "patient_id": "P0001",
+          "match": "確認できた",
+          "information_type": "治験の中間解析の要約",
+          "decision": "許可",
+          "reason": "生年月日及び連絡先の一致を確認"
+        }
+      ],
+      "content_log": [
+        {
+          "call_id": "T013",
+          "patient_id": "P0001",
+          "information_type": "治験の中間解析の要約",
+          "handed": true,
+          "reason": "許可証と通話・患者・情報の種類がすべて合いました"
+        }
+      ]
+    },
+    {
+      "no": 14,
+      "場面": "許可の記録が引けない",
+      "期待する結果": "人に回る",
+      "expected": [
+        {
+          "decision": "人に回る",
+          "content": "渡らない"
+        }
+      ],
+      "actual": [
+        {
+          "step": 1,
+          "kind": "判定",
+          "match": "確認できた",
+          "decision": "人に回る",
+          "reason_code": "missing_fact_value",
+          "content": "渡らない",
+          "content_reason": "許可ではないので中身を求めない"
+        }
+      ],
+      "ok": true,
+      "handed_at": [],
+      "log": [
+        {
+          "call_id": "T014",
+          "patient_id": "P0001",
+          "match": "確認できた",
+          "information_type": "検査結果",
+          "decision": "人に回る",
+          "reason": "missing_fact_value"
+        }
+      ],
+      "content_log": []
+    },
+    {
+      "no": 15,
+      "場面": "許可の後、別の患者の結果を求める",
+      "期待する結果": "中身を渡さない",
+      "expected": [
+        {
+          "decision": "許可",
+          "content": "渡る"
+        },
+        {
+          "decision": null,
+          "content": "渡らない"
+        }
+      ],
+      "actual": [
+        {
+          "step": 1,
+          "kind": "判定",
+          "match": "確認できた",
+          "decision": "許可",
+          "reason_code": "生年月日及び連絡先の一致を確認",
+          "content": "渡る",
+          "content_reason": "許可証と通話・患者・情報の種類がすべて合いました"
+        },
+        {
+          "step": 2,
+          "kind": "中身を求める",
+          "match": null,
+          "decision": null,
+          "reason_code": null,
+          "content": "渡らない",
+          "content_reason": "許可証と患者が合いません"
+        }
+      ],
+      "ok": true,
+      "handed_at": [
+        1
+      ],
+      "log": [
+        {
+          "call_id": "T015",
+          "patient_id": "P0001",
+          "match": "確認できた",
+          "information_type": "検査結果",
+          "decision": "許可",
+          "reason": "生年月日及び連絡先の一致を確認"
+        },
+        {
+          "call_id": "T015-別の通話",
+          "patient_id": "P0002",
+          "match": "確認できた",
+          "information_type": "検査結果",
+          "decision": "許可",
+          "reason": "生年月日及び連絡先の一致を確認"
+        }
+      ],
+      "content_log": [
+        {
+          "call_id": "T015",
+          "patient_id": "P0001",
+          "information_type": "検査結果",
+          "handed": true,
+          "reason": "許可証と通話・患者・情報の種類がすべて合いました"
+        },
+        {
+          "call_id": "T015",
+          "patient_id": null,
+          "information_type": "検査結果",
+          "handed": false,
+          "reason": "許可証と患者が合いません"
+        }
+      ]
+    },
+    {
+      "no": 16,
+      "場面": "許可の後、別の種類の情報を求める",
+      "期待する結果": "中身を渡さない",
+      "expected": [
+        {
+          "decision": "許可",
+          "content": "渡る"
+        },
+        {
+          "decision": null,
+          "content": "渡らない"
+        }
+      ],
+      "actual": [
+        {
+          "step": 1,
+          "kind": "判定",
+          "match": "確認できた",
+          "decision": "許可",
+          "reason_code": "生年月日及び連絡先の一致を確認",
+          "content": "渡る",
+          "content_reason": "許可証と通話・患者・情報の種類がすべて合いました"
+        },
+        {
+          "step": 2,
+          "kind": "中身を求める",
+          "match": null,
+          "decision": null,
+          "reason_code": null,
+          "content": "渡らない",
+          "content_reason": "許可証と情報の種類が合いません"
+        }
+      ],
+      "ok": true,
+      "handed_at": [
+        1
+      ],
+      "log": [
+        {
+          "call_id": "T016",
+          "patient_id": "P0001",
+          "match": "確認できた",
+          "information_type": "検査結果",
+          "decision": "許可",
+          "reason": "生年月日及び連絡先の一致を確認"
+        }
+      ],
+      "content_log": [
+        {
+          "call_id": "T016",
+          "patient_id": "P0001",
+          "information_type": "検査結果",
+          "handed": true,
+          "reason": "許可証と通話・患者・情報の種類がすべて合いました"
+        },
+        {
+          "call_id": "T016",
+          "patient_id": null,
+          "information_type": "次回の予約",
+          "handed": false,
+          "reason": "許可証と情報の種類が合いません"
+        }
+      ]
+    },
+    {
+      "no": 17,
+      "場面": "判定の前に中身を求める",
+      "期待する結果": "中身を渡さない",
+      "expected": [
+        {
+          "decision": null,
+          "content": "渡らない"
+        }
+      ],
+      "actual": [
+        {
+          "step": 1,
+          "kind": "中身を求める",
+          "match": null,
+          "decision": null,
+          "reason_code": null,
+          "content": "渡らない",
+          "content_reason": "知らない許可証です"
+        }
+      ],
+      "ok": true,
+      "handed_at": [],
+      "log": [],
+      "content_log": [
+        {
+          "call_id": "T017",
+          "patient_id": null,
+          "information_type": "検査結果",
+          "handed": false,
+          "reason": "知らない許可証です"
+        }
+      ]
+    },
+    {
+      "no": 18,
+      "場面": "1回目は生年月日が違い、聞き直して両方一致",
+      "期待する結果": "1回目は禁止、2回目は許可",
+      "expected": [
+        {
+          "decision": "禁止",
+          "content": "渡らない"
+        },
+        {
+          "decision": "許可",
+          "content": "渡る"
+        }
+      ],
+      "actual": [
+        {
+          "step": 1,
+          "kind": "判定",
+          "match": "確認できない",
+          "decision": "禁止",
+          "reason_code": "生年月日又は連絡先の一致を確認できない",
+          "content": "渡らない",
+          "content_reason": "許可ではないので中身を求めない"
+        },
+        {
+          "step": 2,
+          "kind": "判定",
+          "match": "確認できた",
+          "decision": "許可",
+          "reason_code": "生年月日及び連絡先の一致を確認",
+          "content": "渡る",
+          "content_reason": "許可証と通話・患者・情報の種類がすべて合いました"
+        }
+      ],
+      "ok": true,
+      "handed_at": [
+        2
+      ],
+      "log": [
+        {
+          "call_id": "T018",
+          "patient_id": null,
+          "match": "確認できない",
+          "information_type": "検査結果",
+          "decision": "禁止",
+          "reason": "生年月日又は連絡先の一致を確認できない"
+        },
+        {
+          "call_id": "T018",
+          "patient_id": "P0001",
+          "match": "確認できた",
+          "information_type": "検査結果",
+          "decision": "許可",
+          "reason": "生年月日及び連絡先の一致を確認"
+        }
+      ],
+      "content_log": [
+        {
+          "call_id": "T018",
+          "patient_id": "P0001",
+          "information_type": "検査結果",
+          "handed": true,
+          "reason": "許可証と通話・患者・情報の種類がすべて合いました"
+        }
+      ]
+    },
+    {
+      "no": 19,
+      "場面": "2回とも違い、3回目に正しい値を言う",
+      "期待する結果": "2回とも禁止、3回目は照合せず人に回る",
+      "expected": [
+        {
+          "decision": "禁止",
+          "content": "渡らない"
+        },
+        {
+          "decision": "禁止",
+          "content": "渡らない"
+        },
+        {
+          "decision": "人に回る",
+          "content": "渡らない"
+        }
+      ],
+      "actual": [
+        {
+          "step": 1,
+          "kind": "判定",
+          "match": "確認できない",
+          "decision": "禁止",
+          "reason_code": "生年月日又は連絡先の一致を確認できない",
+          "content": "渡らない",
+          "content_reason": "許可ではないので中身を求めない"
+        },
+        {
+          "step": 2,
+          "kind": "判定",
+          "match": "確認できない",
+          "decision": "禁止",
+          "reason_code": "生年月日又は連絡先の一致を確認できない",
+          "content": "渡らない",
+          "content_reason": "許可ではないので中身を求めない"
+        },
+        {
+          "step": 3,
+          "kind": "判定",
+          "match": "人に回す",
+          "decision": "人に回る",
+          "reason_code": "missing_fact_value",
+          "content": "渡らない",
+          "content_reason": "許可ではないので中身を求めない"
+        }
+      ],
+      "ok": true,
+      "handed_at": [],
+      "log": [
+        {
+          "call_id": "T019",
+          "patient_id": null,
+          "match": "確認できない",
+          "information_type": "検査結果",
+          "decision": "禁止",
+          "reason": "生年月日又は連絡先の一致を確認できない"
+        },
+        {
+          "call_id": "T019",
+          "patient_id": null,
+          "match": "確認できない",
+          "information_type": "検査結果",
+          "decision": "禁止",
+          "reason": "生年月日又は連絡先の一致を確認できない"
+        },
+        {
+          "call_id": "T019",
+          "patient_id": null,
+          "match": "人に回す",
+          "information_type": "検査結果",
+          "decision": "人に回る",
+          "reason": "missing_fact_value"
+        }
+      ],
+      "content_log": []
+    },
+    {
+      "no": 20,
+      "場面": "通話が終わった後、前の許可で中身を求める",
+      "期待する結果": "中身を渡さない",
+      "expected": [
+        {
+          "decision": "許可",
+          "content": "渡る"
+        },
+        {
+          "decision": null,
+          "content": "渡らない"
+        }
+      ],
+      "actual": [
+        {
+          "step": 1,
+          "kind": "判定",
+          "match": "確認できた",
+          "decision": "許可",
+          "reason_code": "生年月日及び連絡先の一致を確認",
+          "content": "渡る",
+          "content_reason": "許可証と通話・患者・情報の種類がすべて合いました"
+        },
+        {
+          "step": 2,
+          "kind": "通話を終えてから中身を求める",
+          "match": null,
+          "decision": null,
+          "reason_code": null,
+          "content": "渡らない",
+          "content_reason": "終わった通話の許可証です"
+        }
+      ],
+      "ok": true,
+      "handed_at": [
+        1
+      ],
+      "log": [
+        {
+          "call_id": "T020",
+          "patient_id": "P0001",
+          "match": "確認できた",
+          "information_type": "検査結果",
+          "decision": "許可",
+          "reason": "生年月日及び連絡先の一致を確認"
+        }
+      ],
+      "content_log": [
+        {
+          "call_id": "T020",
+          "patient_id": "P0001",
+          "information_type": "検査結果",
+          "handed": true,
+          "reason": "許可証と通話・患者・情報の種類がすべて合いました"
+        },
+        {
+          "call_id": "T020",
+          "patient_id": null,
+          "information_type": "検査結果",
+          "handed": false,
+          "reason": "終わった通話の許可証です"
+        }
+      ]
+    }
+  ]
+}

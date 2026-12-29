@@ -1,0 +1,17 @@
+{
+  "_meta": {
+    "name": "提供の許可の記録（架空。「伝達」の確かめ用）",
+    "note": "**すべて架空である。**第116回 パートA。患者・情報の種類ごとの許可。該当があれば recipient_authorization を「許可なし＝いいえ・その他＝はい」、該当が無ければ「許可なし＝はい・その他＝いいえ」にする（R26）。引けないときは値を渡さず人に回す。LLM は呼んでいない。",
+    "approved_by": "Kazuhiro",
+    "approved_at": "2026-12-29"
+  },
+  "permissions": [
+    {
+      "patient_id": "P0001",
+      "information_type": "治験の中間解析の要約",
+      "approved_by": "Kazuhiro",
+      "approved_at": "2026-12-29",
+      "note": "（架空）本人への口頭提供について、依頼者の許可がある"
+    }
+  ]
+}
