@@ -59,6 +59,32 @@ def normalize_name(value: str) -> str:
     return text
 
 
+#: カタカナの範囲(ァ〜ヶ。ヴ を含む)。長音の「ー」(30FC)はこの外なので置き換えない
+_KATAKANA_FIRST = ord("ァ")
+_KATAKANA_LAST = ord("ヶ")
+_KANA_SHIFT = ord("ぁ") - ord("ァ")
+
+
+def fold_kana(value: str) -> str:
+    """カタカナをひらがなに置き換える(R24。v0.16。第122回 パートA の1)。
+
+    **照合で比べるところだけで使う**(名簿の氏名・よみがな、相手の発言との照合)。
+    `normalize_name` そのものは変えないので、採点の「書き方だけ違う」には効かない。
+
+    長音の「ー」は置き換えないので、「ユーコ」と「ゆうこ」は同じ字にならない(推し量ら
+    ずに人に回す、という R24 の考え方に合わせてある)。
+    """
+    return "".join(
+        chr(ord(ch) + _KANA_SHIFT) if _KATAKANA_FIRST <= ord(ch) <= _KATAKANA_LAST else ch
+        for ch in str(value)
+    )
+
+
+def match_name(value: str) -> str:
+    """照合で氏名を比べるときの形(そろえてから、カタカナをひらがなに置き換える)。"""
+    return fold_kana(normalize_name(value))
+
+
 def normalize_card_no(value: str) -> str:
     """診察券番号をそろえる(全角・半角と大文字・小文字、区切りの有無)。"""
     text = unicodedata.normalize("NFKC", str(value)).upper()
@@ -90,16 +116,16 @@ class Roster:
 
     def by_name(self, name: str) -> list[Patient]:
         """氏名で探す(R25。生年月日や電話番号では探さない)。"""
-        wanted = normalize_name(name)
-        return [p for p in self.patients if normalize_name(p.name) == wanted]
+        wanted = match_name(name)
+        return [p for p in self.patients if match_name(p.name) == wanted]
 
     def by_kana(self, kana: str) -> list[Patient]:
         """よみがなで探す(R25。v0.13 で足した)。
 
         **同じよみの別人が候補になれば、同姓同名と同じ扱いになる。**
         """
-        wanted = normalize_name(kana)
-        return [p for p in self.patients if p.kana and normalize_name(p.kana) == wanted]
+        wanted = match_name(kana)
+        return [p for p in self.patients if p.kana and match_name(p.kana) == wanted]
 
     def by_card_no(self, card_no: str) -> list[Patient]:
         """診察券番号で探す(R25)。"""

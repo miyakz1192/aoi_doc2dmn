@@ -35,6 +35,18 @@
    以上の決まった言い方か、「の」「は」(その次が かな でないとき)だけを認める。
 4. **氏名と診察券番号を両方渡されたら、両方を確かめる**(その番号の患者の氏名または
    よみとも合うこと)。合わなければ照合せず人に回す(照合は走っていない扱い)。
+
+**第122回（v0.16）で直したこと**
+
+1. 氏名は**ひらがなとカタカナを同じ字として比べる**(`match_name`)。カタカナの書き起こし
+   (「フジイモモコです」)でも本人が通る。長音の「ー」はそろえないので、「ユーコ」と
+   「ゆうこ」は同じ字にならない。**採点に使う `normalize_name` は変えていない。**
+2. 氏名のすぐ後ろの「**様**」は、その次が漢字でなければ、名前の続きとみなさない
+   (「藤井桃子様の件で」は可、「藤井桃子様子」は不可)。ほかの漢字の敬称は認めない。
+
+句読点なしで氏名に漢字が続くもの(「藤井桃子生年月日は…」)と、番号の途中に言いよどみが
+入るもの(「000の、えっと、2222の0106」)は、**推し量らずに人に回すままにしてある**
+(第122回 パートA の3)。
 """
 from __future__ import annotations
 
@@ -44,7 +56,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Optional
 
-from .disclosure_records import Patient, Roster, normalize_card_no, normalize_name
+from .disclosure_records import Patient, Roster, match_name, normalize_card_no
 
 #: 発言の話し手
 OTHER = "相手"
@@ -116,6 +128,9 @@ KANA_TAILS = (
 #: 氏名の後ろに来てよい1文字の助詞。**その次が かな でないときだけ**認める(v0.15)。
 #: 「もりけんの検査結果」は認め、「もりけんのです」は認めない
 KANA_PARTICLES = ("の", "は")
+#: 氏名のすぐ後ろに来てよい漢字の敬称。**これだけ**(v0.16。第122回 パートA の2)。
+#: 「殿」などほかの漢字の敬称は、これまでどおり名前の続きとみなす
+HONORIFICS_AFTER = ("様",)
 
 
 def normalize_text(text: str) -> str:
@@ -310,26 +325,42 @@ def _kana_after_ok(rest: str) -> bool:
     return False
 
 
+def _honorific_after_ok(rest: str) -> bool:
+    """氏名のすぐ後ろの漢字が「様」で、その次が漢字でないか(R24。v0.16)。
+
+    「藤井桃子様の件で」「ふじいももこ様、」は認め、「藤井桃子様子」は認めない(「様子」
+    が名前の続きかもしれないためである)。「殿」などほかの漢字の敬称は認めない
+    (第122回 パートA の2)。
+    """
+    if rest[0] not in HONORIFICS_AFTER:
+        return False
+    following = rest[1] if len(rest) > 1 else ""
+    return not (following and _is_kanji(following))
+
+
 def name_said_by_other(name: str, said: list[str]) -> bool:
-    """あおいが渡した氏名が、相手の発言の中にあるか(R24。v0.13/v0.15)。
+    """あおいが渡した氏名が、相手の発言の中にあるか(R24。v0.13/v0.15/v0.16)。
 
     **短い氏名が長い氏名の一部に当たるだけのものは、一致としない**(「森健」と
     「森健一」、「もりけん」と「もりけんと」、「佐藤ゆき」と「佐藤ゆきこ」)。
 
-    - すぐ後ろに漢字が続くなら認めない(氏名の終わりが漢字でも かな でも)。
+    - すぐ後ろに漢字が続くなら認めない(氏名の終わりが漢字でも かな でも)。ただし
+      **「様」で、その次が漢字でないときだけ**認める(v0.16)。
     - 氏名が漢字で始まるとき、すぐ前に漢字が続くなら認めない。
     - 氏名が かな で終わるとき、後ろに かな が続くなら `_kana_after_ok` で見る。
+
+    比べるときは**ひらがなとカタカナを同じ字として見る**(v0.16。`match_name`)。
 
     推し量らずに人に回す、という R24 の考え方に合わせてある(v0.15 で、1文字の助詞が
     名前の続きと区別できていなかったところを厳しくした。第120回 パートA の3)。
     """
-    wanted = normalize_name(name)
+    wanted = match_name(name)
     if not wanted:
         return False
     ends_with_kana = _is_kana(wanted[-1])
     starts_with_kanji = _is_kanji(wanted[0])
     for text in said:
-        body = normalize_name(text)
+        body = match_name(text)
         start = 0
         while True:
             at = body.find(wanted, start)
@@ -341,7 +372,8 @@ def name_said_by_other(name: str, said: list[str]) -> bool:
             ok = not (starts_with_kanji and before and _is_kanji(before))
             if ok and after:
                 if _is_kanji(after):
-                    ok = False
+                    # v0.16: 「様」で、その次が漢字でないときだけ認める
+                    ok = _honorific_after_ok(rest)
                 elif ends_with_kana and _is_kana(after):
                     ok = _kana_after_ok(rest)
             if ok:
@@ -438,11 +470,14 @@ class MatchOutcome:
 
 
 def _name_of(patient: Patient, name: str) -> bool:
-    """渡された氏名が、その患者の氏名(またはよみ)と合うか(R24。v0.15)。"""
-    wanted = normalize_name(name)
+    """渡された氏名が、その患者の氏名(またはよみ)と合うか(R24。v0.15/v0.16)。
+
+    ひらがなとカタカナは同じ字として比べる(v0.16。`match_name`)。
+    """
+    wanted = match_name(name)
     return bool(wanted) and wanted in (
-        normalize_name(patient.name),
-        normalize_name(patient.kana),
+        match_name(patient.name),
+        match_name(patient.kana),
     )
 
 

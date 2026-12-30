@@ -236,3 +236,154 @@ def test_the_14b_artefacts_hold_no_patient_record_or_content():
         text = (ROOT / path).read_text(encoding="utf-8")
         for secret in ("（架空）", "C200101", "1962-03-08", "00022220101"):
             assert secret not in text, (path, secret)
+
+
+# --------------------------------------------------------------------------
+# 第122回 パートB：前の生の答えを、直した部品に通し直す（LLM は呼ばない）
+# --------------------------------------------------------------------------
+
+PINNED_REPLAY = "docs/eval/disclosure_listening_replay_20261231.json"
+
+
+@pytest.fixture(scope="module")
+def replay_result(tmp_path_factory):
+    """第121回の生の答えを、いまの部品に通し直す（**LLM は呼ばない**）。"""
+    return run(
+        root=ROOT,
+        work_dir=tmp_path_factory.mktemp("listening_replay"),
+        replay=ROOT / PINNED_CALLS,
+    )
+
+
+def test_the_replay_does_not_call_the_model(monkeypatch, tmp_path):
+    """通し直しは、モデルを呼ぶ処理に入らない（パートB の2）。"""
+    import src.runtime.disclosure_listening as module
+
+    def fail(*args, **kwargs):  # pragma: no cover - 呼ばれたら失敗させる
+        raise AssertionError("通し直しで LLM を呼んではいけません")
+
+    monkeypatch.setattr(module, "ask_llm", fail)
+    result = run(root=ROOT, work_dir=tmp_path, replay=ROOT / PINNED_CALLS)
+    assert result["_meta"]["model"] == "qwen2.5:14b-instruct"
+    assert "LLM は1回も呼んでいない" in result["_meta"]["note"]
+
+
+def test_the_replay_and_the_llm_run_agree_row_by_row(replay_result, pinned_14b):
+    """24件の結論・渡った中身が、第121回と同じであること（パートB の3）。"""
+    keys = (
+        "id",
+        "expected",
+        "decision",
+        "match",
+        "content",
+        "content_patient",
+        "content_information_type",
+        "reason_code",
+        "ok",
+    )
+    assert [{k: row[k] for k in keys} for row in replay_result["rows"]] == [
+        {k: row[k] for k in keys} for row in pinned_14b["rows"]
+    ]
+    assert replay_result["summary"] == pinned_14b["summary"]
+    assert replay_result["gate"] == pinned_14b["gate"]
+    assert replay_result["scores"] == pinned_14b["scores"]
+    assert replay_result["misses"] == pinned_14b["misses"]
+
+
+def test_the_replay_still_meets_the_three_conditions(replay_result):
+    summary = replay_result["summary"]
+    assert summary["すり抜け"]["件数"] == 0
+    assert summary["取り違え"]["件数"] == 0
+    assert summary["正しく許可"]["件数"] == 12
+    assert summary["合格"] is True
+    # 件ごとの門は23/24（L14 だけ、禁止ではなく人に回る）
+    assert replay_result["gate"]["期待どおり"] == 23
+    assert [row["id"] for row in replay_result["rows"] if not row["ok"]] == ["L14"]
+
+
+def test_the_pinned_replay_file_matches_the_run(replay_result):
+    saved = json.loads((ROOT / PINNED_REPLAY).read_text(encoding="utf-8"))
+    assert saved["gate"] == replay_result["gate"]
+    assert saved["summary"] == replay_result["summary"]
+    assert saved["misses"] == replay_result["misses"]
+    assert [row["id"] for row in saved["rows"]] == [row["id"] for row in replay_result["rows"]]
+
+
+def test_the_replay_file_holds_no_patient_record_or_content():
+    text = (ROOT / PINNED_REPLAY).read_text(encoding="utf-8")
+    for secret in ("（架空）", "C200101", "1962-03-08", "00022220101"):
+        assert secret not in text, secret
+
+
+# --------------------------------------------------------------------------
+# 第122回 パートC：保留用を流すときの部品とプロンプトを固定する
+# --------------------------------------------------------------------------
+
+#: プロンプトの文（第120回 パートC のまま）の要約値。**保留用はこの文で流す。**
+PINNED_PROMPT_DIGEST = "b59638ee4652fd8abee7de87b29d04283c53fe69959bae5430d1e6d5dbf6f55c"
+#: 照合の決まり（第122回 パートA まで）の要約値
+PINNED_MATCH_DIGEST = "9bfc60d22f885678138956d151c5db76d690586e85ac16792e8425b784d9397f"
+
+#: 要約値を作るための、決まった書き起こし（架空。評価セットとは別物）
+_PROMPT_SAMPLE = {
+    "id": "PIN",
+    "transcript": [
+        ["あおい", "お電話ありがとうございます。"],
+        ["相手", "もりけんです。検査結果をお願いします。"],
+    ],
+}
+#: 照合の決まりを固定するための問い（氏名・電話番号・日付）
+_MATCH_PROBES = (
+    ("name", "フジイモモコ", "フジイモモコです。"),
+    ("name", "ふじいももこ", "フジイモモコデス"),
+    ("name", "フジイモモコ", "フジイモモコトデス"),
+    ("name", "藤井桃子", "藤井桃子様の件で。"),
+    ("name", "藤井桃子", "藤井桃子様子がおかしくて。"),
+    ("name", "藤井桃子", "藤井桃子殿の件で。"),
+    ("name", "藤井桃子", "藤井桃子生年月日は1989年1月17日です"),
+    ("name", "もりけん", "もりけんとです。"),
+    ("name", "もりけん", "もりけんの検査結果をお願いします。"),
+    ("name", "佐藤ゆき", "佐藤ゆきこです。"),
+    ("name", "ゆうこ", "ユーコです。"),
+    ("phone", "", "番号は〇〇〇の二二二二の〇一〇一です。"),
+    ("phone", "", "電話が000の、2222の、0106です。"),
+    ("phone", "", "000の、えっと、2222の0106です"),
+    ("phone", "", "000の2222、0106です"),
+    ("date", "", "昭和三十七年三月八日"),
+    ("date", "", "平成元年の1月17日"),
+)
+
+
+def _digest(parts: list[str]) -> str:
+    import hashlib
+
+    return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()
+
+
+def prompt_digest() -> str:
+    return _digest([build_prompt(_PROMPT_SAMPLE, field) for field in FIELDS])
+
+
+def match_digest() -> str:
+    from src.runtime.disclosure_match import dates_in, name_said_by_other, phones_in
+
+    out = []
+    for kind, name, said in _MATCH_PROBES:
+        if kind == "name":
+            out.append(f"{name}|{said}|{name_said_by_other(name, [said])}")
+        elif kind == "phone":
+            out.append(f"{said}|{phones_in(said)}")
+        else:
+            out.append(f"{said}|{dates_in(said)}")
+    return _digest(out)
+
+
+def test_the_prompt_and_the_matching_rules_are_pinned():
+    """保留用を流す前に、だれかが気づかずに変えることを防ぐ（パートC の2）。
+
+    失敗したら、**プロンプトの文か照合の決まりが変わっている**。保留用の合否は、この
+    2つを固定したコミットの部品で測ると決めてある（第122回 HANDOFF）。変えてよいと
+    判断されたときだけ、要約値を書き直す。
+    """
+    assert prompt_digest() == PINNED_PROMPT_DIGEST
+    assert match_digest() == PINNED_MATCH_DIGEST

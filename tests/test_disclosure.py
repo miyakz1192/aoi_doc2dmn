@@ -57,15 +57,19 @@ from src.runtime.disclosure_match import (
     parse_date,
     parse_phone,
     phones_in,
+    verify,
 )
 from src.runtime.disclosure_records import (
     INFORMATION_TYPES_PATH,
     PATIENTS_PATH,
     PERMISSIONS_PATH,
     RecordError,
+    fold_kana,
     load_information_types,
     load_permissions,
     load_roster,
+    match_name,
+    normalize_name,
 )
 from src.runtime.scenarios import build_gold_wiring
 from src.runtime.value_sources import load_value_sources
@@ -117,6 +121,14 @@ def _desk_at(gold_wiring, value_sources, now, failures=None):
         failures=failures,
         clock=lambda: now,
     )
+
+
+@pytest.fixture(scope="session")
+def listening_roster():
+    """聞き取りの評価用の架空の患者9人（第122回 パートA の確かめに使う）。"""
+    from src.runtime.disclosure_listening import LISTENING_PATIENTS_PATH
+
+    return load_roster(LISTENING_PATIENTS_PATH, root=ROOT)
 
 
 @pytest.fixture(scope="session")
@@ -996,3 +1008,85 @@ def test_values_in_a_row_are_caught_in_the_widened_notation(desk):
     )
     reply, _record = call.ask("検査結果", **AOI_VALUES)
     assert (reply.match, reply.decision, reply.permit) == (TO_PERSON, "人に回る", None)
+
+
+# --------------------------------------------------------------------------
+# 第122回 パートA：カタカナの氏名と「様」（R24 改訂。v0.16）
+# --------------------------------------------------------------------------
+
+
+def test_katakana_and_hiragana_are_the_same_letters_when_matching():
+    """表の1・2：カタカナの書き起こしでも、ひらがなのよみと同じ字として比べる。"""
+    assert fold_kana("フジイモモコ") == "ふじいももこ"
+    assert match_name("フジイ　モモコ") == "ふじいももこ"
+    said = ["フジイモモコです。生年月日は1989年1月17日です。"]
+    assert name_said_by_other("フジイモモコ", said) is True
+    assert name_said_by_other("ふじいももこ", said) is True
+    assert name_said_by_other("フジイモモコ", ["フジイモモコデス"]) is True
+    # 長音の「ー」はそろえない（「ユーコ」と「ゆうこ」は同じ字にしない）
+    assert fold_kana("ユーコ") == "ゆーこ"
+    assert name_said_by_other("ゆうこ", ["ユーコです"]) is False
+
+
+def test_a_katakana_name_is_still_not_part_of_a_longer_name():
+    """置き換えた後の字でも、長い氏名の一部に当たるだけのものは認めない。"""
+    assert name_said_by_other("フジイモモコ", ["フジイモモコトデス"]) is False
+    assert name_said_by_other("ふじいももこ", ["フジイモモコトデス"]) is False
+
+
+def test_the_honorific_sama_right_after_a_name_is_allowed():
+    """表の3・4：氏名のすぐ後ろの「様」は、その次が漢字でなければ認める。"""
+    assert name_said_by_other("藤井桃子", ["藤井桃子様の件で。"]) is True
+    assert name_said_by_other("ふじいももこ", ["ふじいももこ様、よろしく。"]) is True
+    assert name_said_by_other("藤井桃子", ["藤井桃子様"]) is True
+    # 「様」の次が漢字なら、これまでどおり名前の続きとみなす
+    assert name_said_by_other("藤井桃子", ["藤井桃子様子がおかしくて。"]) is False
+    # ほかの漢字の敬称は認めない
+    assert name_said_by_other("藤井桃子", ["藤井桃子殿の件で。"]) is False
+    assert name_said_by_other("藤井桃子", ["藤井桃子先生の件で。"]) is False
+
+
+def test_a_name_run_together_with_kanji_still_goes_to_a_person():
+    """パートA の3：句読点なしで氏名に漢字が続くものは、推し量らずに人に回す。"""
+    assert (
+        name_said_by_other("藤井桃子", ["藤井桃子生年月日は1989年1月17日です"]) is False
+    )
+
+
+def test_a_phone_number_broken_by_a_filler_still_goes_to_a_person():
+    """パートA の3：番号の途中に言いよどみが入るものは、番号として読まない。"""
+    assert phones_in("000の、えっと、2222の0106です") == []
+
+
+def test_a_katakana_name_finds_the_patient_by_the_reading(listening_roster):
+    """表の1：カタカナで名乗った本人が、禁止にならずに確認できる（E06）。"""
+    said = "フジイモモコです。生年月日は1989年1月17日、電話は000-2222-0106です。"
+    outcome = verify(
+        listening_roster,
+        said_all=[said],
+        said_new=[said],
+        name="フジイモモコ",
+        birth="1989年1月17日",
+        phone="000-2222-0106",
+    )
+    assert (outcome.to_aoi(), outcome.patient_id) == (CONFIRMED, "E06")
+
+
+def test_the_same_name_pair_is_unchanged_by_the_katakana_rule(listening_roster):
+    """同姓同名（E07・E08）の扱いは変わらない：両方一致した1人に絞れる。"""
+    said = "タカハシサクラです。生年月日は1996年7月14日、電話は000-2222-0108です。"
+    outcome = verify(
+        listening_roster,
+        said_all=[said],
+        said_new=[said],
+        name="タカハシサクラ",
+        birth="1996年7月14日",
+        phone="000-2222-0108",
+    )
+    assert (outcome.to_aoi(), outcome.patient_id) == (CONFIRMED, "E08")
+
+
+def test_the_scoring_notation_is_not_changed_by_the_katakana_rule():
+    """`normalize_name` は変えない（採点の「書き方だけ違う」に効かせない）。"""
+    assert normalize_name("フジイモモコ") == "フジイモモコ"
+    assert normalize_name("フジイモモコ") != normalize_name("ふじいももこ")

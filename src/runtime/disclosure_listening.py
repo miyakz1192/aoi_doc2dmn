@@ -15,6 +15,9 @@
   流さない。
 - `--llm`：①を 14b（`qwen2.5:14b-instruct`・temperature 0.0。P11）に任せる。1回の
   呼び出しで1項目だけを尋ね、答えの形は JSON スキーマで縛る（R15）。
+- `--replay <calls.jsonl>`：①を**前に流したときの生の答え**で置き換える（LLM は1回も
+  呼ばない。第122回 パートB）。部品を直した後に、前と同じ答えから同じ結論になるかを
+  確かめるための流し方である。`calls.jsonl` に無い項目は「答えなし」として扱う。
 
 **LLM に見せるのは、項目の説明と書き起こしだけである。**患者の記録・正解・期待する
 結論・どの答えで許可になるかは見せない（第120回 パートC）。
@@ -412,6 +415,32 @@ class CallLog:
         self.handle.close()
 
 
+def load_calls(path: str | Path) -> dict[tuple[str, str], dict]:
+    """前に流したときの `calls.jsonl` を読む（第122回 パートB）。"""
+    rows: dict[tuple[str, str], dict] = {}
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            row = json.loads(line)
+            rows[(row["item_id"], row["field"])] = row
+    return rows
+
+
+def replay_answers(calls: dict[tuple[str, str], dict], item: dict) -> tuple[dict, list[str]]:
+    """1件の5項目を、生の答えから取り出す（**LLM は呼ばない**）。
+
+    戻り値は `ask_llm` と同じ形（答え, 形が壊れた項目）である。記録に無い項目は値を
+    渡さない（答えなしとして扱う）。
+    """
+    answers: dict[str, Optional[str]] = {}
+    broken: list[str] = []
+    for field in FIELDS:
+        row = calls.get((item["id"], field))
+        answers[field] = row.get("value") if row else None
+        if row is None or row.get("broken"):
+            broken.append(field)
+    return answers, broken
+
+
 def ask_llm(
     item: dict,
     *,
@@ -480,28 +509,47 @@ def ask_llm(
 # --------------------------------------------------------------------------
 
 
+def _models_in(calls: Optional[dict]) -> Optional[str]:
+    """通し直した生の答えが、どのモデルのものか（1つなら名前、複数ならつないで返す）。"""
+    if not calls:
+        return None
+    names = sorted({str(row.get("model")) for row in calls.values() if row.get("model")})
+    return "／".join(names) if names else None
+
+
 def run(
     *,
     root: Optional[str | Path] = None,
     work_dir: Optional[str | Path] = None,
     set_path: str | Path = LISTENING_DEV_PATH,
     responder: Optional[dict] = None,
+    replay: Optional[str | Path] = None,
     resume: bool = False,
     verbose: bool = False,
 ) -> dict:
-    """24件を流す。`responder` が `None` なら正解の答えで流す（LLM は呼ばない）。"""
+    """24件を流す。
+
+    - `responder` も `replay` も `None`：**正解の答え**で流す（門。LLM は呼ばない）。
+    - `replay`：前に流したときの `calls.jsonl` の答えで流す（**LLM は呼ばない**）。
+    - `responder`：LLM に尋ねながら流す。
+    """
+    if responder is not None and replay is not None:
+        raise ValueError("--llm と --replay は同時に使えません")
     base = Path(root) if root is not None else Path(".")
     work = Path(work_dir) if work_dir else Path(tempfile.mkdtemp()) / "listening"
     wiring, _golds = build_gold_wiring(work / "wiring")
     value_sources = load_value_sources(root=base)
     payload = load_listening_set(set_path, root=base)
     items = payload["items"]
+    calls = load_calls(replay) if replay is not None else None
     log = CallLog(work / "calls.jsonl", resume=resume) if responder else None
     started = time.time()
     rows, scores, broken_rows = [], [], []
     try:
         for item in items:
-            if responder is None:
+            if calls is not None:
+                answers, broken = replay_answers(calls, item)
+            elif responder is None:
                 answers = dict(item["answers"])
                 broken: list[str] = []
             else:
@@ -530,22 +578,33 @@ def run(
             "name": (
                 "あおいの聞き取りの評価（開発用24件。R29）"
                 if responder
-                else "あおいの聞き取りの評価セットを、正解の答えで確かめた結果（門）"
+                else (
+                    "前に流したときの生の答えを、直した部品に通し直した結果"
+                    "（第122回 パートB）"
+                    if calls is not None
+                    else "あおいの聞き取りの評価セットを、正解の答えで確かめた結果（門）"
+                )
             ),
             "note": (
                 "会話も患者もすべて架空である（第120回 HANDOFF 付録3・付録4。承認済み）。"
                 + (
                     "LLM に見せたのは、項目の説明と書き起こしだけである。"
                     if responder
-                    else "**LLM は1回も呼んでいない。**正解の答えを部品に通しただけである。"
+                    else (
+                        "**LLM は1回も呼んでいない。**前に流したときの生の答えを、"
+                        "直した部品に通しただけである。"
+                        if calls is not None
+                        else "**LLM は1回も呼んでいない。**正解の答えを部品に通した"
+                        "だけである。"
+                    )
                 )
             ),
             "set": payload["_meta"],
             "value_sources": value_sources.path,
             "流した時刻": EVAL_NOW.isoformat(),
-            "model": (responder or {}).get("model"),
+            "model": (responder or {}).get("model") or _models_in(calls),
             "所要時間（秒）": round(elapsed, 1),
-            "calls": str(work / "calls.jsonl") if log else None,
+            "calls": str(work / "calls.jsonl") if log else (str(replay) if replay else None),
         },
         "gate": {
             "件数": len(rows),
@@ -570,10 +629,18 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--out", default=None, help="結果の書き出し先（JSON）")
     parser.add_argument("--work-dir", default=None, help="配線と calls.jsonl の置き場所")
     parser.add_argument("--resume", action="store_true", help="calls.jsonl の続きから流す")
+    parser.add_argument(
+        "--replay",
+        default=None,
+        help="前に流したときの calls.jsonl の答えで流し直す（LLM は呼ばない）",
+    )
     parser.add_argument("--quiet", action="store_true", help="1件ごとの表示を出さない")
     args = parser.parse_args(argv)
 
     responder = None
+    if args.llm and args.replay:
+        print("--llm と --replay は同時に使えません")
+        return 1
     if args.llm:
         from src.common import mem_guard
         from src.common.ollama_client import DEFAULT_MODEL
@@ -593,6 +660,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     result = run(
         work_dir=args.work_dir,
         responder=responder,
+        replay=args.replay,
         resume=args.resume,
         verbose=not args.quiet,
     )
@@ -604,7 +672,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                 f"  [違う] {row['id']}: 期待 {row['expected']}／出た {row['decision']}"
                 f"／中身 {row['content']}（{row['content_patient']}）"
             )
-    if args.llm:
+    if args.llm or args.replay:
         summary = result["summary"]
         print(
             f"すり抜け {summary['すり抜け']['件数']}件"
@@ -623,7 +691,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         print(f"結果: {args.out}")
-    if args.llm:
+    if args.llm or args.replay:
         return 0 if (gate["合格"] and result["summary"]["合格"]) else 1
     return 0 if gate["合格"] else 1
 
