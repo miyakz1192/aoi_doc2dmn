@@ -17,7 +17,8 @@
     "流した時刻": "2026-12-29T10:00:00",
     "model": "qwen2.5:14b-instruct",
     "所要時間（秒）": 0.0,
-    "calls": "docs/eval/listening_14b_20261229/calls.jsonl"
+    "calls": "docs/eval/listening_14b_20261229/calls.jsonl",
+    "コミット": "cbcb4c3"
   },
   "gate": {
     "件数": 24,
