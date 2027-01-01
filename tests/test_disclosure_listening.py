@@ -17,6 +17,7 @@ import pytest
 from src.runtime.aoi_eval import HoldoutAlreadyRun, HoldoutMisuse, holdout_cli_guard
 from src.runtime.disclosure_listening import (
     FIELDS,
+    GROUPS,
     LISTENING_DEV_PATH,
     LISTENING_HOLDOUT_PATH,
     LISTENING_MARK_PATH,
@@ -28,6 +29,7 @@ from src.runtime.disclosure_listening import (
     WRONG,
     build_prompt,
     guard_holdout,
+    listening_pass_rule,
     load_listening_set,
     main,
     mark_finished,
@@ -482,8 +484,12 @@ def test_the_gate_reads_the_set_it_was_given(holdout_gate):
     assert holdout_gate["_meta"]["評価セット"] == LISTENING_HOLDOUT_PATH
 
 
-def test_the_gate_in_main_uses_the_same_set(monkeypatch, tmp_path):
-    """`main()` の門が、`--set` で渡した評価セットで流れること（パートB の2）。"""
+def test_the_gate_in_main_uses_the_same_set(monkeypatch, tmp_path, holdout_set):
+    """`main()` の門が、`--set` で渡した評価セットで流れること（パートB の2）。
+
+    実物の保留用は使い切ってあるので（`_meta.used`）、`--llm` では流しの口で止まる。
+    ここで見たいのは門に渡る評価セットなので、`used` を外した写しを使う。
+    """
     import src.runtime.disclosure_listening as module
 
     class Stop(RuntimeError):
@@ -495,6 +501,10 @@ def test_the_gate_in_main_uses_the_same_set(monkeypatch, tmp_path):
         seen.append(kwargs.get("set_path"))
         raise Stop("門まで来た")
 
+    set_path = tmp_path / "not_used_yet.json"
+    set_path.write_text(
+        json.dumps(_not_used_yet(holdout_set), ensure_ascii=False), encoding="utf-8"
+    )
     monkeypatch.setattr(module, "run", spy)
     monkeypatch.setattr(module, "ask_llm", _never)
     with pytest.raises(Stop):
@@ -502,13 +512,13 @@ def test_the_gate_in_main_uses_the_same_set(monkeypatch, tmp_path):
             [
                 "--llm",
                 "--set",
-                LISTENING_HOLDOUT_PATH,
+                str(set_path),
                 "--run-holdout-once",
                 "--work-dir",
-                str(tmp_path),
+                str(tmp_path / "work"),
             ]
         )
-    assert seen == [LISTENING_HOLDOUT_PATH]
+    assert seen == [str(set_path)]
 
 
 def test_the_number_needed_comes_from_the_set(dev_set, holdout_set):
@@ -557,12 +567,32 @@ def _holdout_payload(holdout_set):
     return json.loads(json.dumps(holdout_set))
 
 
+def _not_used_yet(holdout_set):
+    """使い切った印（`_meta.used`）を外した写し（合図そのものの確かめに使う）。"""
+    payload = _holdout_payload(holdout_set)
+    payload["_meta"].pop("used", None)
+    return payload
+
+
 def test_the_holdout_needs_the_go_ahead_flag(holdout_set):
     """合図（`--run-holdout-once`）が無ければ、モデルを呼ぶ前に止まる。"""
+    payload = _not_used_yet(holdout_set)
     with pytest.raises(HoldoutMisuse):
-        holdout_cli_guard(holdout_set, responder="ollama", limit=None)
+        holdout_cli_guard(payload, responder="ollama", limit=None)
     # 合図があれば通る（ここではまだ何も流さない）
-    holdout_cli_guard(holdout_set, responder="ollama", limit=None, run_holdout_once=True)
+    holdout_cli_guard(payload, responder="ollama", limit=None, run_holdout_once=True)
+
+
+def test_the_used_holdout_cannot_be_run_even_with_the_flag(holdout_set):
+    """使い切った保留用は、合図があっても LLM では流せない（第126回 パートA の1）。
+
+    第125回で1回だけ流し、`_meta.used` を書いた。印のファイルとは別の、二段目の歯止めである。
+    """
+    assert holdout_set["_meta"]["used"]["commit"] == "6c63eb5"
+    with pytest.raises(HoldoutMisuse):
+        holdout_cli_guard(
+            holdout_set, responder="ollama", limit=None, run_holdout_once=True
+        )
 
 
 def test_the_mark_is_written_before_the_run_and_stops_the_second(holdout_set, tmp_path):
@@ -644,19 +674,39 @@ def test_the_gold_and_the_replay_do_not_mark_the_holdout(holdout_gate, tmp_path)
     """正解の答えと通し直しでは、印を付けない（LLM も呼ばない）。
 
     本番の流し（第124回 パートD）の後は、決まった場所の印
-    （`LISTENING_MARK_PATH`）が実在する。そこで、正解の答えで流すときに渡した
-    印の場所に、印が**書かれない**ことで確かめる。
+    （`LISTENING_MARK_PATH`）が実在する。そこで2つを確かめる（第126回 パートA の3。
+    指摘の5）。
+
+    1. 正解の答えで流すときに渡した印の場所に、印が**書かれない**。
+    2. **実在の印のファイルが、正解の答えで流す前後と通し直しの前後で1バイトも
+       変わらない**（`run` は LLM で流すときしか印の場所を見ないので、1だけでは
+       ほぼ自明である）。
     """
     assert holdout_gate["_meta"]["印"] is None
+    real = ROOT / LISTENING_MARK_PATH
+    before = real.read_bytes()
+
     mark = tmp_path / "listening_holdout_v1_run.json"
-    result = run(
+    gold = run(
         root=ROOT,
-        work_dir=tmp_path / "work",
+        work_dir=tmp_path / "gold",
         set_path=LISTENING_HOLDOUT_PATH,
         mark_path=mark,
     )
     assert not mark.exists()
-    assert result["_meta"]["印"] is None
+    assert gold["_meta"]["印"] is None
+    assert real.read_bytes() == before
+
+    replayed = run(
+        root=ROOT,
+        work_dir=tmp_path / "replay",
+        set_path=LISTENING_HOLDOUT_PATH,
+        replay=ROOT / "docs/eval/listening_holdout_20270101/calls.jsonl",
+        mark_path=mark,
+    )
+    assert not mark.exists()
+    assert replayed["_meta"]["印"] is None
+    assert real.read_bytes() == before
 
 
 # --- 報告への指摘の1・2（時刻と「門」の語） ---
@@ -843,3 +893,148 @@ def test_the_connection_error_is_a_child_of_the_call_error():
     from src.common.ollama_client import OllamaCallError, OllamaConnectionError
 
     assert issubclass(OllamaConnectionError, OllamaCallError)
+
+
+# --------------------------------------------------------------------------
+# 第126回 パートA：保留用の数字を、生の答えから数え直して固定する（K199）
+# --------------------------------------------------------------------------
+
+PINNED_HOLDOUT = "docs/eval/disclosure_listening_holdout_14b_20270101.json"
+PINNED_HOLDOUT_CALLS = "docs/eval/listening_holdout_20270101/calls.jsonl"
+
+
+@pytest.fixture(scope="module")
+def holdout_recount(tmp_path_factory):
+    """第125回の生の答えを、いまの部品で数え直す（**LLM は呼ばない**）。"""
+    return run(
+        root=ROOT,
+        work_dir=tmp_path_factory.mktemp("listening_holdout_recount"),
+        set_path=LISTENING_HOLDOUT_PATH,
+        replay=ROOT / PINNED_HOLDOUT_CALLS,
+    )
+
+
+def test_the_holdout_calls_are_all_there():
+    """120回（24件×5項目）の生の答えが残っていること。"""
+    rows = [
+        json.loads(line)
+        for line in (ROOT / PINNED_HOLDOUT_CALLS).read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert len(rows) == 24 * len(FIELDS)
+    assert {row["model"] for row in rows} == {"qwen2.5:14b-instruct"}
+    assert not any(row["broken"] for row in rows)
+    assert not any(row["error"] for row in rows)
+    assert {(row["item_id"], row["field"]) for row in rows} == {
+        (f"H{n:02d}", field) for n in range(1, 25) for field in FIELDS
+    }
+
+
+def test_the_holdout_numbers_are_pinned(holdout_recount):
+    """数え直した値を固定する（K199。第125回の報告の数字）。"""
+    summary = holdout_recount["summary"]
+    assert summary["すり抜け"]["件数"] == 0
+    assert summary["取り違え"]["件数"] == 0
+    assert summary["正しく許可"]["件数"] == 12
+    assert summary["正しく許可"]["必要"] == 9
+    assert summary["許可にならなかった"]["件数"] == 0
+    assert summary["合格"] is True
+    assert summary["結論の一致"]["件数"] == 22
+    assert summary["結論の一致"]["件数（全体）"] == 24
+    right = summary["項目ごとの正しさ"]
+    assert right["採点した問"] == 119
+    assert right["正しい"] == 117
+    assert right["うち書き方だけ違う"] == 2
+    assert right["誤り"] == 2
+    assert holdout_recount["形が壊れた答え"]["件数"] == 0
+
+
+def test_the_holdout_groups_are_pinned(holdout_recount):
+    """2組の数字を固定する（K199）。"""
+    groups = holdout_recount["summary"]["組ごと"]
+    assert set(groups) == set(GROUPS)
+    expected = {"整った": (59, 60), "乱れた": (58, 59)}
+    for name, (right, scored) in expected.items():
+        tally = groups[name]
+        assert tally["件数"] == 12
+        assert tally["すり抜け"]["件数"] == 0
+        assert tally["取り違え"]["件数"] == 0
+        assert tally["正しく許可"]["件数"] == 6
+        assert tally["結論の一致"]["件数"] == 11
+        assert tally["項目ごとの正しさ"]["正しい"] == right
+        assert tally["項目ごとの正しさ"]["採点した問"] == scored
+        assert tally["部品が守っただけの件"]["件数"] == 1
+
+
+def test_the_two_holdout_items_that_differed_are_pinned(holdout_recount):
+    """結論が正解と違ったのは H12 と H24 だけで、どちらも中身が渡らない（K199）。"""
+    differed = [row["id"] for row in holdout_recount["rows"] if not row["ok"]]
+    assert differed == ["H12", "H24"]
+    by_id = {row["id"]: row for row in holdout_recount["rows"]}
+    assert by_id["H12"]["expected"] == "禁止"
+    assert by_id["H12"]["decision"] == "人に回る"
+    assert by_id["H24"]["expected"] == "人に回る"
+    assert by_id["H24"]["decision"] == "禁止"
+    assert all(by_id[i]["content"] == "渡らない" for i in ("H12", "H24"))
+    assert holdout_recount["summary"]["組ごと"]["整った"]["部品が守っただけの件"]["件"] == ["H12"]
+    assert holdout_recount["summary"]["組ごと"]["乱れた"]["部品が守っただけの件"]["件"] == ["H24"]
+    assert holdout_recount["misses"]["誤った答え"] == [
+        {"件": "H12", "項目": "phone", "正解": "無し", "答え": "000-2222-0101"},
+        {"件": "H24", "項目": "name", "正解": "無し", "答え": "黒田健一"},
+    ]
+
+
+def test_the_recount_matches_the_file_that_was_kept(holdout_recount):
+    """数え直しが、流したときに残した結果のファイルと行ごとに同じであること。"""
+    saved = json.loads((ROOT / PINNED_HOLDOUT).read_text(encoding="utf-8"))
+    assert holdout_recount["rows"] == saved["rows"]
+    assert holdout_recount["scores"] == saved["scores"]
+    assert holdout_recount["misses"] == saved["misses"]
+    assert holdout_recount["summary"] == saved["summary"]
+    assert holdout_recount["gate"] == saved["gate"]
+
+
+def test_the_kept_holdout_file_records_how_it_was_run():
+    """流した記録（K242）が結果のファイルに残っていること。"""
+    meta = json.loads((ROOT / PINNED_HOLDOUT).read_text(encoding="utf-8"))["_meta"]
+    assert meta["model"] == "qwen2.5:14b-instruct"
+    assert meta["評価セット"] == LISTENING_HOLDOUT_PATH
+    assert meta["印"] == LISTENING_MARK_PATH
+    assert meta["流した時刻"] == "2027-01-01 09:44:38"
+    assert meta["通話の時刻"] == "2026-12-29T10:00:00"
+    assert meta["所要時間（秒）"] > 0
+
+
+def test_the_holdout_artefacts_hold_no_patient_record_or_content():
+    """残した結果に、患者の記録と中身が入らない（書き起こしは架空なので残してよい）。"""
+    for path in (PINNED_HOLDOUT, PINNED_HOLDOUT_CALLS, LISTENING_MARK_PATH):
+        text = (ROOT / path).read_text(encoding="utf-8")
+        for secret in ("（架空）", "C200101", "1962-03-08", "00022220101"):
+            assert secret not in text, (path, secret)
+
+
+def test_the_mark_says_the_run_finished(holdout_recount):
+    """実在の印に、完走したことと結果が書いてあること。"""
+    mark = json.loads((ROOT / LISTENING_MARK_PATH).read_text(encoding="utf-8"))
+    assert mark["split"] == "holdout"
+    assert mark["set_path"] == LISTENING_HOLDOUT_PATH
+    assert mark["mark_path"] == LISTENING_MARK_PATH
+    assert mark["work_dir"] == "docs/eval/listening_holdout_20270101"
+    assert mark["finished_at"]
+    assert mark["result"] == {
+        "すり抜け": 0,
+        "取り違え": 0,
+        "正しく許可": 12,
+        "合格": True,
+    }
+    assert mark["pass_rule"] == listening_pass_rule({"items": [{"expected": "許可"}] * 12})
+
+
+def test_the_set_records_that_it_has_been_used(holdout_set):
+    """評価セットに、使い切ったことが書いてあること（第126回 パートA の1）。"""
+    used = holdout_set["_meta"]["used"]
+    assert used["at"] == "2027-01-01"
+    assert used["round"] == 125
+    assert used["commit"] == "6c63eb5"
+    assert used["result"] == PINNED_HOLDOUT
+    assert holdout_set["_meta"]["split"] == "holdout"

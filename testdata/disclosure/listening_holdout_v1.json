@@ -8,7 +8,14 @@
   "call_date": "2026-12-29",
   "none": "無し",
   "not_listed": "一覧に無い",
-  "note": "第124回 HANDOFF。会話はすべて架空。整った12件（H01〜H12）と乱れた12件（H13〜H24）。許可は6件ずつ。"
+  "note": "第124回 HANDOFF。会話はすべて架空。整った12件（H01〜H12）と乱れた12件（H13〜H24）。許可は6件ずつ。",
+  "used": {
+   "at": "2027-01-01",
+   "round": 125,
+   "commit": "6c63eb5",
+   "result": "docs/eval/disclosure_listening_holdout_14b_20270101.json",
+   "note": "1回だけの保留評価に使用済み。以後は開発用として扱う（split は holdout のまま変えない）。"
+  }
  },
  "items": [
   {

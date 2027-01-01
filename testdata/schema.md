@@ -139,6 +139,17 @@ gold labelが分類器の見ていない情報に基づいていた場合、そ�
 
 候補作成・レビューの経緯は`testdata/candidates/REVIEW.md`・`candidates_round1.json`に記録済み。
 
+### `testdata/sources/` に置いてある資料の出典（第126回で補った）
+
+| ファイル | 資料名・版 | URL | SHA-256 | 備考 |
+|---|---|---|---|---|
+| `ipa_security_regulations_sample.docx` | IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録5「情報セキュリティ関連規程（サンプル）」 | https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_5.docx | （未記録） | 上の「追加分の出所」の1。出典明記を条件に原文のまま引用可 |
+| `ipa_incident_response_guide.pdf` | IPA「中小企業の情報セキュリティ対策ガイドライン」第4.0版 付録8「中小企業のためのセキュリティインシデント対応の手引き」 | https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_8.pdf | `f1b5c95431193ecb474cdd758f9ebc6dbe23b2e555c40bda857a3716a61387dd` | 出典が抜けていたので第126回で補った。2027年1月1日に、作戦側が配布元の PDF とバイト単位で同じことを確かめ、実装側でも手元のファイルの SHA-256 が同じであることを確かめた |
+| `ppc_guidelines_tsusoku.pdf` | 個人情報の保護に関する法律についてのガイドライン（通則編）平成28年11月（令和8年6月一部改正。PDF の表記は「令和8年6月一部改正」） | https://www.ppc.go.jp/files/pdf/260614_guidelines01.pdf | `0d8b670c90f2e26815b430234e3218a7220819bb7037b0a7116fe61225a76977` | 第126回の業務手順書の調べの題材。2027年1月1日に取得。3-5 を文ごとに番号を振って`ppc_guidelines_tsusoku_3-5.md` に置いた（加工の旨はそのファイルに書いてある）。利用条件は PDL1.0（PDF に別の権利表記は無い） |
+| `mhlw_model_rules_sample.docx` | 厚生労働省「モデル就業規則」 | （上の「出所」節） | （未記録） | v1 当初の15件の出典 |
+
+SHA-256 は `sha256sum <ファイル>` で確かめられる。
+
 ### カバレッジ状況（v1 + 第2ラウンド、27件）
 
 | セル | v1（15件） | 第2ラウンド追加 | 合計 |
