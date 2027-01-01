@@ -19,6 +19,17 @@ class OllamaCallError(Exception):
     pass
 
 
+class OllamaConnectionError(OllamaCallError):
+    """Ollama につながらない・時間切れ・HTTP のエラー(第124回 追補 パートA の1)。
+
+    **読めない答えとは分ける。**読めない答えは、モデルは答えているので先へ進んでよいが、
+    つながらないときに先へ進むと、1回しか流せない評価を空振りで使い切ってしまう
+    (`e3e375f` で、8回目から切れると120回すべてが「壊れた答え」になり、印に完走が
+    書かれた)。`OllamaCallError` の子なので、`except OllamaCallError` で受けている
+    ほかの呼び出し元の動きは変わらない。
+    """
+
+
 def call_ollama_json(
     prompt: str,
     model: str = DEFAULT_MODEL,
@@ -67,7 +78,9 @@ def call_ollama_json(
             )
             resp.raise_for_status()
         except requests.RequestException as e:
-            raise OllamaCallError(f"failed to call ollama at {base_url} (model={model}): {e}") from e
+            raise OllamaConnectionError(
+                f"failed to call ollama at {base_url} (model={model}): {e}"
+            ) from e
         raw = resp.json().get("response", "")
         try:
             return json.loads(raw)

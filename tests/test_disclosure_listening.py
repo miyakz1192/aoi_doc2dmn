@@ -699,3 +699,134 @@ def test_the_holdout_files_hold_no_patient_record_or_content():
         text = (ROOT / path).read_text(encoding="utf-8")
         for secret in ("（架空）", "C200101", "1962-03-08", "00022220101"):
             assert secret not in text, (path, secret)
+
+
+# --------------------------------------------------------------------------
+# 第124回 追補：接続が切れたら、保留用を使い切らずに止める（**LLM は呼ばない**）
+# --------------------------------------------------------------------------
+
+
+class _FakeOllama:
+    """偽の応答。`break_at` 回目から接続の失敗にする（モデルは呼ばない）。"""
+
+    def __init__(self, *, break_at=None, bad_json_at=None):
+        self.break_at = break_at
+        self.bad_json_at = bad_json_at
+        self.calls = 0
+
+    def __call__(self, prompt, **kwargs):
+        from src.common.ollama_client import OllamaCallError, OllamaConnectionError
+
+        self.calls += 1
+        if self.break_at is not None and self.calls >= self.break_at:
+            raise OllamaConnectionError("failed to call ollama at http://localhost:11434")
+        if self.bad_json_at is not None and self.calls == self.bad_json_at:
+            raise OllamaCallError("LLM response is not valid JSON after 3 attempt(s)")
+        return {"value": "無し"}
+
+
+def _fake_llm(monkeypatch, fake):
+    """`call_ollama_json` だけを差し替える（`ask_llm` の道はそのまま通す）。"""
+    import src.common.ollama_client as client
+
+    monkeypatch.setattr(client, "call_ollama_json", fake)
+
+
+def _holdout_run(tmp_path, *, resume=False, mark=None, work=None):
+    return run(
+        root=ROOT,
+        work_dir=work or (tmp_path / "work"),
+        set_path=LISTENING_HOLDOUT_PATH,
+        responder={"model": "qwen2.5:14b-instruct"},
+        resume=resume,
+        mark_path=mark or (tmp_path / "mark.json"),
+    )
+
+
+def test_a_broken_connection_stops_the_run_and_keeps_the_holdout(monkeypatch, tmp_path):
+    """途中で接続が切れたら止まり、印に完走を付けない（切れた問も書かない）。"""
+    from src.runtime.disclosure_listening import RunInterrupted
+
+    fake = _FakeOllama(break_at=8)
+    _fake_llm(monkeypatch, fake)
+    mark = tmp_path / "mark.json"
+    with pytest.raises(RunInterrupted) as got:
+        _holdout_run(tmp_path, mark=mark)
+    # 7問ぶんの答えだけが残る（8問目＝切れた問は書かない）
+    lines = [
+        json.loads(line)
+        for line in (tmp_path / "work" / "calls.jsonl").read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert len(lines) == 7
+    assert got.value.done == 7
+    assert not any(row["broken"] for row in lines)
+    written = json.loads(mark.read_text(encoding="utf-8"))
+    assert "finished_at" not in written
+    assert written["set_path"] == LISTENING_HOLDOUT_PATH
+
+
+def test_the_run_can_be_resumed_from_the_same_work_dir(monkeypatch, tmp_path):
+    """同じ作業場所で `--resume` すれば、残りの問だけを尋ねて完走する。"""
+    from src.runtime.disclosure_listening import RunInterrupted
+
+    mark = tmp_path / "mark.json"
+    first = _FakeOllama(break_at=8)
+    _fake_llm(monkeypatch, first)
+    with pytest.raises(RunInterrupted):
+        _holdout_run(tmp_path, mark=mark)
+    second = _FakeOllama()
+    _fake_llm(monkeypatch, second)
+    result = _holdout_run(tmp_path, resume=True, mark=mark)
+    # 残りの 113問だけを尋ねた（24件×5項目＝120問のうち、7問は残っていた）
+    assert second.calls == 24 * len(FIELDS) - 7
+    assert len(result["rows"]) == 24
+    written = json.loads(mark.read_text(encoding="utf-8"))
+    assert written["finished_at"]
+    assert written["result"]["合格"] is False  # 偽の答え（すべて「無し」）なので不合格
+
+
+def test_an_unreadable_answer_does_not_stop_the_run(monkeypatch, tmp_path):
+    """読めない答え（`OllamaCallError`）では止まらず、壊れた答えとして数える。"""
+    fake = _FakeOllama(bad_json_at=3)
+    _fake_llm(monkeypatch, fake)
+    result = _holdout_run(tmp_path)
+    assert fake.calls == 24 * len(FIELDS)
+    assert result["形が壊れた答え"]["件数"] == 1
+    assert len(result["rows"]) == 24
+    written = json.loads((tmp_path / "mark.json").read_text(encoding="utf-8"))
+    assert written["finished_at"]
+
+
+def test_the_cli_tells_how_to_resume_after_a_broken_connection(
+    monkeypatch, tmp_path, capsys
+):
+    """画面に、続きを流すコマンドを出す（0以外で終わる）。"""
+    import src.runtime.disclosure_listening as module
+
+    import src.common.mem_guard as mem_guard
+
+    _fake_llm(monkeypatch, _FakeOllama(break_at=8))
+    # 本物の Ollama には触れない（空きメモリの確かめも差し替える）
+    monkeypatch.setattr(mem_guard, "check", lambda *a, **k: {"checked": False})
+    code = module.main(
+        [
+            "--llm",
+            "--set",
+            LISTENING_DEV_PATH,
+            "--work-dir",
+            str(tmp_path / "work"),
+            "--quiet",
+        ]
+    )
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "接続が切れた" in out
+    assert "--resume" in out and str(tmp_path / "work") in out
+
+
+def test_the_connection_error_is_a_child_of_the_call_error():
+    """子の例外なので、`except OllamaCallError` で受けている所の動きは変わらない。"""
+    from src.common.ollama_client import OllamaCallError, OllamaConnectionError
+
+    assert issubclass(OllamaConnectionError, OllamaCallError)

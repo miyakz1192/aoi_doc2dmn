@@ -129,6 +129,22 @@ class GateFailed(RuntimeError):
     """正解の答えで24件とも期待どおりにならなかった（LLM では流さない）。"""
 
 
+class RunInterrupted(RuntimeError):
+    """Ollama への接続が切れたので、途中で止めた（第124回 追補 パートA の2）。
+
+    **1回しか流せない評価を、空振りで使い切らないための止め方である。**切れた問は生の
+    答えに書かず、印に完走（`finished_at`）も付けないので、同じ作業場所に `--resume`
+    を足せば残りから続けられる。
+    """
+
+    def __init__(self, message: str, *, work_dir: Path, set_path: str, done: int) -> None:
+        super().__init__(message)
+        self.work_dir = work_dir
+        self.set_path = set_path
+        #: 切れるまでに答えが残った問の数
+        self.done = done
+
+
 def allowed_count(items: list[dict]) -> int:
     """正解が「許可」の件数。"""
     return sum(1 for item in items if item["expected"] == "許可")
@@ -170,6 +186,7 @@ def guard_holdout(
     resume: bool = False,
     work: Optional[str | Path] = None,
     mark_path: Optional[str | Path] = None,
+    set_path: Optional[str | Path] = None,
 ) -> Optional[Path]:
     """保留用を2回流せないようにする（第124回 パートB の5。S2）。
 
@@ -177,6 +194,9 @@ def guard_holdout(
     （`holdout_mark_path` の既定は `_meta.source` を見るので、この評価セットでは1組目の
     印を指してしまう）。新しく書いた印には、`aoi_eval` の合格の条件ではなく **R29 の
     条件**（すり抜け0件・取り違え0件・許可の4分の3以上）を書き直す。
+
+    印には、流した**評価セットのパス**（`set_path`）と、印そのものの場所（`mark_path`）を
+    分けて書く（第124回 追補 パートA の4）。
 
     開発用では何もしない。`mark_path` はテストのためだけにあり、CLI からは渡せない
     （印は、作業場所や結果の置き場所によらない決まった場所に置く）。
@@ -190,7 +210,8 @@ def guard_holdout(
     if mark is not None and not before:
         written = json.loads(mark.read_text(encoding="utf-8"))
         written["pass_rule"] = listening_pass_rule(payload)
-        written["set_path"] = str(where)
+        written["set_path"] = str(set_path) if set_path is not None else None
+        written["mark_path"] = str(where)
         mark.write_text(
             json.dumps(written, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
@@ -590,6 +611,7 @@ def ask_llm(
     from src.common.ollama_client import (
         DEFAULT_OLLAMA_BASE_URL,
         OllamaCallError,
+        OllamaConnectionError,
         call_ollama_json,
     )
 
@@ -618,6 +640,10 @@ def ask_llm(
                 value = got["value"]
             else:
                 error = f"形が違います: {str(got)[:200]}"
+        except OllamaConnectionError:
+            # 接続の失敗は「読めない答え」と分ける。**この問は記録せずに投げ直す**
+            # （記録すると、`--resume` で尋ね直せなくなる。第124回 追補 パートA の2）
+            raise
         except OllamaCallError as exc:  # 読めない答え。値を渡さずに続ける
             error = str(exc)[:300]
         if error is not None:
@@ -695,7 +721,14 @@ def run(
     calls = load_calls(replay) if replay is not None else None
     # 保留用を LLM で流すときだけ、流す前に印を書く（正解の答え・通し直しでは付けない）
     mark = (
-        guard_holdout(payload, root=base, resume=resume, work=work, mark_path=mark_path)
+        guard_holdout(
+            payload,
+            root=base,
+            resume=resume,
+            work=work,
+            mark_path=mark_path,
+            set_path=set_path,
+        )
         if responder is not None
         else None
     )
@@ -703,6 +736,7 @@ def run(
     started = time.time()
     started_at = time.strftime("%Y-%m-%d %H:%M:%S")
     rows, scores, broken_rows = [], [], []
+    interrupted: Optional[Exception] = None
     try:
         for item in items:
             if calls is not None:
@@ -711,15 +745,22 @@ def run(
                 answers = dict(item["answers"])
                 broken: list[str] = []
             else:
-                answers, broken = ask_llm(
-                    item,
-                    model=responder["model"],
-                    base_url=responder.get("base_url"),
-                    timeout=responder.get("timeout", 600),
-                    log=log,
-                    verbose=verbose,
-                    run_at=started_at,
-                )
+                from src.common.ollama_client import OllamaConnectionError
+
+                try:
+                    answers, broken = ask_llm(
+                        item,
+                        model=responder["model"],
+                        base_url=responder.get("base_url"),
+                        timeout=responder.get("timeout", 600),
+                        log=log,
+                        verbose=verbose,
+                        run_at=started_at,
+                    )
+                except OllamaConnectionError as exc:
+                    # 接続が切れた。**印に完走を付けず**、ここで止める（追補 パートA の2）
+                    interrupted = exc
+                    break
             rows.append(run_item(item, answers, wiring, root=base, value_sources=value_sources))
             scores.append({"id": item["id"], "scores": score_item(item, answers)})
             if broken:
@@ -729,6 +770,19 @@ def run(
     finally:
         if log:
             log.close()
+    if interrupted is not None:
+        calls_file = work / "calls.jsonl"
+        done = (
+            len([line for line in calls_file.read_text(encoding="utf-8").splitlines() if line.strip()])
+            if calls_file.exists()
+            else 0
+        )
+        raise RunInterrupted(
+            f"Ollama への接続が切れたので止めました（{interrupted}）",
+            work_dir=work,
+            set_path=str(set_path),
+            done=done,
+        ) from interrupted
     elapsed = time.time() - started
     gate = all(row["ok"] for row in rows)
     summary = _tally(rows, scores, items)
@@ -871,6 +925,24 @@ def main(argv: Optional[list[str]] = None) -> int:
         )
     except (HoldoutAlreadyRun, HoldoutMisuse) as exc:
         print(f"保留用は流しません：{exc}")
+        return 1
+    except RunInterrupted as exc:
+        print(f"{exc}")
+        print(
+            f"答えが残っているのは {exc.done} 問です。印に完走は付けていないので、"
+            "同じ `--work-dir` で `--resume` を足せば、残りから続けられます："
+        )
+        resume = [
+            ".venv/bin/python3 -m src.runtime.disclosure_listening --llm",
+            f"  --set {exc.set_path}",
+            f"  --work-dir {exc.work_dir}",
+            "  --resume",
+        ]
+        if holdout:
+            resume.insert(1, "  --run-holdout-once")
+        if args.out:
+            resume.append(f"  --out {args.out}")
+        print(" \\\n".join(resume))
         return 1
     gate = result["gate"]
     if responder is None and args.replay is None:
