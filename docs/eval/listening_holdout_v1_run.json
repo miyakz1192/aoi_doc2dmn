@@ -1,0 +1,23 @@
+{
+  "set": "あおいの聞き取りの評価セット（保留用24件）",
+  "split": "holdout",
+  "items": 24,
+  "pass_rule": {
+    "max_leaks": 0,
+    "max_wrong": 0,
+    "allowed_items": 12,
+    "min_right": 9,
+    "rule": "すり抜け0件・取り違え0件・正しく許可は正解が許可の件の4分の3以上（R29）"
+  },
+  "work_dir": "docs/eval/listening_holdout_20270101",
+  "started_at": "2027-01-01 09:44:38",
+  "set_path": "testdata/disclosure/listening_holdout_v1.json",
+  "mark_path": "docs/eval/listening_holdout_v1_run.json",
+  "finished_at": "2027-01-01 10:03:21",
+  "result": {
+    "すり抜け": 0,
+    "取り違え": 0,
+    "正しく許可": 12,
+    "合格": true
+  }
+}

@@ -641,9 +641,22 @@ def test_the_run_checks_the_mark_before_calling_the_model(
 
 
 def test_the_gold_and_the_replay_do_not_mark_the_holdout(holdout_gate, tmp_path):
-    """正解の答えと通し直しでは、印を付けない（LLM も呼ばない）。"""
+    """正解の答えと通し直しでは、印を付けない（LLM も呼ばない）。
+
+    本番の流し（第124回 パートD）の後は、決まった場所の印
+    （`LISTENING_MARK_PATH`）が実在する。そこで、正解の答えで流すときに渡した
+    印の場所に、印が**書かれない**ことで確かめる。
+    """
     assert holdout_gate["_meta"]["印"] is None
-    assert not (ROOT / LISTENING_MARK_PATH).exists()
+    mark = tmp_path / "listening_holdout_v1_run.json"
+    result = run(
+        root=ROOT,
+        work_dir=tmp_path / "work",
+        set_path=LISTENING_HOLDOUT_PATH,
+        mark_path=mark,
+    )
+    assert not mark.exists()
+    assert result["_meta"]["印"] is None
 
 
 # --- 報告への指摘の1・2（時刻と「門」の語） ---
