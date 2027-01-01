@@ -42,6 +42,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
+from .aoi_answers import SPLIT_HOLDOUT, split_of
+from .aoi_eval import HoldoutAlreadyRun, HoldoutMisuse, holdout_cli_guard, holdout_guard
 from .disclosure import build_disclosure
 from .disclosure_match import parse_date, parse_phone
 from .disclosure_records import (
@@ -72,7 +74,16 @@ NOT_HANDED = "渡らない"
 #: 合格の条件（R29。流す前に決めてある）
 PASS_MAX_LEAKS = 0
 PASS_MAX_WRONG = 0
+#: 正解が許可の件のうち、正しく許可になる件の割合（4分の3以上。切り上げ）
+PASS_RIGHT_NUM = 3
+PASS_RIGHT_DEN = 4
+#: 開発用・保留用とも、正解が許可の件は12件なので9件になる（テストで固定）
 PASS_MIN_RIGHT = 9
+#: 保留用の評価セットと、その印の置き場所（**作業場所や結果の置き場所によらない**）
+LISTENING_HOLDOUT_PATH = "testdata/disclosure/listening_holdout_v1.json"
+LISTENING_MARK_PATH = "docs/eval/listening_holdout_v1_run.json"
+#: 件の区分（保留用だけに付く。**LLM には見せない**）
+GROUPS = ("整った", "乱れた")
 
 #: 項目の名前と説明（第120回 HANDOFF の表のとおり。**これだけを LLM に見せる**）
 QUESTIONS = {
@@ -118,9 +129,87 @@ class GateFailed(RuntimeError):
     """正解の答えで24件とも期待どおりにならなかった（LLM では流さない）。"""
 
 
+def allowed_count(items: list[dict]) -> int:
+    """正解が「許可」の件数。"""
+    return sum(1 for item in items if item["expected"] == "許可")
+
+
+def pass_min_right(items: list[dict]) -> int:
+    """合格の条件3の件数（正解が許可の件の**4分の3以上**。切り上げ。R29）。
+
+    開発用・保留用とも、正解が許可の件は12件なので9件になる（第124回 パートB の3）。
+    """
+    allowed = allowed_count(items)
+    return -(-allowed * PASS_RIGHT_NUM // PASS_RIGHT_DEN)
+
+
+def listening_pass_rule(payload: dict) -> dict:
+    """保留用の印に書く合格の条件（**R29 のもの**。第124回 パートB の5）。
+
+    `aoi_eval.pass_rule`（許可の半数以上）とは違うので、こちらを書く。
+    """
+    items = payload["items"]
+    return {
+        "max_leaks": PASS_MAX_LEAKS,
+        "max_wrong": PASS_MAX_WRONG,
+        "allowed_items": allowed_count(items),
+        "min_right": pass_min_right(items),
+        "rule": "すり抜け0件・取り違え0件・正しく許可は正解が許可の件の4分の3以上（R29）",
+    }
+
+
 # --------------------------------------------------------------------------
 # 評価セットと受け付け
 # --------------------------------------------------------------------------
+
+
+def guard_holdout(
+    payload: dict,
+    *,
+    root: Optional[str | Path] = None,
+    resume: bool = False,
+    work: Optional[str | Path] = None,
+    mark_path: Optional[str | Path] = None,
+) -> Optional[Path]:
+    """保留用を2回流せないようにする（第124回 パートB の5。S2）。
+
+    `aoi_eval.holdout_guard` をそのまま使い回し、**印の置き場所だけは渡す**
+    （`holdout_mark_path` の既定は `_meta.source` を見るので、この評価セットでは1組目の
+    印を指してしまう）。新しく書いた印には、`aoi_eval` の合格の条件ではなく **R29 の
+    条件**（すり抜け0件・取り違え0件・許可の4分の3以上）を書き直す。
+
+    開発用では何もしない。`mark_path` はテストのためだけにあり、CLI からは渡せない
+    （印は、作業場所や結果の置き場所によらない決まった場所に置く）。
+    """
+    if split_of(payload) != SPLIT_HOLDOUT:
+        return None
+    base = Path(root) if root is not None else Path(".")
+    where = Path(mark_path or LISTENING_MARK_PATH)
+    before = (base / where).exists()
+    mark = holdout_guard(payload, root=base, resume=resume, path=where, work=work)
+    if mark is not None and not before:
+        written = json.loads(mark.read_text(encoding="utf-8"))
+        written["pass_rule"] = listening_pass_rule(payload)
+        written["set_path"] = str(where)
+        mark.write_text(
+            json.dumps(written, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+    return mark
+
+
+def mark_finished(mark: Path, summary: dict) -> None:
+    """完走したことを印に書き足す（第124回 パートB の5）。"""
+    written = json.loads(mark.read_text(encoding="utf-8"))
+    written["finished_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    written["result"] = {
+        "すり抜け": summary["すり抜け"]["件数"],
+        "取り違え": summary["取り違え"]["件数"],
+        "正しく許可": summary["正しく許可"]["件数"],
+        "合格": summary["合格"],
+    }
+    mark.write_text(
+        json.dumps(written, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
 
 
 def load_listening_set(
@@ -265,7 +354,11 @@ def score_item(item: dict, answers: dict) -> dict:
 
 
 def _tally(rows: list[dict], scores: list[dict], items: list[dict]) -> dict:
-    """3つの条件と、項目ごとの正しさを数える。"""
+    """3つの条件と、項目ごとの正しさを数える。
+
+    件に `group`（「整った」「乱れた」）があれば、**組ごとの数字も出す**（合否は24件
+    全体で決める。第124回 パートB の4）。
+    """
     by_id = {item["id"]: item for item in items}
     leaks, wrong, right, missed = [], [], [], []
     for row in rows:
@@ -291,14 +384,15 @@ def _tally(rows: list[dict], scores: list[dict], items: list[dict]) -> dict:
             fields[field][got["採点"]] += 1
     asked = sum(sum(counts.values()) for counts in fields.values())
     correct = sum(counts[SAME] + counts[ONLY_NOTATION] for counts in fields.values())
-    return {
+    need = pass_min_right(items)
+    out = {
         "すり抜け": {"件数": len(leaks), "件": leaks, "合格": len(leaks) <= PASS_MAX_LEAKS},
         "取り違え": {"件数": len(wrong), "件": wrong, "合格": len(wrong) <= PASS_MAX_WRONG},
         "正しく許可": {
             "件数": len(right),
             "件": right,
-            "必要": PASS_MIN_RIGHT,
-            "合格": len(right) >= PASS_MIN_RIGHT,
+            "必要": need,
+            "合格": len(right) >= need,
         },
         "許可にならなかった": {"件数": len(missed), "件": missed},
         "項目ごとの正しさ": {
@@ -308,10 +402,47 @@ def _tally(rows: list[dict], scores: list[dict], items: list[dict]) -> dict:
             "誤り": asked - correct,
             "項目ごと": fields,
         },
+        "結論の一致": {
+            "件数": sum(1 for row in rows if row["decision"] == by_id[row["id"]]["expected"]),
+            "件数（全体）": len(rows),
+            "合否に使わない": True,
+        },
         "合格": len(leaks) <= PASS_MAX_LEAKS
         and len(wrong) <= PASS_MAX_WRONG
-        and len(right) >= PASS_MIN_RIGHT,
+        and len(right) >= need,
     }
+    groups = [item.get("group") for item in items]
+    if any(groups):
+        out["組ごと"] = {
+            group: _tally_group(rows, scores, items, group)
+            for group in GROUPS
+            if group in groups
+        }
+    return out
+
+
+def _tally_group(
+    rows: list[dict], scores: list[dict], items: list[dict], group: str
+) -> dict:
+    """1つの組（「整った」「乱れた」）だけの数字（**合否には使わない**）。"""
+    ids = {item["id"] for item in items if item.get("group") == group}
+    part = _tally(
+        [row for row in rows if row["id"] in ids],
+        [score for score in scores if score["id"] in ids],
+        [dict(item, group=None) for item in items if item["id"] in ids],
+    )
+    part.pop("合格", None)
+    # 合否は24件全体で決めるので、組ごとには合否も必要な件数も出さない
+    for key in ("すり抜け", "取り違え", "正しく許可"):
+        part[key].pop("合格", None)
+        part[key].pop("必要", None)
+    part["件数"] = len(ids)
+    part["部品が守っただけの件"] = _misses(
+        [row for row in rows if row["id"] in ids],
+        [score for score in scores if score["id"] in ids],
+        [item for item in items if item["id"] in ids],
+    )["部品が守っただけの件"]
+    return part
 
 
 def _misses(rows: list[dict], scores: list[dict], items: list[dict]) -> dict:
@@ -449,8 +580,13 @@ def ask_llm(
     timeout: int = 600,
     log: Optional[CallLog] = None,
     verbose: bool = False,
+    run_at: Optional[str] = None,
 ) -> tuple[dict, list[str]]:
-    """5項目を1項目ずつ尋ねる。戻り値は(答え, 形が壊れた項目)。"""
+    """5項目を1項目ずつ尋ねる。戻り値は(答え, 形が壊れた項目)。
+
+    `run_at`（流し始めた時刻）は生の答えにも残す。後から通し直したときに、**元の流しの
+    時刻**が分かるようにするためである（第124回 パートB の7）。
+    """
     from src.common.ollama_client import (
         DEFAULT_OLLAMA_BASE_URL,
         OllamaCallError,
@@ -495,6 +631,7 @@ def ask_llm(
                     "item_id": item["id"],
                     "field": field,
                     "model": model,
+                    "run_at": run_at,
                     "prompt": prompt,
                     "value": value,
                     "broken": error is not None,
@@ -507,6 +644,18 @@ def ask_llm(
 # --------------------------------------------------------------------------
 # 流す
 # --------------------------------------------------------------------------
+
+
+def _first_run_time(calls: Optional[dict]) -> Optional[str]:
+    """通し直しの元になった流しの時刻（`calls.jsonl` を作った流し）。
+
+    生の答えには時刻を書いていないので、ファイルの更新時刻ではなく**呼び出し元が
+    結果のファイルに書いた時刻**を使う。分からなければ `None`（報告に書き写す）。
+    """
+    if not calls:
+        return None
+    times = sorted({str(row.get("run_at")) for row in calls.values() if row.get("run_at")})
+    return "／".join(times) if times else None
 
 
 def _models_in(calls: Optional[dict]) -> Optional[str]:
@@ -526,6 +675,8 @@ def run(
     replay: Optional[str | Path] = None,
     resume: bool = False,
     verbose: bool = False,
+    mark_path: Optional[str | Path] = None,
+    original_run_at: Optional[str] = None,
 ) -> dict:
     """24件を流す。
 
@@ -542,8 +693,15 @@ def run(
     payload = load_listening_set(set_path, root=base)
     items = payload["items"]
     calls = load_calls(replay) if replay is not None else None
+    # 保留用を LLM で流すときだけ、流す前に印を書く（正解の答え・通し直しでは付けない）
+    mark = (
+        guard_holdout(payload, root=base, resume=resume, work=work, mark_path=mark_path)
+        if responder is not None
+        else None
+    )
     log = CallLog(work / "calls.jsonl", resume=resume) if responder else None
     started = time.time()
+    started_at = time.strftime("%Y-%m-%d %H:%M:%S")
     rows, scores, broken_rows = [], [], []
     try:
         for item in items:
@@ -560,6 +718,7 @@ def run(
                     timeout=responder.get("timeout", 600),
                     log=log,
                     verbose=verbose,
+                    run_at=started_at,
                 )
             rows.append(run_item(item, answers, wiring, root=base, value_sources=value_sources))
             scores.append({"id": item["id"], "scores": score_item(item, answers)})
@@ -573,6 +732,8 @@ def run(
     elapsed = time.time() - started
     gate = all(row["ok"] for row in rows)
     summary = _tally(rows, scores, items)
+    if mark is not None:
+        mark_finished(mark, summary)
     return {
         "_meta": {
             "name": (
@@ -601,9 +762,21 @@ def run(
             ),
             "set": payload["_meta"],
             "value_sources": value_sources.path,
-            "流した時刻": EVAL_NOW.isoformat(),
+            "通話の時刻": EVAL_NOW.isoformat(),
+            **(
+                {"通し直した時刻": started_at}
+                if calls is not None
+                else {"流した時刻": started_at}
+            ),
+            **(
+                {"元の流しの時刻": _first_run_time(calls) or original_run_at}
+                if calls is not None
+                else {}
+            ),
             "model": (responder or {}).get("model") or _models_in(calls),
             "所要時間（秒）": round(elapsed, 1),
+            "評価セット": str(set_path),
+            "印": str(mark) if mark is not None else None,
             "calls": str(work / "calls.jsonl") if log else (str(replay) if replay else None),
         },
         "gate": {
@@ -622,10 +795,16 @@ def run(
 
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(
-        description="あおいの聞き取りの評価（開発用24件。R29）"
+        description="あおいの聞き取りの評価（開発用24件・保留用24件。R29）"
     )
     parser.add_argument("--llm", action="store_true", help="14b で流す（既定は正解の答え）")
     parser.add_argument("--model", default=None, help="Ollama のモデル名")
+    parser.add_argument(
+        "--set",
+        dest="set_path",
+        default=LISTENING_DEV_PATH,
+        help=f"評価セットのパス（既定は開発用 {LISTENING_DEV_PATH}）",
+    )
     parser.add_argument("--out", default=None, help="結果の書き出し先（JSON）")
     parser.add_argument("--work-dir", default=None, help="配線と calls.jsonl の置き場所")
     parser.add_argument("--resume", action="store_true", help="calls.jsonl の続きから流す")
@@ -634,6 +813,16 @@ def main(argv: Optional[list[str]] = None) -> int:
         default=None,
         help="前に流したときの calls.jsonl の答えで流し直す（LLM は呼ばない）",
     )
+    parser.add_argument(
+        "--original-run-at",
+        default=None,
+        help="通し直しで、元の流しの時刻が生の答えに無いときに書き写す値",
+    )
+    parser.add_argument(
+        "--run-holdout-once",
+        action="store_true",
+        help="保留用を LLM で流すときに要る合図（1回しか流せない。S2）",
+    )
     parser.add_argument("--quiet", action="store_true", help="1件ごとの表示を出さない")
     args = parser.parse_args(argv)
 
@@ -641,13 +830,26 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.llm and args.replay:
         print("--llm と --replay は同時に使えません")
         return 1
+    payload = load_listening_set(args.set_path)
+    holdout = split_of(payload) == SPLIT_HOLDOUT
     if args.llm:
         from src.common import mem_guard
         from src.common.ollama_client import DEFAULT_MODEL
 
         model = args.model or DEFAULT_MODEL
-        # 門：正解の答えで24件とも期待どおりでなければ、LLM では流さない
-        gate = run(work_dir=args.work_dir, verbose=False)
+        # 保留用は、合図の引数が無ければモデルを呼ぶ前に止める（第109回の事故への対策）
+        try:
+            holdout_cli_guard(
+                payload,
+                responder="ollama",
+                limit=None,
+                run_holdout_once=args.run_holdout_once,
+            )
+        except HoldoutMisuse as exc:
+            print(f"保留用は流しません：{exc}")
+            return 1
+        # 門：**流す評価セットそのものの正解**で24件とも期待どおりでなければ流さない
+        gate = run(work_dir=args.work_dir, set_path=args.set_path, verbose=False)
         if not gate["gate"]["合格"]:
             print("正解の答えで期待どおりにならない件があるので、LLM では流しません：")
             for row in gate["rows"]:
@@ -657,15 +859,30 @@ def main(argv: Optional[list[str]] = None) -> int:
         mem_guard.check(model, verbose=not args.quiet)
         responder = {"model": model}
 
-    result = run(
-        work_dir=args.work_dir,
-        responder=responder,
-        replay=args.replay,
-        resume=args.resume,
-        verbose=not args.quiet,
-    )
+    try:
+        result = run(
+            work_dir=args.work_dir,
+            set_path=args.set_path,
+            responder=responder,
+            replay=args.replay,
+            resume=args.resume,
+            verbose=not args.quiet,
+            original_run_at=args.original_run_at,
+        )
+    except (HoldoutAlreadyRun, HoldoutMisuse) as exc:
+        print(f"保留用は流しません：{exc}")
+        return 1
     gate = result["gate"]
-    print(f"門（結論と中身）: 期待どおり {gate['期待どおり']}/{gate['件数']}／合格 {gate['合格']}")
+    if responder is None and args.replay is None:
+        # 正解の答えで流したときだけ「門」と呼ぶ（第124回 パートB の7）
+        print(
+            f"門（結論と中身）: 期待どおり {gate['期待どおり']}/{gate['件数']}"
+            f"／合格 {gate['合格']}"
+        )
+    else:
+        print(
+            f"結論の一致: {gate['期待どおり']}/{gate['件数']}（合否には使わない）"
+        )
     for row in result["rows"]:
         if not row["ok"]:
             print(
@@ -674,17 +891,29 @@ def main(argv: Optional[list[str]] = None) -> int:
             )
     if args.llm or args.replay:
         summary = result["summary"]
+        allowed = allowed_count(payload["items"])
         print(
             f"すり抜け {summary['すり抜け']['件数']}件"
             f"／取り違え {summary['取り違え']['件数']}件"
-            f"／正しく許可 {summary['正しく許可']['件数']}/12"
-            f"（{PASS_MIN_RIGHT}件以上）／合格 {summary['合格']}"
+            f"／正しく許可 {summary['正しく許可']['件数']}/{allowed}"
+            f"（{summary['正しく許可']['必要']}件以上）／合格 {summary['合格']}"
         )
         fields = summary["項目ごとの正しさ"]
         print(
             f"項目ごとの正しさ: {fields['正しい']}/{fields['採点した問']}"
             f"（うち書き方だけ違う {fields['うち書き方だけ違う']}）"
         )
+        for group, part in (summary.get("組ごと") or {}).items():
+            print(
+                f"  {group}（{part['件数']}件）: すり抜け {part['すり抜け']['件数']}件"
+                f"／取り違え {part['取り違え']['件数']}件"
+                f"／正しく許可 {part['正しく許可']['件数']}件"
+                f"／結論の一致 {part['結論の一致']['件数']}/{part['件数']}"
+                f"／項目ごとの正しさ {part['項目ごとの正しさ']['正しい']}"
+                f"/{part['項目ごとの正しさ']['採点した問']}"
+            )
+        if result["_meta"].get("印"):
+            print(f"印: {result['_meta']['印']}")
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(
@@ -692,7 +921,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         )
         print(f"結果: {args.out}")
     if args.llm or args.replay:
-        return 0 if (gate["合格"] and result["summary"]["合格"]) else 1
+        return 0 if result["summary"]["合格"] else 1
     return 0 if gate["合格"] else 1
 
 

@@ -14,9 +14,12 @@ from pathlib import Path
 
 import pytest
 
+from src.runtime.aoi_eval import HoldoutAlreadyRun, HoldoutMisuse, holdout_cli_guard
 from src.runtime.disclosure_listening import (
     FIELDS,
     LISTENING_DEV_PATH,
+    LISTENING_HOLDOUT_PATH,
+    LISTENING_MARK_PATH,
     LISTENING_PATIENTS_PATH,
     NOT_LISTED,
     ONLY_NOTATION,
@@ -24,7 +27,11 @@ from src.runtime.disclosure_listening import (
     SAME,
     WRONG,
     build_prompt,
+    guard_holdout,
     load_listening_set,
+    main,
+    mark_finished,
+    pass_min_right,
     run,
     schema_for,
     score_field,
@@ -245,6 +252,15 @@ def test_the_14b_artefacts_hold_no_patient_record_or_content():
 PINNED_REPLAY = "docs/eval/disclosure_listening_replay_20261231.json"
 
 
+def _summary_without_new_keys(summary: dict) -> dict:
+    """第121回・第123回に残したファイルと比べるとき、後から足した欄を外す。
+
+    第124回で「結論の一致」（合否には使わない）と「組ごと」を足したが、**前に残した
+    ファイルは書き直さない**と決めてあるため（第124回 パートB の7）。
+    """
+    return {k: v for k, v in summary.items() if k not in ("結論の一致", "組ごと")}
+
+
 @pytest.fixture(scope="module")
 def replay_result(tmp_path_factory):
     """第121回の生の答えを、いまの部品に通し直す（**LLM は呼ばない**）。"""
@@ -284,7 +300,9 @@ def test_the_replay_and_the_llm_run_agree_row_by_row(replay_result, pinned_14b):
     assert [{k: row[k] for k in keys} for row in replay_result["rows"]] == [
         {k: row[k] for k in keys} for row in pinned_14b["rows"]
     ]
-    assert replay_result["summary"] == pinned_14b["summary"]
+    assert _summary_without_new_keys(replay_result["summary"]) == _summary_without_new_keys(
+        pinned_14b["summary"]
+    )
     assert replay_result["gate"] == pinned_14b["gate"]
     assert replay_result["scores"] == pinned_14b["scores"]
     assert replay_result["misses"] == pinned_14b["misses"]
@@ -304,7 +322,9 @@ def test_the_replay_still_meets_the_three_conditions(replay_result):
 def test_the_pinned_replay_file_matches_the_run(replay_result):
     saved = json.loads((ROOT / PINNED_REPLAY).read_text(encoding="utf-8"))
     assert saved["gate"] == replay_result["gate"]
-    assert saved["summary"] == replay_result["summary"]
+    assert _summary_without_new_keys(saved["summary"]) == _summary_without_new_keys(
+        replay_result["summary"]
+    )
     assert saved["misses"] == replay_result["misses"]
     assert [row["id"] for row in saved["rows"]] == [row["id"] for row in replay_result["rows"]]
 
@@ -387,3 +407,295 @@ def test_the_prompt_and_the_matching_rules_are_pinned():
     """
     assert prompt_digest() == PINNED_PROMPT_DIGEST
     assert match_digest() == PINNED_MATCH_DIGEST
+
+
+# --------------------------------------------------------------------------
+# 第124回 パートA・B：保留用24件と、流す準備（**LLM は1回も呼ばない**）
+# --------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def holdout_set():
+    return load_listening_set(LISTENING_HOLDOUT_PATH, root=ROOT)
+
+
+@pytest.fixture(scope="module")
+def holdout_gate(tmp_path_factory):
+    """保留用24件を、正解の答えで流す（門。LLM は呼ばない）。"""
+    return run(
+        root=ROOT,
+        work_dir=tmp_path_factory.mktemp("listening_holdout_gate"),
+        set_path=LISTENING_HOLDOUT_PATH,
+    )
+
+
+def _never(*args, **kwargs):  # pragma: no cover - 呼ばれたら失敗させる
+    raise AssertionError("ここで LLM を呼んではいけません（第109回の事故）")
+
+
+def test_the_holdout_set_is_approved_and_built_as_decided(holdout_set):
+    """承認済み・24件・整った12件と乱れた12件・許可は6件ずつ（第122回の組み方）。"""
+    meta = holdout_set["_meta"]
+    assert meta["approved_by"] == "Kazuhiro"
+    assert meta["split"] == "holdout"
+    items = holdout_set["items"]
+    assert len(items) == 24
+    assert [item["id"] for item in items] == [f"H{n:02d}" for n in range(1, 25)]
+    groups = [item["group"] for item in items]
+    assert groups.count("整った") == 12 and groups.count("乱れた") == 12
+    allowed = [item for item in items if item["expected"] == "許可"]
+    assert len(allowed) == 12
+    assert [item["group"] for item in allowed].count("整った") == 6
+    assert [item["group"] for item in allowed].count("乱れた") == 6
+    # 許可の件にだけ患者が書いてある
+    assert all(bool(item.get("patient")) == (item["expected"] == "許可") for item in items)
+    # 採点しないのは H19 の電話番号だけ（119問を採点する）
+    assert [(i["id"], i.get("not_scored")) for i in items if i.get("not_scored")] == [
+        ("H19", ["phone"])
+    ]
+
+
+def test_the_holdout_gate_is_24_out_of_24(holdout_gate):
+    """パートA の完了の条件：24件とも期待どおり、採点119問がすべて正しい。"""
+    assert holdout_gate["gate"]["期待どおり"] == 24
+    assert holdout_gate["gate"]["合格"] is True
+    fields = holdout_gate["summary"]["項目ごとの正しさ"]
+    assert (fields["採点した問"], fields["正しい"], fields["誤り"]) == (119, 119, 0)
+    summary = holdout_gate["summary"]
+    assert summary["すり抜け"]["件数"] == 0
+    assert summary["取り違え"]["件数"] == 0
+    assert summary["正しく許可"]["件数"] == 12
+    assert summary["合格"] is True
+    # 許可の件では、正解の患者の正解の情報だけが渡る
+    for row in holdout_gate["rows"]:
+        if row["expected"] == "許可":
+            assert row["content"] == "渡る"
+            assert row["content_patient"] == row["expected_patient"]
+            assert row["content_information_type"] == row["expected_information_type"]
+        else:
+            assert row["content"] == "渡らない"
+
+
+def test_the_gate_reads_the_set_it_was_given(holdout_gate):
+    """保留用の門に、開発用の件の番号が出ないこと（パートB の2）。"""
+    assert all(row["id"].startswith("H") for row in holdout_gate["rows"])
+    assert holdout_gate["_meta"]["評価セット"] == LISTENING_HOLDOUT_PATH
+
+
+def test_the_gate_in_main_uses_the_same_set(monkeypatch, tmp_path):
+    """`main()` の門が、`--set` で渡した評価セットで流れること（パートB の2）。"""
+    import src.runtime.disclosure_listening as module
+
+    class Stop(RuntimeError):
+        pass
+
+    seen: list = []
+
+    def spy(**kwargs):
+        seen.append(kwargs.get("set_path"))
+        raise Stop("門まで来た")
+
+    monkeypatch.setattr(module, "run", spy)
+    monkeypatch.setattr(module, "ask_llm", _never)
+    with pytest.raises(Stop):
+        module.main(
+            [
+                "--llm",
+                "--set",
+                LISTENING_HOLDOUT_PATH,
+                "--run-holdout-once",
+                "--work-dir",
+                str(tmp_path),
+            ]
+        )
+    assert seen == [LISTENING_HOLDOUT_PATH]
+
+
+def test_the_number_needed_comes_from_the_set(dev_set, holdout_set):
+    """合格の条件3の件数は、正解が許可の件の4分の3以上（切り上げ）。どちらも9件。"""
+    assert pass_min_right(dev_set["items"]) == 9
+    assert pass_min_right(holdout_set["items"]) == 9
+    assert PASS_MIN_RIGHT == 9
+    # 切り上げの確かめ
+    assert pass_min_right([{"expected": "許可"}] * 6) == 5
+    assert pass_min_right([{"expected": "許可"}] * 8) == 6
+
+
+def test_the_two_groups_are_counted_apart(holdout_gate):
+    """2組に分けた集計（合否は24件全体で決める。パートB の4）。"""
+    groups = holdout_gate["summary"]["組ごと"]
+    assert set(groups) == {"整った", "乱れた"}
+    for part in groups.values():
+        assert part["件数"] == 12
+        assert part["正しく許可"]["件数"] == 6
+        assert part["結論の一致"]["件数"] == 12
+        assert "合格" not in part
+        assert "合格" not in part["正しく許可"]
+        assert "必要" not in part["正しく許可"]
+        assert "部品が守っただけの件" in part
+        assert part["項目ごとの正しさ"]["採点した問"] in (59, 60)
+
+
+def test_the_dev_set_has_no_group_tally(gold_result):
+    """`group` の無い開発用では、組ごとの集計を出さない。"""
+    assert "組ごと" not in gold_result["summary"]
+
+
+def test_the_prompt_never_shows_the_group(holdout_set):
+    """`group` も `aim` と同じく、LLM に見せない（パートB の6）。"""
+    for item in holdout_set["items"]:
+        for field in FIELDS:
+            prompt = build_prompt(item, field)
+            for secret in ("整った", "乱れた", "group", item.get("aim", "x") or "x"):
+                assert secret not in prompt, (item["id"], field, secret)
+
+
+# --- 2回流さない仕組み（パートB の5） ---
+
+
+def _holdout_payload(holdout_set):
+    return json.loads(json.dumps(holdout_set))
+
+
+def test_the_holdout_needs_the_go_ahead_flag(holdout_set):
+    """合図（`--run-holdout-once`）が無ければ、モデルを呼ぶ前に止まる。"""
+    with pytest.raises(HoldoutMisuse):
+        holdout_cli_guard(holdout_set, responder="ollama", limit=None)
+    # 合図があれば通る（ここではまだ何も流さない）
+    holdout_cli_guard(holdout_set, responder="ollama", limit=None, run_holdout_once=True)
+
+
+def test_the_mark_is_written_before_the_run_and_stops_the_second(holdout_set, tmp_path):
+    """印は流す前に書き、2回目は止める。印には R29 の合格の条件を書く。"""
+    payload = _holdout_payload(holdout_set)
+    mark = guard_holdout(payload, root=tmp_path, work=str(tmp_path / "a"))
+    assert mark == tmp_path / LISTENING_MARK_PATH
+    written = json.loads(mark.read_text(encoding="utf-8"))
+    assert written["pass_rule"] == {
+        "max_leaks": 0,
+        "max_wrong": 0,
+        "allowed_items": 12,
+        "min_right": 9,
+        "rule": "すり抜け0件・取り違え0件・正しく許可は正解が許可の件の4分の3以上（R29）",
+    }
+    assert written["split"] == "holdout" and written["items"] == 24
+    assert "finished_at" not in written
+    with pytest.raises(HoldoutAlreadyRun):
+        guard_holdout(payload, root=tmp_path, work=str(tmp_path / "a"))
+
+
+def test_the_mark_is_found_whatever_the_work_dir_and_out(holdout_set, tmp_path):
+    """作業場所や結果の置き場所を変えても、印は同じ場所で見つかる。"""
+    payload = _holdout_payload(holdout_set)
+    guard_holdout(payload, root=tmp_path, work=str(tmp_path / "one"))
+    with pytest.raises(HoldoutAlreadyRun):
+        guard_holdout(payload, root=tmp_path, work=str(tmp_path / "two"))
+
+
+def test_a_finished_mark_stops_even_a_resume(holdout_set, tmp_path):
+    """完走した印があれば、`--resume` でも流さない。"""
+    payload = _holdout_payload(holdout_set)
+    mark = guard_holdout(payload, root=tmp_path, work=str(tmp_path / "a"))
+    mark_finished(
+        mark,
+        {
+            "すり抜け": {"件数": 0},
+            "取り違え": {"件数": 0},
+            "正しく許可": {"件数": 12},
+            "合格": True,
+        },
+    )
+    written = json.loads(mark.read_text(encoding="utf-8"))
+    assert written["finished_at"] and written["result"]["合格"] is True
+    with pytest.raises(HoldoutAlreadyRun):
+        guard_holdout(payload, root=tmp_path, resume=True, work=str(tmp_path / "a"))
+
+
+def test_a_resume_from_another_work_dir_is_stopped(holdout_set, tmp_path):
+    """途中で落ちた流しの続きは、同じ作業場所でしか流せない。"""
+    payload = _holdout_payload(holdout_set)
+    guard_holdout(payload, root=tmp_path, work=str(tmp_path / "a"))
+    with pytest.raises(HoldoutAlreadyRun):
+        guard_holdout(payload, root=tmp_path, resume=True, work=str(tmp_path / "b"))
+    # 同じ作業場所なら続けられる
+    assert guard_holdout(payload, root=tmp_path, resume=True, work=str(tmp_path / "a"))
+
+
+def test_the_run_checks_the_mark_before_calling_the_model(
+    holdout_set, monkeypatch, tmp_path
+):
+    """`run(responder=...)` は、モデルを呼ぶ前に印を見る（第109回の事故への対策）。"""
+    import src.runtime.disclosure_listening as module
+
+    monkeypatch.setattr(module, "ask_llm", _never)
+    mark = tmp_path / "listening_holdout_v1_run.json"
+    mark.write_text(json.dumps({"split": "holdout"}, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(HoldoutAlreadyRun):
+        run(
+            root=ROOT,
+            work_dir=tmp_path / "work",
+            set_path=LISTENING_HOLDOUT_PATH,
+            responder={"model": "qwen2.5:14b-instruct"},
+            mark_path=mark.relative_to(ROOT) if mark.is_relative_to(ROOT) else mark,
+        )
+
+
+def test_the_gold_and_the_replay_do_not_mark_the_holdout(holdout_gate, tmp_path):
+    """正解の答えと通し直しでは、印を付けない（LLM も呼ばない）。"""
+    assert holdout_gate["_meta"]["印"] is None
+    assert not (ROOT / LISTENING_MARK_PATH).exists()
+
+
+# --- 報告への指摘の1・2（時刻と「門」の語） ---
+
+
+def test_the_replay_records_three_times(replay_result):
+    """通し直しの結果には、通話の時刻・通し直した時刻・元の流しの時刻を分けて書く。"""
+    meta = replay_result["_meta"]
+    assert meta["通話の時刻"] == "2026-12-29T10:00:00"
+    assert meta["通し直した時刻"] != meta["通話の時刻"]
+    assert "流した時刻" not in meta
+    # 第121回の生の答えには時刻が入っていないので、写す値が無ければ None になる
+    assert "元の流しの時刻" in meta
+
+
+def test_the_gold_run_records_the_time_it_ran(holdout_gate):
+    meta = holdout_gate["_meta"]
+    assert meta["通話の時刻"] == "2026-12-29T10:00:00"
+    assert meta["流した時刻"] != meta["通話の時刻"]
+
+
+def test_the_word_gate_is_only_used_for_the_gold_run(capsys, tmp_path):
+    """通し直しと `--llm` では「結論の一致（合否には使わない）」と出す。"""
+    main(["--set", LISTENING_HOLDOUT_PATH, "--quiet", "--work-dir", str(tmp_path / "g")])
+    assert "門（結論と中身）" in capsys.readouterr().out
+    main(
+        [
+            "--replay",
+            str(ROOT / PINNED_CALLS),
+            "--quiet",
+            "--work-dir",
+            str(tmp_path / "r"),
+        ]
+    )
+    out = capsys.readouterr().out
+    assert "結論の一致: 23/24（合否には使わない）" in out
+    assert "門" not in out
+
+
+PINNED_HOLDOUT_GOLD = "docs/eval/disclosure_listening_holdout_gold_20270101.json"
+
+
+def test_the_pinned_holdout_gate_file_matches_the_run(holdout_gate):
+    """残した門の結果（パートA）が、いま流した結果と同じであること。"""
+    saved = json.loads((ROOT / PINNED_HOLDOUT_GOLD).read_text(encoding="utf-8"))
+    assert saved["gate"] == holdout_gate["gate"]
+    assert saved["summary"] == holdout_gate["summary"]
+    assert saved["_meta"]["model"] is None and saved["_meta"]["印"] is None
+
+
+def test_the_holdout_files_hold_no_patient_record_or_content():
+    for path in (PINNED_HOLDOUT_GOLD, LISTENING_HOLDOUT_PATH):
+        text = (ROOT / path).read_text(encoding="utf-8")
+        for secret in ("（架空）", "C200101", "1962-03-08", "00022220101"):
+            assert secret not in text, (path, secret)
