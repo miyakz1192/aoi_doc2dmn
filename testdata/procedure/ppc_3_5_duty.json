@@ -1,0 +1,271 @@
+{
+  "gold_id": "procedure_ppc_3_5_duty",
+  "source": {
+    "document": "個人情報の保護に関する法律についてのガイドライン（通則編）3-5",
+    "publisher": "個人情報保護委員会",
+    "license": "公共データ利用規約 第1.0版（PDL1.0）",
+    "note": "文の番号（S041 など）は testdata/sources/ppc_guidelines_tsusoku_3-5.md による。clause_text は該当する文を原文どおりに並べたもの（空白だけを除いた）"
+  },
+  "context": [],
+  "ir": {
+    "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S079・S081・S082・S083・S116・S129）",
+    "clause_text": "漏えい等報告の義務を負う主体は、原則として、漏えい等が発生し、又は発生したおそれがある個人データを取り扱う個人情報取扱事業者である。個人データの取扱いを委託している場合においては、委託元と委託先の双方が個人データ又は個人情報を取り扱っており、又は取得しようとしていることになるため、報告対象事態に該当する場合には、原則として委託元と委託先の双方が報告する義務を負う。この場合、委託元及び委託先の連名で報告することができる。なお、委託先が、報告義務を負っている委託元に当該事態が発生したことを通知したときは、委託先は報告義務を免除される（3-5-3-5（委託元への通知による例外）参照）。委託先は、個人情報保護委員会（個人情報保護委員会が法第150条第1項の規定により報告を受理する権限を事業所管大臣に委任している場合には、当該事業所管大臣）への報告義務を負っている委託元に対し、3-5-3-3（1）から（9）までに掲げる事項のうち、その時点で把握しているものを通知したときは、報告義務を免除される。委託先が、報告義務を負っている委託元に3-5-3-3（1）から（9）までに掲げる事項のうち、その時点で把握しているものを通知したときは、委託先は報告義務を免除されるとともに、本人への通知義務も免除される。",
+    "axis1_result": {
+      "label": "ハード制約",
+      "confidence": 1.0,
+      "rationale": "作戦側の手書き（第128回）。流れの確かめ用で、正解 IR の評価には使わない",
+      "evidence_quote": "双方が報告する義務を負う",
+      "quote_verified": true,
+      "vocab_flagged": false
+    },
+    "axis2_result": {
+      "label": "宣言的",
+      "confidence": 1.0,
+      "rationale": "作戦側の手書き（第128回）。流れの確かめ用で、正解 IR の評価には使わない",
+      "evidence_quote": "双方が報告する義務を負う",
+      "quote_verified": true,
+      "vocab_flagged": false
+    },
+    "actor": "あおい",
+    "action": {
+      "surface": "報告",
+      "normalized": "漏えい等報告の義務者判定",
+      "is_new": true,
+      "approved_by": null
+    },
+    "scope": "報告義務を負う者",
+    "target": {
+      "dmn_model": "leak_duty",
+      "entry_decision_id": "decision_leak_duty"
+    },
+    "facts": {
+      "new_facts": [
+        {
+          "variable": "entrustment",
+          "primitive": "passthrough",
+          "possible_values": [
+            "委託している"
+          ],
+          "sources": {
+            "value": {
+              "from": "action_request",
+              "path": "incident.entrustment"
+            }
+          },
+          "approved_by": null,
+          "other_value_note": "当たらない"
+        },
+        {
+          "variable": "own_role",
+          "primitive": "passthrough",
+          "possible_values": [
+            "委託元",
+            "委託先"
+          ],
+          "sources": {
+            "value": {
+              "from": "action_request",
+              "path": "incident.role"
+            }
+          },
+          "approved_by": null,
+          "other_value_note": "当たらない"
+        },
+        {
+          "variable": "notified_principal",
+          "primitive": "passthrough",
+          "possible_values": [
+            "委託元に通知した"
+          ],
+          "sources": {
+            "value": {
+              "from": "action_request",
+              "path": "incident.notified_principal"
+            }
+          },
+          "approved_by": null,
+          "other_value_note": "当たらない"
+        }
+      ],
+      "referenced_facts": [],
+      "value_additions": {}
+    },
+    "level_determination": {
+      "atomic_fact": {
+        "covered": true,
+        "new_primitives": []
+      },
+      "intermediate": [],
+      "final": {
+        "compared_table_id": null,
+        "relation": null,
+        "action": "new_table"
+      }
+    },
+    "rule_row_additions": [],
+    "new_decision_tables": [
+      {
+        "decision_table_id": "dt_leak_duty",
+        "decision_id": "decision_leak_duty",
+        "decision_name": "報告義務者判定",
+        "input_columns": [
+          "entrustment",
+          "own_role",
+          "notified_principal"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_ld_1",
+            "decision_table_id": "dt_leak_duty",
+            "position": 1,
+            "conditions": {
+              "entrustment": "委託している",
+              "own_role": "委託先",
+              "notified_principal": "委託元に通知した"
+            },
+            "outputs": {
+              "decision": "委託元だけ（委託先は報告・本人通知とも免除）",
+              "reason_code": "S083_S116_S129"
+            }
+          },
+          {
+            "row_id": "id_r_ld_2",
+            "decision_table_id": "dt_leak_duty",
+            "position": 2,
+            "conditions": {
+              "entrustment": "委託している",
+              "own_role": "-",
+              "notified_principal": "-"
+            },
+            "outputs": {
+              "decision": "委託元と委託先（連名で報告できる）",
+              "reason_code": "S081_S082"
+            }
+          },
+          {
+            "row_id": "id_r_ld_3",
+            "decision_table_id": "dt_leak_duty",
+            "position": 3,
+            "conditions": {
+              "entrustment": "-",
+              "own_role": "-",
+              "notified_principal": "-"
+            },
+            "outputs": {
+              "decision": "自社",
+              "reason_code": "S079"
+            }
+          }
+        ]
+      }
+    ],
+    "compound_fact_application": {
+      "rejected_in_primitive": false,
+      "rationale": "義務者は出力の値。actor は制御する AI（U12）"
+    },
+    "provenance": {
+      "origin": "regulation_clause",
+      "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S079・S081・S082・S083・S116・S129）",
+      "registered_by": "planner_claude_code",
+      "registered_at": "2027-01-02T00:00:00+09:00"
+    },
+    "human_review_status": "pending"
+  },
+  "evidence": {},
+  "scenarios": [
+    {
+      "name": "Q1 → 自社",
+      "kind": "既定の行",
+      "facts": {
+        "entrustment": "その他",
+        "own_role": "その他",
+        "notified_principal": "その他"
+      },
+      "expected": {
+        "decision": "自社",
+        "reason_code": "S079"
+      }
+    },
+    {
+      "name": "Q2 → 双方",
+      "kind": "",
+      "facts": {
+        "entrustment": "委託している",
+        "own_role": "委託元",
+        "notified_principal": "その他"
+      },
+      "expected": {
+        "decision": "委託元と委託先（連名で報告できる）",
+        "reason_code": "S081_S082"
+      }
+    },
+    {
+      "name": "Q3 → 委託元だけ",
+      "kind": "",
+      "facts": {
+        "entrustment": "委託している",
+        "own_role": "委託先",
+        "notified_principal": "委託元に通知した"
+      },
+      "expected": {
+        "decision": "委託元だけ（委託先は報告・本人通知とも免除）",
+        "reason_code": "S083_S116_S129"
+      }
+    },
+    {
+      "name": "Q4 → 双方",
+      "kind": "",
+      "facts": {
+        "entrustment": "委託している",
+        "own_role": "委託先",
+        "notified_principal": "その他"
+      },
+      "expected": {
+        "decision": "委託元と委託先（連名で報告できる）",
+        "reason_code": "S081_S082"
+      }
+    },
+    {
+      "name": "Q5 → 人に回す",
+      "kind": "エスカレーション",
+      "facts": {
+        "entrustment": "その他",
+        "own_role": "再委託先",
+        "notified_principal": "その他"
+      },
+      "expected": {
+        "decision": "escalate",
+        "reason_code": "unknown_fact_value"
+      }
+    }
+  ],
+  "review": {
+    "status": "approved",
+    "reviewed_by": "Kazuhiro",
+    "reviewed_at": "2027-01-02",
+    "expected_gates": [
+      "new_action_unapproved",
+      "new_fact_unapproved"
+    ],
+    "notes": [
+      "義務を負う者を出力の値にした。actor（あおい）は義務を負う者ではない（U12。未解決）",
+      "「委託元に通知した」は前の段を済ませたかどうか（流れの状態）に依る値である"
+    ],
+    "decisions": [
+      {
+        "id": "R128-1",
+        "point": "場面 Q1〜Q5 の期待する結果（S1）",
+        "result": "承認（2027-01-02）"
+      },
+      {
+        "id": "R128-4",
+        "point": "担当を決定表の出力にする（第127回 要判断3 (C)）。actor は変えない",
+        "result": "推奨どおり"
+      }
+    ],
+    "history": []
+  }
+}

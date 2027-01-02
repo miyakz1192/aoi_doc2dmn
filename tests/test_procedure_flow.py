@@ -1,0 +1,689 @@
+"""決定表と業務フローをつなぐ最小の形のテスト（第128回 パートB・C）。
+
+- 手で書いた IR 2枚が、型・封筒の検査・配線ジェネレータ・DMN エンジンを通り、
+  承認済みの場面（P1〜P9・Q1〜Q5）がすべて一致すること（パートB）。
+- 流れの定義（データ）と実行の部品で、承認済みの場面 F01〜F12 がすべて期待どおりに
+  なること（パートC）。
+- 期限の日付（起算点・30日／60日・土日祝・年末年始閉庁日の繰り下げ）。
+- 流れの定義そのものの確かめ（行き先の無い状態・届かない状態・既定の行）。
+
+**このテストは LLM を呼ばない。**事案はすべて架空で、実在の人物・組織は出てこない。
+祝日として渡すのは、法律で日付が決まっている 2027-02-11（建国記念の日）と
+2027-04-29（昭和の日）だけである（第128回 パートC の4）。
+"""
+from __future__ import annotations
+
+import json
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from src.procedure.case_flow import FlowRunError, start_case
+from src.procedure.deadline import ClosedDays, report_deadline
+from src.procedure.flow_def import AUTO_TRIGGER, FlowDef, FlowDefError
+from src.procedure.tables import DecisionTables
+from src.stage3_generate.registry import Registry
+from src.stage3_generate.run_ir_gold import run_one
+
+ROOT = Path(__file__).resolve().parents[1]
+FLOW_PATH = "testdata/procedure/leak_report_flow_v0.json"
+REPORT_IR_PATH = "testdata/procedure/ppc_3_5_report.json"
+DUTY_IR_PATH = "testdata/procedure/ppc_3_5_duty.json"
+
+# 流れの側から渡す祝日（部品は持たない。第128回 パートC の2）
+HOLIDAYS = (date(2027, 2, 11), date(2027, 4, 29))
+
+OTHER = "その他"
+SENSITIVE = "要配慮個人情報が含まれる"
+FINANCIAL = "財産的被害が生じるおそれがある"
+UNLAWFUL = "不正の目的をもって行われたおそれがある"
+MANY = "1,000人を超える"
+PROTECTED = "高度な暗号化その他の個人の権利利益を保護するために必要な措置が講じられている"
+ENTRUSTED = "委託している"
+NOTIFIED = "委託元に通知した"
+FACT_KEYS = (
+    "sensitive_data",
+    "financial_risk",
+    "unlawful_purpose",
+    "affected_count",
+    "protection_measure",
+    "notified_principal",
+    "own_role",
+    "entrustment",
+)
+
+
+def facts(**kw) -> dict:
+    """事案の事実。書かないものはすべて予約語「その他」にする。"""
+    out = {key: OTHER for key in FACT_KEYS}
+    out.update(kw)
+    return out
+
+
+# --------------------------------------------------------------------------
+# 承認済みの場面 F01〜F12（第128回 付録3.2。S1）
+# --------------------------------------------------------------------------
+FLOW_SCENARIOS: list[dict] = [
+    {
+        "id": "F01",
+        "説明": "自社・要配慮・措置なし・確報の時点で全事項が判明",
+        "facts": facts(sensitive_data=SENSITIVE),
+        "known_at": date(2027, 3, 1),
+        "steps": [
+            ("要否を判定した", {}),
+            ("速報を出した", {"全事項を報告できた": False, "at": date(2027, 3, 4)}),
+            ("確報を出した", {"全事項が判明している": True, "at": date(2027, 3, 25)}),
+        ],
+        "expect": {
+            "状態": "完了",
+            "要否": "報告要",
+            "reason": "rule7_1",
+            "義務者": "自社",
+            "確報の期限": "2027-03-30",
+            "本人への通知": "要る",
+            "記録": ["速報", "確報"],
+        },
+    },
+    {
+        "id": "F02",
+        "説明": "自社・第3号（不正の目的）＋要配慮・措置なし → 確報は60日",
+        "facts": facts(sensitive_data=SENSITIVE, unlawful_purpose=UNLAWFUL),
+        "known_at": date(2027, 3, 1),
+        "steps": [
+            ("要否を判定した", {}),
+            ("速報を出した", {"全事項を報告できた": False}),
+            ("確報を出した", {"全事項が判明している": True}),
+        ],
+        "expect": {
+            "状態": "完了",
+            "要否": "報告要",
+            "reason": "rule7_3",
+            "義務者": "自社",
+            "確報の期限": "2027-04-30",
+            "本人への通知": "要る",
+            "記録": ["速報", "確報"],
+        },
+    },
+    {
+        "id": "F03",
+        "説明": "自社・要配慮・高度な暗号化あり → 報告は不要で終わる",
+        "facts": facts(sensitive_data=SENSITIVE, protection_measure=PROTECTED),
+        "known_at": date(2027, 3, 1),
+        "steps": [("要否を判定した", {})],
+        "expect": {
+            "状態": "完了",
+            "要否": "報告不要",
+            "reason": "protected_S078",
+            "義務者": None,
+            "確報の期限": None,
+            "本人への通知": "要らない",
+            "記録": [],
+        },
+    },
+    {
+        "id": "F04",
+        "説明": "自社は委託先・財産的被害・知った2日後に把握分を委託元に通知",
+        "facts": facts(financial_risk=FINANCIAL, own_role="委託先", entrustment=ENTRUSTED),
+        "known_at": date(2027, 3, 1),
+        "steps": [
+            ("要否を判定した", {}),
+            ("委託元に通知した", {"at": date(2027, 3, 3)}),
+        ],
+        "expect": {
+            "状態": "完了",
+            "要否": "報告不要",
+            "reason": "notified_principal_S041",
+            "義務者": "委託元だけ（委託先は報告・本人通知とも免除）",
+            "確報の期限": None,
+            "本人への通知": "免除",
+            "記録": ["委託元への通知"],
+        },
+    },
+    {
+        "id": "F05",
+        "説明": "委託元・双方が取り扱う・1,000人超・委託先は未通知",
+        "facts": facts(affected_count=MANY, own_role="委託元", entrustment=ENTRUSTED),
+        "known_at": date(2027, 3, 1),
+        "steps": [
+            ("要否を判定した", {}),
+            ("速報を出した", {"全事項を報告できた": False}),
+            ("確報を出した", {"全事項が判明している": True}),
+        ],
+        "expect": {
+            "状態": "完了",
+            "要否": "報告要",
+            "reason": "rule7_4",
+            "義務者": "委託元と委託先（連名で報告できる）",
+            "確報の期限": "2027-03-30",
+            "本人への通知": "要る",
+            "記録": ["速報", "確報"],
+        },
+    },
+    {
+        "id": "F06",
+        "説明": "自社・要配慮・確報の時点で原因が未判明、後で判明 → 追完",
+        "facts": facts(sensitive_data=SENSITIVE),
+        "known_at": date(2027, 3, 1),
+        "steps": [
+            ("要否を判定した", {}),
+            ("速報を出した", {"全事項を報告できた": False}),
+            ("確報を出した", {"全事項が判明している": False, "at": date(2027, 3, 30)}),
+            ("追完した", {"at": date(2027, 4, 20)}),
+        ],
+        "expect": {
+            "状態": "完了",
+            "要否": "報告要",
+            "reason": "rule7_1",
+            "義務者": "自社",
+            "確報の期限": "2027-03-30",
+            "本人への通知": "要る",
+            "記録": ["速報", "確報（把握分）", "追完"],
+        },
+    },
+    {
+        "id": "F07",
+        "説明": "自社・1,000人超・2027-11-30 に知った（30日目が年末年始閉庁日）",
+        "facts": facts(affected_count=MANY),
+        "known_at": date(2027, 11, 30),
+        "steps": [
+            ("要否を判定した", {}),
+            ("速報を出した", {"全事項を報告できた": False}),
+            ("確報を出した", {"全事項が判明している": True}),
+        ],
+        "expect": {
+            "状態": "完了",
+            "要否": "報告要",
+            "reason": "rule7_4",
+            "義務者": "自社",
+            "確報の期限": "2028-01-04",
+            "本人への通知": "要る",
+            "記録": ["速報", "確報"],
+        },
+    },
+    {
+        "id": "F08",
+        "説明": "自社・財産的被害・2027-05-14 に知った（30日目が土曜、翌日が日曜）",
+        "facts": facts(financial_risk=FINANCIAL),
+        "known_at": date(2027, 5, 14),
+        "steps": [
+            ("要否を判定した", {}),
+            ("速報を出した", {"全事項を報告できた": False}),
+            ("確報を出した", {"全事項が判明している": True}),
+        ],
+        "expect": {
+            "状態": "完了",
+            "要否": "報告要",
+            "reason": "rule7_2",
+            "義務者": "自社",
+            "確報の期限": "2027-06-14",
+            "本人への通知": "要る",
+            "記録": ["速報", "確報"],
+        },
+    },
+    {
+        "id": "F09",
+        "説明": "自社・要配慮・2027-01-13 に知った（30日目が祝日）",
+        "facts": facts(sensitive_data=SENSITIVE),
+        "known_at": date(2027, 1, 13),
+        "steps": [
+            ("要否を判定した", {}),
+            ("速報を出した", {"全事項を報告できた": False}),
+            ("確報を出した", {"全事項が判明している": True}),
+        ],
+        "expect": {
+            "状態": "完了",
+            "要否": "報告要",
+            "reason": "rule7_1",
+            "義務者": "自社",
+            "確報の期限": "2027-02-12",
+            "本人への通知": "要る",
+            "記録": ["速報", "確報"],
+        },
+    },
+    {
+        "id": "F10",
+        "説明": "自社・本人の数が「約800人と思われるが、まだ数えている」 → 人に確かめる",
+        "facts": facts(affected_count="約800人と思われるが、まだ数えている"),
+        "known_at": date(2027, 3, 1),
+        "steps": [("要否を判定した", {})],
+        "expect": {
+            "状態": "人に確かめる",
+            "要否": "escalate",
+            "reason": "unknown_fact_value",
+            "義務者": None,
+            "確報の期限": None,
+            "本人への通知": "決められない",
+            "記録": [],
+        },
+    },
+    {
+        "id": "F11",
+        "説明": "自社・要配慮・速報の時点で全事項を報告できた（速報と確報を兼ねる）",
+        "facts": facts(sensitive_data=SENSITIVE),
+        "known_at": date(2027, 3, 1),
+        "steps": [
+            ("要否を判定した", {}),
+            ("速報を出した", {"全事項を報告できた": True, "at": date(2027, 3, 4)}),
+        ],
+        "expect": {
+            "状態": "完了",
+            "要否": "報告要",
+            "reason": "rule7_1",
+            "義務者": "自社",
+            "確報の期限": None,
+            "本人への通知": "要る",
+            "記録": ["速報（確報を兼ねる）"],
+        },
+    },
+    {
+        "id": "F12",
+        "説明": "速報の後で、報告対象事態でなかったと判明（本人への通知は未実施）",
+        "facts": facts(sensitive_data=SENSITIVE),
+        "known_at": date(2027, 3, 1),
+        "steps": [
+            ("要否を判定した", {}),
+            ("速報を出した", {"全事項を報告できた": False, "at": date(2027, 3, 4)}),
+            ("報告対象事態でないと判明した", {}),
+        ],
+        "expect": {
+            "状態": "人に確かめる",
+            "要否": None,
+            "reason": None,
+            "義務者": None,
+            "確報の期限": None,
+            "本人への通知": "要らない",
+            "記録": ["速報"],
+        },
+    },
+]
+
+
+# --------------------------------------------------------------------------
+# 土台
+# --------------------------------------------------------------------------
+@pytest.fixture(scope="module")
+def flow() -> FlowDef:
+    return FlowDef.load(ROOT / FLOW_PATH)
+
+
+@pytest.fixture(scope="module")
+def tables(flow, tmp_path_factory) -> DecisionTables:
+    """手書きの IR 2枚を配線ジェネレータへ通す（registry/ には反映しない）。"""
+    work = tmp_path_factory.mktemp("procedure_tables")
+    return DecisionTables.build(flow, root=ROOT, work_dir=work)
+
+
+def _run_scenario(flow, tables, scenario: dict) -> dict:
+    case = start_case(
+        flow,
+        tables,
+        case_id=scenario["id"],
+        facts=scenario["facts"],
+        known_at=scenario["known_at"],
+        holidays=HOLIDAYS,
+    )
+    for trigger, details in scenario["steps"]:
+        case.advance(trigger, **details)
+    status = case.status()
+    return {
+        "状態": status["状態"],
+        "要否": (status["要否"] or {}).get("decision"),
+        "reason": (status["要否"] or {}).get("reason_code"),
+        "義務者": (status["義務者"] or {}).get("decision"),
+        "確報の期限": (status["確報の期限"] or {}).get("期限"),
+        "本人への通知": status["本人への通知"]["結論"],
+        "記録": [r["種類"] for r in status["記録"]],
+        "_status": status,
+        "_case": case,
+    }
+
+
+def scenario_by_id(scenario_id: str) -> dict:
+    return next(s for s in FLOW_SCENARIOS if s["id"] == scenario_id)
+
+
+# --------------------------------------------------------------------------
+# パートB：手書きの IR 2枚を通す
+# --------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    "path, gold_id, scenarios",
+    [
+        (REPORT_IR_PATH, "procedure_ppc_3_5_report", 9),
+        (DUTY_IR_PATH, "procedure_ppc_3_5_duty", 5),
+    ],
+)
+def test_the_hand_written_tables_pass_the_same_checks_as_the_gold_ir(
+    path, gold_id, scenarios, tmp_path
+):
+    """型→封筒の検査→生成器→DMN エンジン→場面を、正解IR と同じ手順で通す。"""
+    work_dmn = tmp_path / "dmn"
+    import shutil
+
+    shutil.copytree(ROOT / "registry/dmn", work_dmn)
+    gold = json.loads((ROOT / path).read_text(encoding="utf-8"))
+    registry = Registry.load(ROOT / "registry/registry.json")
+    result, _ = run_one(gold, registry, work_dmn, verbose=False)
+    assert result.problems == []
+    assert result.ok
+    assert result.gold_id == gold_id
+    assert (result.scenarios_ok, result.scenarios_total) == (scenarios, scenarios)
+
+
+def test_the_hand_written_tables_are_not_in_the_gold_ir_folder():
+    """正解IR の評価（第21条など）とは混ぜない（第128回 パートB の1）。"""
+    manifest = json.loads(
+        (ROOT / "testdata/ir_gold/manifest.json").read_text(encoding="utf-8")
+    )
+    files = [entry["file"] for entry in manifest["order"]]
+    assert not any("ppc_3_5" in name for name in files)
+    assert not list((ROOT / "testdata/ir_gold").glob("ppc_3_5*"))
+
+
+def test_the_tables_keep_the_approval_in_review_only():
+    """承認は review に記録し、IR の中の approved_by は None のまま（D53）。"""
+    for path in (REPORT_IR_PATH, DUTY_IR_PATH):
+        gold = json.loads((ROOT / path).read_text(encoding="utf-8"))
+        assert gold["review"]["status"] == "approved"
+        assert gold["review"]["reviewed_by"] == "Kazuhiro"
+        assert gold["review"]["reviewed_at"] == "2027-01-02"
+        assert gold["ir"]["action"]["approved_by"] is None
+        for fact in gold["ir"]["facts"]["new_facts"]:
+            assert fact["approved_by"] is None
+        assert gold["ir"]["human_review_status"] == "pending"
+
+
+def test_the_report_table_puts_the_third_item_before_the_others():
+    """第3号の行を第1・2・4号の行より前に置く（S107。場面 P8）。"""
+    gold = json.loads((ROOT / REPORT_IR_PATH).read_text(encoding="utf-8"))
+    rows = gold["ir"]["new_decision_tables"][0]["rule_rows"]
+    order = {row["row_id"]: row["position"] for row in rows}
+    third = next(r for r in rows if r["outputs"]["reason_code"] == "rule7_3")
+    for code in ("rule7_1", "rule7_2", "rule7_4"):
+        other = next(r for r in rows if r["outputs"]["reason_code"] == code)
+        assert order[third["row_id"]] < order[other["row_id"]]
+
+
+def test_the_exception_row_also_needs_the_company_to_be_the_contractor():
+    """S041 の行は「委託元に通知した」かつ「自社が委託先」（場面 P9。K252 の次の行）。"""
+    gold = json.loads((ROOT / REPORT_IR_PATH).read_text(encoding="utf-8"))
+    rows = gold["ir"]["new_decision_tables"][0]["rule_rows"]
+    row = next(r for r in rows if r["outputs"]["reason_code"] == "notified_principal_S041")
+    assert row["conditions"]["notified_principal"] == NOTIFIED
+    assert row["conditions"]["own_role"] == "委託先"
+
+
+# --------------------------------------------------------------------------
+# パートC：流れの定義そのもの
+# --------------------------------------------------------------------------
+def test_the_flow_definition_reads_and_checks_out(flow):
+    assert flow.flow_id == "leak_report_flow_v0"
+    assert flow.初めの状態 == "発覚"
+    assert set(flow.states) == {
+        "発覚",
+        "要否判定済",
+        "速報待ち",
+        "委託元へ通知済",
+        "確報待ち",
+        "追完待ち",
+        "完了",
+        "人に確かめる",
+    }
+    assert {s.id for s in flow.states.values() if s.終わり} == {"完了", "人に確かめる"}
+
+
+def test_every_state_is_handled_by_a_person(flow):
+    """この回は AI が行う段を置かない（U12 は決めない。第128回 パートC の1）。"""
+    assert {s.担当 for s in flow.states.values()} == {"人"}
+
+
+def test_the_flow_conditions_only_ask_the_decision_tables_or_the_case(flow):
+    """条文の判定に当たる条件は、決定表の出力で書く（第128回 パートC の1）。"""
+    heads = {
+        path.split(".", 1)[0]
+        for t in flow.transitions
+        for path in t.条件
+    }
+    assert heads <= {"要否", "義務者", "事実", "きっかけ", "事案"}
+    # 条文の判定そのものは、必ず表に問う
+    assert "要否" in heads
+
+
+def test_the_flow_definition_refuses_a_state_with_no_way_out(flow, tmp_path):
+    raw = json.loads((ROOT / FLOW_PATH).read_text(encoding="utf-8"))
+    raw["遷移"] = [t for t in raw["遷移"] if t["from"] != "追完待ち"]
+    broken = tmp_path / "broken.json"
+    broken.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(FlowDefError, match="追完待ち"):
+        FlowDef.load(broken)
+
+
+def test_the_flow_definition_refuses_a_state_nothing_reaches(flow, tmp_path):
+    raw = json.loads((ROOT / FLOW_PATH).read_text(encoding="utf-8"))
+    raw["遷移"] = [t for t in raw["遷移"] if t["to"] != "追完待ち"]
+    raw["遷移"].append(
+        {"id": "TX", "from": "追完待ち", "きっかけ": "追完した", "条件": {}, "to": "完了"}
+    )
+    broken = tmp_path / "unreachable.json"
+    broken.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(FlowDefError, match="届かない"):
+        FlowDef.load(broken)
+
+
+def test_the_days_for_the_final_report_come_from_the_reason_code(flow):
+    """確報の日数は reason_code から引く（IR の出力の列は足さない。パートB の3）。"""
+    assert flow.days_for("rule7_3")["日数"] == 60
+    for code in ("rule7_1", "rule7_2", "rule7_4"):
+        assert flow.days_for(code)["日数"] == 30
+
+
+# --------------------------------------------------------------------------
+# パートC：期限の日付
+# --------------------------------------------------------------------------
+def test_the_day_it_was_known_counts_as_the_first_day():
+    """起算点は知った日を1日目とする（S109）。"""
+    closed = ClosedDays.of()
+    got = report_deadline(date(2027, 3, 1), 30, closed)
+    assert got.n日目 == date(2027, 3, 30)
+    assert got.期限 == date(2027, 3, 30)
+    assert got.繰り下げた日数 == 0
+
+
+def test_weekends_and_holidays_are_counted_in_the_days():
+    """土日・祝日も日数に含める（S113）。数え方では飛ばさない。"""
+    closed = ClosedDays.of(holidays=HOLIDAYS)
+    got = report_deadline(date(2027, 1, 13), 30, closed)
+    # 30日目そのものは 2027-02-11（祝日）。数え方では飛ばさず、繰り下げだけする
+    assert got.n日目 == date(2027, 2, 11)
+    assert got.期限 == date(2027, 2, 12)
+    assert got.繰り下げた日数 == 1
+
+
+@pytest.mark.parametrize(
+    "known_at, days, expected, shifted",
+    [
+        (date(2027, 3, 1), 30, date(2027, 3, 30), 0),
+        (date(2027, 3, 1), 60, date(2027, 4, 30), 1),  # 60日目の4-29が祝日
+        (date(2027, 5, 14), 30, date(2027, 6, 14), 2),  # 30日目が土、翌日が日
+        (date(2027, 11, 30), 30, date(2028, 1, 4), 6),  # 12-29〜1-3 が閉庁日
+    ],
+)
+def test_the_deadline_moves_past_the_closed_days(known_at, days, expected, shifted):
+    closed = ClosedDays.of(holidays=HOLIDAYS, year_end=["12-29", "12-30", "12-31", "01-01", "01-02", "01-03"])
+    got = report_deadline(known_at, days, closed)
+    assert got.期限 == expected
+    assert got.繰り下げた日数 == shifted
+
+
+def test_the_holidays_come_from_the_caller(flow):
+    """祝日の一覧は呼ぶ側から渡す（部品に持たない。年ごとに変わるため）。"""
+    without = flow.closed_days()
+    with_holidays = flow.closed_days(HOLIDAYS)
+    assert without.why_closed(date(2027, 4, 29)) == ""
+    assert with_holidays.why_closed(date(2027, 4, 29)) == "祝日"
+    # 年末年始閉庁日は条文（S114）に日付が書いてあるので、流れの定義が持つ
+    assert without.why_closed(date(2027, 12, 29)) == "年末年始閉庁日"
+    # 部品の既定は「祝日は無し」。年ごとに変わる祝日の日付を部品に埋めない
+    assert ClosedDays.of().holidays == frozenset()
+    source = (ROOT / "src/procedure/deadline.py").read_text(encoding="utf-8")
+    for day in ("02-11", "04-29", "建国記念", "昭和の日"):
+        assert day not in source
+
+
+def test_the_reading_of_the_next_day_is_written_down(flow):
+    """S114 の「その翌日」の読みは私たちの解釈である、と定義に書いてある。"""
+    note = flow.期限の読み["繰り下げの根拠"]
+    assert "S114" in note
+    assert "私たちの解釈" in note
+    assert "見つかっていない" in note
+
+
+# --------------------------------------------------------------------------
+# パートC：場面 F01〜F12
+# --------------------------------------------------------------------------
+@pytest.mark.parametrize("scenario", FLOW_SCENARIOS, ids=[s["id"] for s in FLOW_SCENARIOS])
+def test_the_approved_flow_scenarios_all_come_out_as_expected(flow, tables, scenario):
+    got = _run_scenario(flow, tables, scenario)
+    for key, expected in scenario["expect"].items():
+        assert got[key] == expected, f"{scenario['id']} の {key}"
+
+
+def test_there_are_twelve_approved_flow_scenarios():
+    assert [s["id"] for s in FLOW_SCENARIOS] == [f"F{n:02d}" for n in range(1, 13)]
+
+
+def test_the_prompt_report_is_never_given_a_date(flow, tables):
+    """速報は日付を出さず、文で返す（S094・S118。条文の言っていない厳密さを与えない）。"""
+    case = start_case(
+        flow,
+        tables,
+        case_id="速報の言い方",
+        facts=facts(sensitive_data=SENSITIVE),
+        known_at=date(2027, 3, 1),
+        holidays=HOLIDAYS,
+    )
+    case.advance("要否を判定した")
+    assert case.state == "速報待ち"
+    limit = case.期限()
+    assert limit["日付"] is None
+    assert limit["文"] == "速やかに（目安は概ね3〜5日以内）"
+
+
+def test_an_unknown_value_stops_the_flow_where_it_is(flow, tables):
+    """決定表が人に回したら、流れを進めずに止まる（F10）。"""
+    got = _run_scenario(flow, tables, scenario_by_id("F10"))
+    case = got["_case"]
+    assert case.state == "人に確かめる"
+    assert got["_status"]["終わり"] is True
+    assert got["_status"]["次に行うこと"] == "人が判断する"
+    with pytest.raises(FlowRunError, match="終わり"):
+        case.advance("速報を出した", 全事項を報告できた=False)
+
+
+def test_the_records_of_one_case_stay_in_order(flow, tables):
+    """同じ事案の報告の記録を並べて残す（F06：速報→確報（把握分）→追完）。"""
+    got = _run_scenario(flow, tables, scenario_by_id("F06"))
+    records = got["_status"]["記録"]
+    assert [r["種類"] for r in records] == ["速報", "確報（把握分）", "追完"]
+    assert [r["日付"] for r in records] == [None, "2027-03-30", "2027-04-20"]
+    assert records[1]["遷移"] == "T11"
+    assert "S111" in records[2]["根拠"]
+
+
+def test_the_withdrawn_case_keeps_the_report_it_already_made(flow, tables):
+    """F12：結論は取り下げても、出した速報の記録は残る。"""
+    got = _run_scenario(flow, tables, scenario_by_id("F12"))
+    assert [r["種類"] for r in got["_status"]["記録"]] == ["速報"]
+    assert sorted(got["_status"]["取り消した"]) == sorted(["要否", "義務者", "確報の期限"])
+    assert got["_status"]["本人への通知"]["結論"] == "要らない"
+    assert "S140" in got["_status"]["本人への通知"]["根拠"]
+
+
+def test_the_contractor_that_notified_is_excused_from_telling_the_person(flow, tables):
+    """F04：委託元に通知した委託先は、報告も本人への通知も免除（S116・S129）。"""
+    got = _run_scenario(flow, tables, scenario_by_id("F04"))
+    assert got["本人への通知"] == "免除"
+    assert got["_status"]["跡"] == ["T01", "T02", "T05", "T06"]
+
+
+def test_a_trigger_the_state_does_not_know_is_refused(flow, tables):
+    case = start_case(
+        flow,
+        tables,
+        case_id="知らないきっかけ",
+        facts=facts(sensitive_data=SENSITIVE),
+        known_at=date(2027, 3, 1),
+        holidays=HOLIDAYS,
+    )
+    with pytest.raises(FlowRunError, match="当たる遷移がありません"):
+        case.advance("確報を出した", 全事項が判明している=True)
+
+
+def test_the_automatic_states_do_not_wait_for_a_trigger(flow, tables):
+    """判定の結果で次が決まる段は、きっかけを待たずに進む。"""
+    auto = [s.id for s in flow.states.values() if s.自動]
+    assert auto == ["要否判定済", "委託元へ通知済"]
+    for state in auto:
+        assert all(
+            t.きっかけ == AUTO_TRIGGER for t in flow.transitions_from(state)
+        )
+    case = start_case(
+        flow,
+        tables,
+        case_id="自動の段",
+        facts=facts(sensitive_data=SENSITIVE),
+        known_at=date(2027, 3, 1),
+        holidays=HOLIDAYS,
+    )
+    case.advance("要否を判定した")
+    assert case.state == "速報待ち"
+    assert [s.遷移 for s in case.跡] == ["T01", "T02"]
+
+
+# --------------------------------------------------------------------------
+# 変えていないこと
+# --------------------------------------------------------------------------
+def test_the_flow_does_not_touch_the_registry(flow, tmp_path):
+    """registry/ には反映しない（第128回 パートB の2。D43 と同じ持ち回り）。"""
+    before = {
+        path.name: path.read_bytes()
+        for path in sorted((ROOT / "registry").rglob("*"))
+        if path.is_file()
+    }
+    DecisionTables.build(flow, root=ROOT, work_dir=tmp_path / "work")
+    after = {
+        path.name: path.read_bytes()
+        for path in sorted((ROOT / "registry").rglob("*"))
+        if path.is_file()
+    }
+    assert before == after
+
+
+def test_the_new_parts_do_not_call_an_llm():
+    """この回は LLM を呼ばない（第128回「この回でしないこと」）。"""
+    for path in sorted((ROOT / "src/procedure").glob("*.py")):
+        text = path.read_text(encoding="utf-8")
+        for word in ("ollama", "claude_cli", "subprocess", "requests", "urllib"):
+            assert word not in text, f"{path.name} に {word} があります"
+
+
+def test_the_new_files_hold_no_private_path_or_address():
+    for name in (
+        FLOW_PATH,
+        REPORT_IR_PATH,
+        DUTY_IR_PATH,
+        "src/procedure/case_flow.py",
+        "src/procedure/flow_def.py",
+        "src/procedure/deadline.py",
+        "src/procedure/tables.py",
+    ):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        for word in ("/home/", "/tmp/claude", "miyakz", "gmail"):
+            assert word not in text, f"{name} に {word} があります"
+
+
+def test_the_flow_says_what_it_does_not_cover(flow):
+    """扱わないことを、流れの定義そのものに書いておく。"""
+    text = "／".join(flow.raw["この流れで扱わないこと"])
+    for word in ("代替措置", "取り下げ", "S070", "U12"):
+        assert word in text

@@ -1,0 +1,515 @@
+{
+  "gold_id": "procedure_ppc_3_5_report",
+  "source": {
+    "document": "個人情報の保護に関する法律についてのガイドライン（通則編）3-5",
+    "publisher": "個人情報保護委員会",
+    "license": "公共データ利用規約 第1.0版（PDL1.0）",
+    "note": "文の番号（S041 など）は testdata/sources/ppc_guidelines_tsusoku_3-5.md による。clause_text は該当する文を原文どおりに並べたもの（空白だけを除いた）"
+  },
+  "context": [],
+  "ir": {
+    "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S041・S043・S044・S045・S046・S078）",
+    "clause_text": "ただし、当該個人情報取扱事業者が、他の個人情報取扱事業者又は行政機関等から当該個人データの取扱いの全部又は一部の委託を受けた場合であって、個人情報保護委員会規則で定めるところにより、当該事態が生じた旨を当該他の個人情報取扱事業者又は行政機関等に通知したときは、この限りでない。(1)要配慮個人情報が含まれる個人データ（高度な暗号化その他の個人の権利利益を保護するために必要な措置を講じたものを除く。以下この条及び次条第1項において同じ。）の漏えい、滅失若しくは毀損（以下この条及び次条第1項において「漏えい等」という。）が発生し、又は発生したおそれがある事態(2)不正に利用されることにより財産的被害が生じるおそれがある個人データの漏えい等が発生し、又は発生したおそれがある事態(3)不正の目的をもって行われたおそれがある当該個人情報取扱事業者に対する行為による個人データ（当該個人情報取扱事業者が取得し、又は取得しようとしている個人情報であって、個人データとして取り扱われることが予定されているものを含む。）の漏えい等が発生し、又は発生したおそれがある事態(4)個人データに係る本人の数が千人を超える漏えい等が発生し、又は発生したおそれがある事態個人情報取扱事業者は、次の（1）から（4）までに掲げる事態（以下「報告対象事態」という。）を知ったときは、個人情報保護委員会に報告しなければならない（※1）（※2）。なお、漏えい等が発生し、又は発生したおそれがある個人データ又は個人情報について、高度な暗号化等の秘匿化がされている場合等、「高度な暗号化その他の個人の権利利益を保護するために必要な措置」が講じられている場合については、報告を要しない。",
+    "axis1_result": {
+      "label": "ハード制約",
+      "confidence": 1.0,
+      "rationale": "作戦側の手書き（第128回）。流れの確かめ用で、正解 IR の評価には使わない",
+      "evidence_quote": "報告を要しない",
+      "quote_verified": true,
+      "vocab_flagged": false
+    },
+    "axis2_result": {
+      "label": "宣言的",
+      "confidence": 1.0,
+      "rationale": "作戦側の手書き（第128回）。流れの確かめ用で、正解 IR の評価には使わない",
+      "evidence_quote": "報告を要しない",
+      "quote_verified": true,
+      "vocab_flagged": false
+    },
+    "actor": "あおい",
+    "action": {
+      "surface": "報告",
+      "normalized": "漏えい等報告",
+      "is_new": true,
+      "approved_by": null
+    },
+    "scope": "漏えい等報告の要否",
+    "target": {
+      "dmn_model": "leak_report",
+      "entry_decision_id": "decision_leak_report"
+    },
+    "facts": {
+      "new_facts": [
+        {
+          "variable": "sensitive_data",
+          "primitive": "passthrough",
+          "possible_values": [
+            "要配慮個人情報が含まれる"
+          ],
+          "sources": {
+            "value": {
+              "from": "action_request",
+              "path": "incident.sensitive"
+            }
+          },
+          "approved_by": null,
+          "other_value_note": "要配慮個人情報が含まれない"
+        },
+        {
+          "variable": "financial_risk",
+          "primitive": "passthrough",
+          "possible_values": [
+            "財産的被害が生じるおそれがある"
+          ],
+          "sources": {
+            "value": {
+              "from": "action_request",
+              "path": "incident.financial"
+            }
+          },
+          "approved_by": null,
+          "other_value_note": "おそれがない"
+        },
+        {
+          "variable": "unlawful_purpose",
+          "primitive": "passthrough",
+          "possible_values": [
+            "不正の目的をもって行われたおそれがある"
+          ],
+          "sources": {
+            "value": {
+              "from": "action_request",
+              "path": "incident.unlawful"
+            }
+          },
+          "approved_by": null,
+          "other_value_note": "おそれがない"
+        },
+        {
+          "variable": "affected_count",
+          "primitive": "passthrough",
+          "possible_values": [
+            "1,000人を超える"
+          ],
+          "sources": {
+            "value": {
+              "from": "action_request",
+              "path": "incident.count_class"
+            }
+          },
+          "approved_by": null,
+          "other_value_note": "1,000人以下"
+        },
+        {
+          "variable": "protection_measure",
+          "primitive": "passthrough",
+          "possible_values": [
+            "高度な暗号化その他の個人の権利利益を保護するために必要な措置が講じられている"
+          ],
+          "sources": {
+            "value": {
+              "from": "action_request",
+              "path": "incident.protection"
+            }
+          },
+          "approved_by": null,
+          "other_value_note": "講じられていない"
+        },
+        {
+          "variable": "notified_principal",
+          "primitive": "passthrough",
+          "possible_values": [
+            "委託元に通知した"
+          ],
+          "sources": {
+            "value": {
+              "from": "action_request",
+              "path": "incident.notified_principal"
+            }
+          },
+          "approved_by": null,
+          "other_value_note": "通知していない"
+        },
+        {
+          "variable": "own_role",
+          "primitive": "passthrough",
+          "possible_values": [
+            "委託元",
+            "委託先"
+          ],
+          "sources": {
+            "value": {
+              "from": "action_request",
+              "path": "incident.role"
+            }
+          },
+          "approved_by": null,
+          "other_value_note": "委託の関係が無い"
+        }
+      ],
+      "referenced_facts": [],
+      "value_additions": {}
+    },
+    "level_determination": {
+      "atomic_fact": {
+        "covered": true,
+        "new_primitives": []
+      },
+      "intermediate": [],
+      "final": {
+        "compared_table_id": null,
+        "relation": null,
+        "action": "new_table"
+      }
+    },
+    "rule_row_additions": [],
+    "new_decision_tables": [
+      {
+        "decision_table_id": "dt_leak_report",
+        "decision_id": "decision_leak_report",
+        "decision_name": "漏えい等報告要否判定",
+        "input_columns": [
+          "sensitive_data",
+          "financial_risk",
+          "unlawful_purpose",
+          "affected_count",
+          "protection_measure",
+          "notified_principal",
+          "own_role"
+        ],
+        "knowledge_sources": [
+          "ks_action_request"
+        ],
+        "rule_rows": [
+          {
+            "row_id": "id_r_lr_1",
+            "decision_table_id": "dt_leak_report",
+            "position": 1,
+            "conditions": {
+              "sensitive_data": "-",
+              "financial_risk": "-",
+              "unlawful_purpose": "-",
+              "affected_count": "-",
+              "protection_measure": "高度な暗号化その他の個人の権利利益を保護するために必要な措置が講じられている",
+              "notified_principal": "-",
+              "own_role": "-"
+            },
+            "outputs": {
+              "decision": "報告不要",
+              "reason_code": "protected_S078"
+            }
+          },
+          {
+            "row_id": "id_r_lr_2",
+            "decision_table_id": "dt_leak_report",
+            "position": 2,
+            "conditions": {
+              "sensitive_data": "-",
+              "financial_risk": "-",
+              "unlawful_purpose": "-",
+              "affected_count": "-",
+              "protection_measure": "-",
+              "notified_principal": "委託元に通知した",
+              "own_role": "委託先"
+            },
+            "outputs": {
+              "decision": "報告不要",
+              "reason_code": "notified_principal_S041"
+            }
+          },
+          {
+            "row_id": "id_r_lr_3",
+            "decision_table_id": "dt_leak_report",
+            "position": 3,
+            "conditions": {
+              "sensitive_data": "-",
+              "financial_risk": "-",
+              "unlawful_purpose": "不正の目的をもって行われたおそれがある",
+              "affected_count": "-",
+              "protection_measure": "-",
+              "notified_principal": "-",
+              "own_role": "-"
+            },
+            "outputs": {
+              "decision": "報告要",
+              "reason_code": "rule7_3"
+            }
+          },
+          {
+            "row_id": "id_r_lr_4",
+            "decision_table_id": "dt_leak_report",
+            "position": 4,
+            "conditions": {
+              "sensitive_data": "要配慮個人情報が含まれる",
+              "financial_risk": "-",
+              "unlawful_purpose": "-",
+              "affected_count": "-",
+              "protection_measure": "-",
+              "notified_principal": "-",
+              "own_role": "-"
+            },
+            "outputs": {
+              "decision": "報告要",
+              "reason_code": "rule7_1"
+            }
+          },
+          {
+            "row_id": "id_r_lr_5",
+            "decision_table_id": "dt_leak_report",
+            "position": 5,
+            "conditions": {
+              "sensitive_data": "-",
+              "financial_risk": "財産的被害が生じるおそれがある",
+              "unlawful_purpose": "-",
+              "affected_count": "-",
+              "protection_measure": "-",
+              "notified_principal": "-",
+              "own_role": "-"
+            },
+            "outputs": {
+              "decision": "報告要",
+              "reason_code": "rule7_2"
+            }
+          },
+          {
+            "row_id": "id_r_lr_6",
+            "decision_table_id": "dt_leak_report",
+            "position": 6,
+            "conditions": {
+              "sensitive_data": "-",
+              "financial_risk": "-",
+              "unlawful_purpose": "-",
+              "affected_count": "1,000人を超える",
+              "protection_measure": "-",
+              "notified_principal": "-",
+              "own_role": "-"
+            },
+            "outputs": {
+              "decision": "報告要",
+              "reason_code": "rule7_4"
+            }
+          },
+          {
+            "row_id": "id_r_lr_7",
+            "decision_table_id": "dt_leak_report",
+            "position": 7,
+            "conditions": {
+              "sensitive_data": "-",
+              "financial_risk": "-",
+              "unlawful_purpose": "-",
+              "affected_count": "-",
+              "protection_measure": "-",
+              "notified_principal": "-",
+              "own_role": "-"
+            },
+            "outputs": {
+              "decision": "報告不要",
+              "reason_code": "not_reportable"
+            }
+          }
+        ]
+      }
+    ],
+    "compound_fact_application": {
+      "rejected_in_primitive": false,
+      "rationale": "4つの事態は別の fact にし、1つでも当たれば報告要（行を分ける）。例外は本則より前の行。"
+    },
+    "provenance": {
+      "origin": "regulation_clause",
+      "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S041・S043・S044・S045・S046・S078）",
+      "registered_by": "planner_claude_code",
+      "registered_at": "2027-01-02T00:00:00+09:00"
+    },
+    "human_review_status": "pending"
+  },
+  "evidence": {},
+  "scenarios": [
+    {
+      "name": "P1 → 報告要",
+      "kind": "",
+      "facts": {
+        "sensitive_data": "その他",
+        "financial_risk": "その他",
+        "unlawful_purpose": "その他",
+        "affected_count": "1,000人を超える",
+        "protection_measure": "その他",
+        "notified_principal": "その他",
+        "own_role": "その他"
+      },
+      "expected": {
+        "decision": "報告要",
+        "reason_code": "rule7_4"
+      }
+    },
+    {
+      "name": "P2 → 不要",
+      "kind": "既定の行に落ちる",
+      "facts": {
+        "sensitive_data": "その他",
+        "financial_risk": "その他",
+        "unlawful_purpose": "その他",
+        "affected_count": "その他",
+        "protection_measure": "その他",
+        "notified_principal": "その他",
+        "own_role": "その他"
+      },
+      "expected": {
+        "decision": "報告不要",
+        "reason_code": "not_reportable"
+      }
+    },
+    {
+      "name": "P3 → 不要(S078)",
+      "kind": "",
+      "facts": {
+        "sensitive_data": "要配慮個人情報が含まれる",
+        "financial_risk": "その他",
+        "unlawful_purpose": "その他",
+        "affected_count": "その他",
+        "protection_measure": "高度な暗号化その他の個人の権利利益を保護するために必要な措置が講じられている",
+        "notified_principal": "その他",
+        "own_role": "その他"
+      },
+      "expected": {
+        "decision": "報告不要",
+        "reason_code": "protected_S078"
+      }
+    },
+    {
+      "name": "P4 → 不要(S041)",
+      "kind": "",
+      "facts": {
+        "sensitive_data": "その他",
+        "financial_risk": "その他",
+        "unlawful_purpose": "不正の目的をもって行われたおそれがある",
+        "affected_count": "その他",
+        "protection_measure": "その他",
+        "notified_principal": "委託元に通知した",
+        "own_role": "委託先"
+      },
+      "expected": {
+        "decision": "報告不要",
+        "reason_code": "notified_principal_S041"
+      }
+    },
+    {
+      "name": "P5 → 報告要",
+      "kind": "",
+      "facts": {
+        "sensitive_data": "その他",
+        "financial_risk": "財産的被害が生じるおそれがある",
+        "unlawful_purpose": "その他",
+        "affected_count": "その他",
+        "protection_measure": "その他",
+        "notified_principal": "その他",
+        "own_role": "その他"
+      },
+      "expected": {
+        "decision": "報告要",
+        "reason_code": "rule7_2"
+      }
+    },
+    {
+      "name": "P6 → 人に回す",
+      "kind": "知らない値がエスカレーション",
+      "facts": {
+        "sensitive_data": "その他",
+        "financial_risk": "その他",
+        "unlawful_purpose": "その他",
+        "affected_count": "約800人",
+        "protection_measure": "その他",
+        "notified_principal": "その他",
+        "own_role": "その他"
+      },
+      "expected": {
+        "decision": "escalate",
+        "reason_code": "unknown_fact_value"
+      }
+    },
+    {
+      "name": "P7 → 報告要（先に当たる号）",
+      "kind": "",
+      "facts": {
+        "sensitive_data": "要配慮個人情報が含まれる",
+        "financial_risk": "その他",
+        "unlawful_purpose": "その他",
+        "affected_count": "1,000人を超える",
+        "protection_measure": "その他",
+        "notified_principal": "その他",
+        "own_role": "その他"
+      },
+      "expected": {
+        "decision": "報告要",
+        "reason_code": "rule7_1"
+      }
+    },
+    {
+      "name": "P8 → 第3号の行（60日）",
+      "kind": "",
+      "facts": {
+        "sensitive_data": "要配慮個人情報が含まれる",
+        "financial_risk": "その他",
+        "unlawful_purpose": "不正の目的をもって行われたおそれがある",
+        "affected_count": "その他",
+        "protection_measure": "その他",
+        "notified_principal": "その他",
+        "own_role": "その他"
+      },
+      "expected": {
+        "decision": "報告要",
+        "reason_code": "rule7_3"
+      }
+    },
+    {
+      "name": "P9 委託先でない・第3号・通知したと入力 → 報告要",
+      "kind": "",
+      "facts": {
+        "sensitive_data": "その他",
+        "financial_risk": "その他",
+        "unlawful_purpose": "不正の目的をもって行われたおそれがある",
+        "affected_count": "その他",
+        "protection_measure": "その他",
+        "notified_principal": "委託元に通知した",
+        "own_role": "その他"
+      },
+      "expected": {
+        "decision": "報告要",
+        "reason_code": "rule7_3"
+      }
+    }
+  ],
+  "review": {
+    "status": "approved",
+    "reviewed_by": "Kazuhiro",
+    "reviewed_at": "2027-01-02",
+    "expected_gates": [
+      "new_action_unapproved",
+      "new_fact_unapproved"
+    ],
+    "notes": [
+      "3-5 の義務は事業者の側にあり、actor（あおい）を義務を負う者に当てる根拠は無い（U12。未解決）。流れの確かめ用の表として置く",
+      "第3号の行を第1・2・4号の行より前に置く（S107：第3号に当たれば、他の号にも当たっても確報は60日）",
+      "S041 の行は「自社が委託先」かつ「委託元に通知した」。委託先でない会社に通知の入力があっても報告不要にしない（P9。第128回で Aoi_manager が見つけた抜け）",
+      "「1,000人を超える」は passthrough の区分の値（第21条の「18歳未満の者」と同じ形）。数を区分に直すのは取得元",
+      "S046 の原文は「千人を超える」。fact の値は、S070・S071 の書き方に合わせて算用数字で「1,000人を超える」と書いた"
+    ],
+    "decisions": [
+      {
+        "id": "R128-1",
+        "point": "場面 P1〜P9 の期待する結果（S1）",
+        "result": "承認（2027-01-02）"
+      },
+      {
+        "id": "R128-2",
+        "point": "しきい値を passthrough の区分の値で書く（第127回 要判断2 (B')）",
+        "result": "推奨どおり"
+      },
+      {
+        "id": "R128-3",
+        "point": "S041 の行に「自社が委託先」の条件を足す",
+        "result": "承認（Aoi_manager の直し）"
+      }
+    ],
+    "history": []
+  }
+}
