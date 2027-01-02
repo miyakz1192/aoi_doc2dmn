@@ -14,7 +14,9 @@
 | 速報の言い方 | 流れの定義の `速やかの文`(日付は出さない) |
 | 本人への通知の要否 | 流れの定義の `本人への通知`(上から順に初めに当たった行) |
 | 同じ事案の報告の記録 | 遷移が持つ `記録` を順に並べる |
-| 知らない値で止まる | 決定表が `escalate` を返す → 遷移 T04 → 「人に確かめる」 |
+| 知らない値で止まる | 決定表が `escalate` を返す → 「人に確かめる」へ送る遷移 |
+| きっかけの中身の取りこぼし | どの遷移の条件も読まない中身が渡されたら止める（第130回 パートA の2(a)） |
+| 止まったときの参考 | 「参考を添える」状態では、知らない値・欠けた値の fact と、値を差し替えて問い直した結論を添える（同 2(b)） |
 """
 from __future__ import annotations
 
@@ -125,6 +127,36 @@ class CaseFlow:
         return None
 
     # ------------------------------------------------------------------ 進める
+    def _readable_details(self, trigger: str) -> set[str]:
+        """その状態・そのきっかけの遷移が、条件で読む中身の名前。"""
+        out: set[str] = set()
+        for t in self.flow.transitions_from(self.state):
+            if t.きっかけ != trigger:
+                continue
+            for path in t.条件:
+                head, _, tail = path.partition(".")
+                if head == "きっかけ":
+                    out.add(tail)
+        return out
+
+    def _check_details(self, trigger: str, details: dict) -> None:
+        """どの遷移も読まない中身を黙って捨てない(第130回 パートA の2(a))。
+
+        そのきっかけの遷移がこの状態に**ある**のに、条件に出てこない名前が渡されたら
+        止める。渡したつもりの条件が効いていないことに気づけないためである。
+        """
+        if not any(
+            t.きっかけ == trigger for t in self.flow.transitions_from(self.state)
+        ):
+            return
+        unread = sorted(set(details) - self._readable_details(trigger))
+        if unread:
+            raise FlowRunError(
+                f"状態 {self.state} のきっかけ {trigger!r} は、渡された中身 {unread} を"
+                f"どの遷移の条件でも読みません(読む中身: "
+                f"{sorted(self._readable_details(trigger))})"
+            )
+
     def advance(self, trigger: str, **details) -> dict:
         """きっかけを1つ与えて進める。自動の段は続けて進む。"""
         if self.flow.state(self.state).終わり:
@@ -132,6 +164,7 @@ class CaseFlow:
                 f"状態 {self.state} は終わりなので、きっかけ {trigger!r} は進められません"
             )
         at = details.pop("at", None)
+        self._check_details(trigger, details)
         chosen = self._pick(trigger, details)
         if chosen is None:
             raise FlowRunError(
@@ -234,6 +267,59 @@ class CaseFlow:
                 }
         return {"結論": "決められない", "根拠": "当たる行がありません", "当たった条件": {}}
 
+    # ------------------------------------------------------- 止まったときの参考
+    def _states_with_hint(self) -> set:
+        """参考を添える状態（流れの定義のデータで決める）。"""
+        return {
+            item["id"] for item in self.flow.raw["状態"] if item.get("参考を添える")
+        }
+
+    def _possible_values(self, table: str, variable: str) -> list:
+        """その表がその fact に認めている値(「その他」を含む)。"""
+        bindings = self.tables.handle(table).bindings
+        for fact in bindings.get("facts", []):
+            if fact["variable"] == variable:
+                return list(fact.get("possible_values", []))
+        return []
+
+    def 参考(self) -> list:
+        """止まった理由の参考(第130回 パートA の2(b)。判断 (A'))。
+
+        知らない値・欠けた値の fact を挙げ、その fact **だけ**を表が認める値に1つずつ
+        差し替えて問い直した結論を並べる。**流れは進めず、この結論をどの遷移の条件にも
+        使わない**（人が読むためだけのもの）。
+        """
+        if self.state not in self._states_with_hint():
+            return []
+        out: list = []
+        for table in self.flow.決定表:
+            answer = self.tables.ask(table, self.facts)
+            holes = list(answer.get("_unknown_facts", [])) + list(
+                answer.get("_missing_facts", [])
+            )
+            for variable in holes:
+                trials = []
+                for value in self._possible_values(table, variable):
+                    facts = dict(self.facts)
+                    facts[variable] = value
+                    got = self.tables.ask(table, facts)
+                    trials.append(
+                        {
+                            "値": value,
+                            "結論": got.get("decision"),
+                            "reason_code": got.get("reason_code"),
+                        }
+                    )
+                out.append(
+                    {
+                        "表": table,
+                        "fact": variable,
+                        "いまの値": self.facts.get(variable),
+                        "差し替えて問い直した結論": trials,
+                    }
+                )
+        return out
+
     # ------------------------------------------------------------------ 今の姿
     def status(self) -> dict:
         state = self.flow.state(self.state)
@@ -253,6 +339,7 @@ class CaseFlow:
             "記録": [r.to_json() for r in self.記録],
             "跡": [s.遷移 for s in self.跡],
             "取り消した": sorted(self.取り消した),
+            "参考": self.参考(),
         }
 
 

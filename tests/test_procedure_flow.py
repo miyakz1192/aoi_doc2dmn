@@ -42,6 +42,8 @@ MANY = "1,000人を超える"
 PROTECTED = "高度な暗号化その他の個人の権利利益を保護するために必要な措置が講じられている"
 ENTRUSTED = "委託している"
 NOTIFIED = "委託元に通知した"
+# 知らない値（表の possible_values にも「その他」にも無い）
+CHECKING = "確認中"
 FACT_KEYS = (
     "sensitive_data",
     "financial_risk",
@@ -128,7 +130,10 @@ FLOW_SCENARIOS: list[dict] = [
         "known_at": date(2027, 3, 1),
         "steps": [
             ("要否を判定した", {}),
-            ("委託元に通知した", {"at": date(2027, 3, 3)}),
+            (
+                "委託元に通知した",
+                {"委託元は報告義務を負っている": True, "at": date(2027, 3, 3)},
+            ),
         ],
         "expect": {
             "状態": "完了",
@@ -169,7 +174,7 @@ FLOW_SCENARIOS: list[dict] = [
             ("要否を判定した", {}),
             ("速報を出した", {"全事項を報告できた": False}),
             ("確報を出した", {"全事項が判明している": False, "at": date(2027, 3, 30)}),
-            ("追完した", {"at": date(2027, 4, 20)}),
+            ("追完した", {"全事項が判明している": True, "at": date(2027, 4, 20)}),
         ],
         "expect": {
             "状態": "完了",
@@ -296,6 +301,178 @@ FLOW_SCENARIOS: list[dict] = [
             "記録": ["速報"],
         },
     },
+    {
+        "id": "F13",
+        "説明": "自社・要配慮・措置なし・「委託しているか」が確認中",
+        "facts": facts(sensitive_data=SENSITIVE, entrustment=CHECKING),
+        "known_at": date(2027, 3, 1),
+        "steps": [("要否を判定した", {})],
+        "expect": {
+            "状態": "人に確かめる",
+            "要否": "報告要",
+            "reason": "rule7_1",
+            "義務者": "escalate",
+            "確報の期限": None,
+            "本人への通知": "要る",
+            "記録": [],
+        },
+    },
+    {
+        "id": "F14",
+        "説明": "委託先・財産的被害・委託元に通知済み・「委託しているか」が確認中",
+        "facts": facts(
+            financial_risk=FINANCIAL,
+            own_role="委託先",
+            notified_principal=NOTIFIED,
+            entrustment=CHECKING,
+        ),
+        "known_at": date(2027, 3, 1),
+        "steps": [("要否を判定した", {})],
+        "expect": {
+            "状態": "人に確かめる",
+            "要否": None,
+            "reason": None,
+            "義務者": None,
+            "確報の期限": None,
+            "本人への通知": "決められない",
+            "記録": [],
+        },
+    },
+    {
+        "id": "F15",
+        "説明": "自社・要配慮・確報（把握分）→追完（一部）→追完（全部）",
+        "facts": facts(sensitive_data=SENSITIVE),
+        "known_at": date(2027, 3, 1),
+        "steps": [
+            ("要否を判定した", {}),
+            ("速報を出した", {"全事項を報告できた": False}),
+            ("確報を出した", {"全事項が判明している": False, "at": date(2027, 3, 30)}),
+            ("追完した", {"全事項が判明している": False, "at": date(2027, 4, 20)}),
+            ("追完した", {"全事項が判明している": True, "at": date(2027, 5, 18)}),
+        ],
+        "expect": {
+            "状態": "完了",
+            "要否": "報告要",
+            "reason": "rule7_1",
+            "義務者": "自社",
+            "確報の期限": "2027-03-30",
+            "本人への通知": "要る",
+            "記録": ["速報", "確報（把握分）", "追完（一部）", "追完"],
+        },
+    },
+    {
+        "id": "F16",
+        "説明": "F15 と同じで、「追完した」に全事項が判明しているかを渡さない",
+        "facts": facts(sensitive_data=SENSITIVE),
+        "known_at": date(2027, 3, 1),
+        "steps": [
+            ("要否を判定した", {}),
+            ("速報を出した", {"全事項を報告できた": False}),
+            ("確報を出した", {"全事項が判明している": False}),
+            ("追完した", {}),
+        ],
+        "最後は誤り": "当たる遷移がありません",
+        "expect": {
+            "状態": "追完待ち",
+            "要否": "報告要",
+            "reason": "rule7_1",
+            "義務者": "自社",
+            "確報の期限": "2027-03-30",
+            "本人への通知": "要る",
+            "記録": ["速報", "確報（把握分）"],
+        },
+    },
+    {
+        "id": "F17",
+        "説明": "立場は委託先・「委託しているか」はしていない・財産的被害（入力の食い違い）",
+        "facts": facts(financial_risk=FINANCIAL, own_role="委託先"),
+        "known_at": date(2027, 3, 1),
+        "steps": [("要否を判定した", {})],
+        "expect": {
+            "状態": "人に確かめる",
+            "要否": "報告要",
+            "reason": "rule7_2",
+            "義務者": None,
+            "確報の期限": None,
+            "本人への通知": "要る",
+            "記録": [],
+        },
+    },
+    {
+        "id": "F18",
+        "説明": "立場は委託元・「委託しているか」はしていない・要配慮（入力の食い違い）",
+        "facts": facts(sensitive_data=SENSITIVE, own_role="委託元"),
+        "known_at": date(2027, 3, 1),
+        "steps": [("要否を判定した", {})],
+        "expect": {
+            "状態": "人に確かめる",
+            "要否": "報告要",
+            "reason": "rule7_1",
+            "義務者": None,
+            "確報の期限": None,
+            "本人への通知": "要る",
+            "記録": [],
+        },
+    },
+    {
+        "id": "F19",
+        "説明": "立場は無い・「委託している」・要配慮（入力の食い違い）",
+        "facts": facts(sensitive_data=SENSITIVE, entrustment=ENTRUSTED),
+        "known_at": date(2027, 3, 1),
+        "steps": [("要否を判定した", {})],
+        "expect": {
+            "状態": "人に確かめる",
+            "要否": "報告要",
+            "reason": "rule7_1",
+            "義務者": None,
+            "確報の期限": None,
+            "本人への通知": "要る",
+            "記録": [],
+        },
+    },
+    {
+        "id": "F20",
+        "説明": "F04 と同じで、委託元が報告義務を負っているかが「いいえ」",
+        "facts": facts(financial_risk=FINANCIAL, own_role="委託先", entrustment=ENTRUSTED),
+        "known_at": date(2027, 3, 1),
+        "steps": [
+            ("要否を判定した", {}),
+            (
+                "委託元に通知した",
+                {"委託元は報告義務を負っている": False, "at": date(2027, 3, 3)},
+            ),
+        ],
+        "expect": {
+            "状態": "人に確かめる",
+            "要否": "報告要",
+            "reason": "rule7_2",
+            "義務者": "委託元と委託先（連名で報告できる）",
+            "確報の期限": None,
+            "本人への通知": "要る",
+            "記録": [],
+        },
+    },
+    {
+        "id": "F21",
+        "説明": "委託先・委託している・財産的被害・判定の前から委託元に通知済みと入力",
+        "facts": facts(
+            financial_risk=FINANCIAL,
+            own_role="委託先",
+            entrustment=ENTRUSTED,
+            notified_principal=NOTIFIED,
+        ),
+        "known_at": date(2027, 3, 1),
+        "steps": [("要否を判定した", {})],
+        "expect": {
+            "状態": "人に確かめる",
+            "要否": None,
+            "reason": None,
+            "義務者": None,
+            "確報の期限": None,
+            "本人への通知": "決められない",
+            "記録": [],
+        },
+    },
 ]
 
 
@@ -323,8 +500,16 @@ def _run_scenario(flow, tables, scenario: dict) -> dict:
         known_at=scenario["known_at"],
         holidays=HOLIDAYS,
     )
-    for trigger, details in scenario["steps"]:
+    steps = list(scenario["steps"])
+    expect_error = scenario.get("最後は誤り")
+    if expect_error:
+        *steps, last = steps
+    for trigger, details in steps:
         case.advance(trigger, **details)
+    if expect_error:
+        trigger, details = last
+        with pytest.raises(FlowRunError, match=expect_error):
+            case.advance(trigger, **details)
     status = case.status()
     return {
         "状態": status["状態"],
@@ -337,6 +522,27 @@ def _run_scenario(flow, tables, scenario: dict) -> dict:
         "_status": status,
         "_case": case,
     }
+
+
+def _code_without_docs(path: Path) -> str:
+    """説明の文（docstring とコメント）を外した、実行されるコードだけを返す。"""
+    import ast
+
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if not isinstance(
+            node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+        ):
+            continue
+        body = getattr(node, "body", [])
+        if (
+            body
+            and isinstance(body[0], ast.Expr)
+            and isinstance(body[0].value, ast.Constant)
+            and isinstance(body[0].value.value, str)
+        ):
+            node.body = body[1:] or [ast.Pass()]
+    return ast.unparse(tree)
 
 
 def scenario_by_id(scenario_id: str) -> dict:
@@ -548,8 +754,8 @@ def test_the_approved_flow_scenarios_all_come_out_as_expected(flow, tables, scen
         assert got[key] == expected, f"{scenario['id']} の {key}"
 
 
-def test_there_are_twelve_approved_flow_scenarios():
-    assert [s["id"] for s in FLOW_SCENARIOS] == [f"F{n:02d}" for n in range(1, 13)]
+def test_there_are_twenty_one_approved_flow_scenarios():
+    assert [s["id"] for s in FLOW_SCENARIOS] == [f"F{n:02d}" for n in range(1, 22)]
 
 
 def test_the_prompt_report_is_never_given_a_date(flow, tables):
@@ -687,3 +893,119 @@ def test_the_flow_says_what_it_does_not_cover(flow):
     text = "／".join(flow.raw["この流れで扱わないこと"])
     for word in ("代替措置", "取り下げ", "S070", "U12"):
         assert word in text
+
+
+# --------------------------------------------------------------------------
+# 第130回 パートA：直した流れと、部品に足した一般の検査
+# --------------------------------------------------------------------------
+def test_the_flow_has_the_transitions_the_handoff_asked_for(flow):
+    """付録1 の最終の形（遷移24）。並びも付録1 のとおり。"""
+    assert len(flow.transitions) == 24
+    assert [t.id for t in flow.transitions_from("要否判定済")] == [
+        "T16",
+        "T16b",
+        "T18",
+        "T19",
+        "T20",
+        "T02",
+        "T03",
+        "T04",
+    ]
+    assert [t.id for t in flow.transitions_from("委託元へ通知済")] == [
+        "T06",
+        "T17",
+        "T17b",
+        "T07",
+    ]
+    assert [t.id for t in flow.transitions_from("追完待ち")] == ["T12", "T21", "T15"]
+    notified = [
+        t.id for t in flow.transitions_from("速報待ち") if t.きっかけ == "委託元に通知した"
+    ]
+    assert notified == ["T05", "T22"]
+
+
+def test_the_rows_stand_in_for_conditions_the_table_cannot_say(flow):
+    """条件は「等しい」しか書けないので、「〜でない」は行を並べて表す。"""
+    clash = [t for t in flow.transitions if t.id in ("T18", "T19", "T20")]
+    assert len(clash) == 3
+    for t in clash:
+        assert set(t.条件) == {"事実.own_role", "事実.entrustment"}
+        assert t.to_state == "人に確かめる"
+
+
+def test_a_detail_no_transition_reads_is_refused(flow, tables):
+    """どの遷移の条件も読まない中身を黙って捨てない（パートA の2(a)）。"""
+    case = start_case(
+        flow,
+        tables,
+        case_id="読まれない中身",
+        facts=facts(sensitive_data=SENSITIVE),
+        known_at=date(2027, 3, 1),
+        holidays=HOLIDAYS,
+    )
+    case.advance("要否を判定した")
+    with pytest.raises(FlowRunError, match="読みません"):
+        case.advance("速報を出した", 全事項を報告できた=False, まだ全部は分かっていない=True)
+    # 止めるだけで、状態も記録も動かさない
+    assert case.state == "速報待ち"
+    assert case.記録 == []
+    # 読む中身だけなら通る
+    case.advance("速報を出した", 全事項を報告できた=False)
+    assert case.state == "確報待ち"
+
+
+def test_a_trigger_the_state_has_no_transition_for_keeps_the_old_message(flow, tables):
+    """そのきっかけの遷移がそもそも無い状態では、(a) の検査は口を出さない。"""
+    case = start_case(
+        flow,
+        tables,
+        case_id="きっかけが無い",
+        facts=facts(sensitive_data=SENSITIVE),
+        known_at=date(2027, 3, 1),
+        holidays=HOLIDAYS,
+    )
+    with pytest.raises(FlowRunError, match="当たる遷移がありません"):
+        case.advance("確報を出した", 全事項が判明している=True)
+
+
+def test_the_stop_carries_the_hint_about_the_unknown_value(flow, tables):
+    """「人に確かめる」で止まったら、参考を添える（パートA の2(b)。判断 (A')）。"""
+    got = _run_scenario(flow, tables, scenario_by_id("F13"))
+    hint = got["_status"]["参考"]
+    assert [h["fact"] for h in hint] == ["entrustment"]
+    assert hint[0]["表"] == "義務者"
+    assert hint[0]["いまの値"] == CHECKING
+    trials = {t["値"]: t["結論"] for t in hint[0]["差し替えて問い直した結論"]}
+    assert trials == {
+        "委託している": "委託元と委託先（連名で報告できる）",
+        OTHER: "自社",
+    }
+    # 流れは進まない（参考は人が読むためだけのもの）
+    assert got["状態"] == "人に確かめる"
+    assert got["_case"].facts["entrustment"] == CHECKING
+
+
+def test_a_case_that_did_not_stop_carries_no_hint(flow, tables):
+    got = _run_scenario(flow, tables, scenario_by_id("F01"))
+    assert got["_status"]["参考"] == []
+
+
+def test_the_hint_is_turned_on_by_the_definition_not_by_the_code(flow):
+    """参考を添える状態は、流れの定義のデータで決める。"""
+    marked = {s["id"] for s in flow.raw["状態"] if s.get("参考を添える")}
+    assert marked == {"人に確かめる"}
+    assert "参考を添える" in (ROOT / "src/procedure/case_flow.py").read_text(
+        encoding="utf-8"
+    )
+    # 状態の名前も場面の名前も、部品の**コード**には書かない（説明の文は別）
+    code = _code_without_docs(ROOT / "src/procedure/case_flow.py")
+    for word in ("人に確かめる", "要否判定済", "F13", "rule7_", "S041", "entrustment"):
+        assert word not in code, f"case_flow.py のコードに {word} があります"
+
+
+def test_every_notice_row_is_marked_as_not_yet_a_table(flow):
+    """本人への通知の5行は「まだ表にしていない条文の判定」（K254。要判断2 (B')）。"""
+    rows = flow.本人への通知
+    assert len(rows) == 5
+    assert {row["印"] for row in rows} == {"まだ表にしていない条文の判定"}
+    assert all(row.get("根拠") for row in rows)
