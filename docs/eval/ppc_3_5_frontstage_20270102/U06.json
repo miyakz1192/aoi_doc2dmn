@@ -1,0 +1,869 @@
+{
+  "単位": "U06",
+  "文": [
+    "S078"
+  ],
+  "属する表": "要否",
+  "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S078）",
+  "字数": 117,
+  "error": null,
+  "配線": {
+    "型": true,
+    "生成器": true,
+    "止めた検査": null,
+    "判定": [
+      "decision_ppc_3_5_U06"
+    ]
+  },
+  "秒": 502.0,
+  "result": {
+    "clause_id": "ppc_3_5_U06",
+    "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S078）",
+    "ir": {
+      "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S078）",
+      "clause_text": "なお、漏えい等が発生し、又は発生したおそれがある個人データ又は個人情報について、高度な暗号化等の秘匿化がされている場合等、「高度な暗号化その他の個人の権利利益を保護するために必要な措置」が講じられている場合については、報告を要しない。",
+      "axis1_result": {
+        "label": "ハード制約",
+        "confidence": 1.0,
+        "rationale": "第132回の試し（②は流さず、前段の既定のラベルを置いた）",
+        "evidence_quote": "",
+        "quote_verified": true
+      },
+      "axis2_result": {
+        "label": "宣言的",
+        "confidence": 1.0,
+        "rationale": "第132回の試し（②は流さず、前段の既定のラベルを置いた）",
+        "evidence_quote": "",
+        "quote_verified": true
+      },
+      "actor": "あおい",
+      "action": {
+        "surface": "報告",
+        "normalized": "報告",
+        "is_new": true,
+        "approved_by": null
+      },
+      "scope": "",
+      "target": {
+        "dmn_model": "ppc_3_5_U06",
+        "entry_decision_id": "decision_ppc_3_5_U06"
+      },
+      "facts": {
+        "new_facts": [
+          {
+            "variable": "leakage_risk",
+            "primitive": "passthrough",
+            "possible_values": [
+              "漏えい等の可能性あり"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "leakage_risk"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "条文に該当しない状況"
+          },
+          {
+            "variable": "encryption_level",
+            "primitive": "passthrough",
+            "possible_values": [
+              "高度な暗号化"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "encryption_level"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "条文に該当しない状態"
+          },
+          {
+            "variable": "protective_measures",
+            "primitive": "passthrough",
+            "possible_values": [
+              "必要な措置"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "protective_measures"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "条文に該当しない状態"
+          }
+        ],
+        "referenced_facts": [],
+        "value_additions": {}
+      },
+      "level_determination": {
+        "atomic_fact": {
+          "covered": true,
+          "new_primitives": []
+        },
+        "intermediate": [],
+        "final": {
+          "compared_table_id": null,
+          "relation": null,
+          "action": "new_table"
+        }
+      },
+      "rule_row_additions": [],
+      "new_decision_tables": [
+        {
+          "decision_table_id": "dt_ppc_3_5_U06",
+          "decision_id": "decision_ppc_3_5_U06",
+          "decision_name": "報告可否判定",
+          "input_columns": [
+            "leakage_risk",
+            "encryption_level",
+            "protective_measures"
+          ],
+          "knowledge_sources": [
+            "ks_action_request"
+          ],
+          "rule_rows": [
+            {
+              "row_id": "id_r_ppc_3_5_U06_1",
+              "decision_table_id": "dt_ppc_3_5_U06",
+              "position": 1,
+              "conditions": {
+                "leakage_risk": "その他",
+                "encryption_level": "高度な暗号化",
+                "protective_measures": "必要な措置"
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_1"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_U06_2",
+              "decision_table_id": "dt_ppc_3_5_U06",
+              "position": 2,
+              "conditions": {
+                "leakage_risk": "-",
+                "encryption_level": "-",
+                "protective_measures": "-"
+              },
+              "outputs": {
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination"
+              }
+            }
+          ]
+        }
+      ],
+      "compound_fact_application": {
+        "rejected_in_primitive": false,
+        "rationale": "複合 fact は作らず、条件の組み合わせは決定表の1行の列として表す(複合fact禁止原則)。第3要素が組んだ行がそれに当たる"
+      },
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S078）",
+        "registered_by": "run_frontstage(通し運転。P63)",
+        "registered_at": "2027-01-02T09:34:44+00:00"
+      },
+      "human_review_status": "pending"
+    },
+    "human_review_status": "pending",
+    "columns": [
+      {
+        "variable": "leakage_risk",
+        "values": [
+          "漏えい等の可能性あり"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "漏えい等が発生し、又は発生したおそれがある個人データ又は個人情報"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "漏えい等の可能性あり",
+          "その他"
+        ]
+      },
+      {
+        "variable": "encryption_level",
+        "values": [
+          "高度な暗号化"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "高度な暗号化等の秘匿化"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "高度な暗号化",
+          "その他"
+        ]
+      },
+      {
+        "variable": "protective_measures",
+        "values": [
+          "必要な措置"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "その他の個人の権利利益を保護するために必要な措置"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "必要な措置",
+          "その他"
+        ]
+      }
+    ],
+    "gates": [
+      "new_action_unapproved",
+      "new_fact_unapproved",
+      "row_rule_deviation"
+    ],
+    "gate_reasons": [
+      "新規Actionが未承認",
+      "新規fact・既存factへの新規値・中間判定の新規出力値が未承認",
+      "LLM の答えが規則だけの版と違う(典型でない条文という提案)"
+    ],
+    "gates_by_element": {
+      "ir": [
+        "new_action_unapproved",
+        "new_fact_unapproved"
+      ],
+      "element3": [
+        "row_rule_deviation"
+      ]
+    },
+    "comparison_values": [],
+    "elements": {
+      "element1": {
+        "action": {
+          "surface": "報告",
+          "normalized": "報告",
+          "is_new": true,
+          "approved_by": null
+        },
+        "parent_proposal": null,
+        "kind": "concrete",
+        "trace": {
+          "run": {
+            "temperature": 0.0,
+            "candidates": [
+              {
+                "raw": "報告",
+                "surface": "報告",
+                "removed_modality": [],
+                "in_clause": true,
+                "modality_found": [],
+                "core_verb": "報告"
+              }
+            ],
+            "surface": "報告",
+            "core_verb": "報告",
+            "removed_modality": [],
+            "choice": "該当なし",
+            "reason": "動詞 '報告' と一致する過去の動詞が台帳に無い／同義語の提案も無い: 「報告」はAction台帳の「送信」と同じ行為とはみなされません。",
+            "definition_part": "",
+            "route": "4",
+            "considered": []
+          },
+          "verb_routing": {
+            "core_verb": "報告",
+            "matches": [],
+            "compared": {
+              "送信": []
+            },
+            "reason": "動詞 '報告' と一致する過去の動詞が台帳に無い"
+          },
+          "extraction_check": {
+            "core_verb": "報告",
+            "hits": [],
+            "flagged": false,
+            "short_hits": 0
+          },
+          "synonym_judgment": {
+            "core_verb": "報告",
+            "offered": {
+              "送信": []
+            },
+            "answer": null,
+            "reason": "「報告」はAction台帳の「送信」と同じ行為とはみなされません。",
+            "raw_answer": "該当なし",
+            "off_list": false
+          },
+          "candidates_considered": [],
+          "new_action_proposal": {
+            "name": "報告",
+            "definition": "情報を組織内や関連する機関に対して伝えること",
+            "kind": "concrete",
+            "parent_suggestion": null,
+            "basis_quotes": [
+              "報告"
+            ],
+            "basis_verified": [
+              true
+            ],
+            "name_modality": [],
+            "definition_modality": []
+          },
+          "duplicate_check": {
+            "closest": "送信",
+            "name_ratio": 0.0,
+            "definition_overlap": 0.095,
+            "flagged": false,
+            "reason": "しきい値を超える既存の Action は無い",
+            "thresholds": {
+              "name_ratio": 0.6,
+              "definition_overlap": 0.3,
+              "shared_suffix": 2
+            }
+          },
+          "elapsed_seconds": 110.0,
+          "llm_calls": 3
+        },
+        "gates": [
+          "new_action_unapproved"
+        ],
+        "gate_reasons": [
+          "新規Actionが未承認"
+        ]
+      },
+      "element2": {
+        "facts": {
+          "new_facts": [
+            {
+              "variable": "leakage_risk",
+              "primitive": "passthrough",
+              "possible_values": [
+                "漏えい等の可能性あり"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "leakage_risk"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "条文に該当しない状況"
+            },
+            {
+              "variable": "encryption_level",
+              "primitive": "passthrough",
+              "possible_values": [
+                "高度な暗号化"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "encryption_level"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "条文に該当しない状態"
+            },
+            {
+              "variable": "protective_measures",
+              "primitive": "passthrough",
+              "possible_values": [
+                "必要な措置"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "protective_measures"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "条文に該当しない状態"
+            }
+          ],
+          "referenced_facts": [],
+          "value_additions": {}
+        },
+        "values_by_fact": {
+          "leakage_risk": [
+            "漏えい等の可能性あり"
+          ],
+          "encryption_level": [
+            "高度な暗号化"
+          ],
+          "protective_measures": [
+            "必要な措置"
+          ]
+        },
+        "trace": {
+          "temperature": 0.0,
+          "conditions": [
+            {
+              "quote": "漏えい等が発生し、又は発生したおそれがある個人データ又は個人情報",
+              "value": "漏えい等の可能性あり",
+              "raw_value": "漏えい等の可能性あり",
+              "kind": "状況",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "高度な暗号化等の秘匿化",
+              "value": "高度な暗号化",
+              "raw_value": "高度な暗号化",
+              "kind": "状態",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "その他の個人の権利利益を保護するために必要な措置",
+              "value": "必要な措置",
+              "raw_value": "必要な措置",
+              "kind": "状態",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            }
+          ],
+          "rationale": "条文から条件となる語句を抽出し、それぞれの値と種類を適切に分類しました。",
+          "matches": [
+            {
+              "value": "漏えい等の可能性あり",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '漏えい等の可能性あり' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "高度な暗号化",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '高度な暗号化' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "必要な措置",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '必要な措置' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            }
+          ],
+          "suggestions": [
+            {
+              "value": "漏えい等の可能性あり",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件の値が既存の列に直接対応するものが見つかりません",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "高度な暗号化",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件の値が既存の列に直接対応するものが見つかりません",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "必要な措置",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件の値が既存の列に直接対応するものが見つかりません",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            }
+          ],
+          "proposals": [
+            {
+              "variable": "leakage_risk",
+              "primitive": "passthrough",
+              "values": [
+                "漏えい等の可能性あり"
+              ],
+              "other_value_note": "条文に該当しない状況",
+              "comparison_kind": null,
+              "quotes": [
+                "漏えい等が発生し、又は発生したおそれがある個人データ又は個人情報"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "leakage_risk",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "encryption_level",
+              "primitive": "passthrough",
+              "values": [
+                "高度な暗号化"
+              ],
+              "other_value_note": "条文に該当しない状態",
+              "comparison_kind": null,
+              "quotes": [
+                "高度な暗号化等の秘匿化"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "encryption_level",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "protective_measures",
+              "primitive": "passthrough",
+              "values": [
+                "必要な措置"
+              ],
+              "other_value_note": "条文に該当しない状態",
+              "comparison_kind": null,
+              "quotes": [
+                "その他の個人の権利利益を保護するために必要な措置"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "protective_measures",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            }
+          ],
+          "comparison_value_hits": [],
+          "out_of_scope_hits": [],
+          "reuse_scope": [],
+          "duplicate_scope_only": false,
+          "sources_note": "sources は前段では評価しない(P39)。from は action_request、path は fact の名前(比較型は <名前>.<引数名>)を機械的に置いた**仮の値**である。取得元の根拠は、エージェントの行動要求の形(U4)が決まってから付ける",
+          "elapsed_seconds": 299.6,
+          "llm_calls": 3
+        },
+        "gates": [
+          "new_fact_unapproved"
+        ],
+        "gate_reasons": [
+          "新規fact・既存factへの新規値・中間判定の新規出力値が未承認"
+        ]
+      },
+      "element3": {
+        "table": {
+          "decision_table_id": "dt_ppc_3_5_U06",
+          "decision_id": "decision_ppc_3_5_U06",
+          "decision_name": "報告可否判定",
+          "input_columns": [
+            "leakage_risk",
+            "encryption_level",
+            "protective_measures"
+          ],
+          "knowledge_sources": [
+            "ks_action_request"
+          ],
+          "rule_rows": [
+            {
+              "row_id": "id_r_ppc_3_5_U06_1",
+              "decision_table_id": "dt_ppc_3_5_U06",
+              "position": 1,
+              "conditions": {
+                "leakage_risk": "その他",
+                "encryption_level": "高度な暗号化",
+                "protective_measures": "必要な措置"
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_1"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_U06_2",
+              "decision_table_id": "dt_ppc_3_5_U06",
+              "position": 2,
+              "conditions": {
+                "leakage_risk": "-",
+                "encryption_level": "-",
+                "protective_measures": "-"
+              },
+              "outputs": {
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination"
+              }
+            }
+          ]
+        },
+        "trace": {
+          "temperature": 0.0,
+          "columns": [
+            {
+              "variable": "leakage_risk",
+              "values": [
+                "漏えい等の可能性あり"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "漏えい等が発生し、又は発生したおそれがある個人データ又は個人情報"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "漏えい等の可能性あり",
+                "その他"
+              ]
+            },
+            {
+              "variable": "encryption_level",
+              "values": [
+                "高度な暗号化"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "高度な暗号化等の秘匿化"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "高度な暗号化",
+                "その他"
+              ]
+            },
+            {
+              "variable": "protective_measures",
+              "values": [
+                "必要な措置"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "その他の個人の権利利益を保護するために必要な措置"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "必要な措置",
+                "その他"
+              ]
+            }
+          ],
+          "exception_words": [],
+          "word_cue": {
+            "atypical": false,
+            "cues": [],
+            "negations": [
+              "ない"
+            ]
+          },
+          "answer": {
+            "columns": {
+              "leakage_risk": "required",
+              "encryption_level": "forbidden",
+              "protective_measures": "forbidden"
+            },
+            "rows": [
+              {
+                "leakage_risk": [
+                  "漏えい等の可能性あり"
+                ],
+                "encryption_level": [
+                  "高度な暗号化"
+                ],
+                "protective_measures": [
+                  "必要な措置"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "rationale": "条文は、特定の条件下で報告を要しないと規定しているため、その条件に当てはまる場合、行為が禁止される。",
+            "from_v018_format": false
+          },
+          "raw_answer": {
+            "columns": {
+              "leakage_risk": "required",
+              "encryption_level": "forbidden",
+              "protective_measures": "forbidden"
+            },
+            "rows": [
+              {
+                "leakage_risk": [
+                  "漏えい等の可能性あり"
+                ],
+                "encryption_level": [
+                  "高度な暗号化"
+                ],
+                "protective_measures": [
+                  "必要な措置"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "rationale": "条文は、特定の条件下で報告を要しないと規定しているため、その条件に当てはまる場合、行為が禁止される。"
+          },
+          "validated": {
+            "directions": {
+              "leakage_risk": "required",
+              "encryption_level": "forbidden",
+              "protective_measures": "forbidden"
+            },
+            "rows": [
+              {
+                "leakage_risk": [
+                  "漏えい等の可能性あり"
+                ],
+                "encryption_level": [
+                  "高度な暗号化"
+                ],
+                "protective_measures": [
+                  "必要な措置"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "deviations": [
+              "required_column"
+            ],
+            "fell_back_to_rule_only": false,
+            "invalid_reasons": [],
+            "unreadable_directions": [],
+            "missing_directions": [],
+            "unknown_row_columns": [],
+            "unknown_row_values": [],
+            "value_drops": [],
+            "invalid_level": ""
+          },
+          "build_notes": {
+            "complement_cells": [
+              {
+                "variable": "leakage_risk",
+                "required": [
+                  "漏えい等の可能性あり"
+                ],
+                "cell": [
+                  "その他"
+                ]
+              }
+            ],
+            "dropped_values": [],
+            "all_wildcard_rows_dropped": 0
+          },
+          "cell_violations": [],
+          "gate_reasons": [
+            "規則だけの版と違う: 必要な側の列がある"
+          ],
+          "rule_only": false,
+          "elapsed_seconds": 92.5,
+          "llm_calls": 1
+        },
+        "gates": [
+          "row_rule_deviation"
+        ]
+      },
+      "element4": {
+        "target": {
+          "dmn_model": "ppc_3_5_U06",
+          "entry_decision_id": "decision_ppc_3_5_U06"
+        },
+        "level_determination": {
+          "atomic_fact": {
+            "covered": true,
+            "new_primitives": []
+          },
+          "intermediate": [],
+          "final": {
+            "compared_table_id": null,
+            "relation": null,
+            "action": "new_table"
+          }
+        },
+        "gates": [],
+        "gate_reasons": [],
+        "compared_candidates": [],
+        "merge_suggestion": null,
+        "routing": {
+          "action": "報告",
+          "kind": "concrete",
+          "abstract": false,
+          "expands_to": [],
+          "note": "具体的な Action なので、ルーティング表に自分の行を作る"
+        }
+      }
+    },
+    "elapsed_seconds": 502.0,
+    "llm_calls": {
+      "element1": 3,
+      "element2": 3,
+      "element3": 1,
+      "element4": 0
+    }
+  }
+}

@@ -1,0 +1,741 @@
+{
+  "単位": "U05",
+  "文": [
+    "S046"
+  ],
+  "属する表": "要否",
+  "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S046）",
+  "字数": 128,
+  "error": null,
+  "配線": {
+    "型": true,
+    "生成器": true,
+    "止めた検査": null,
+    "判定": [
+      "decision_ppc_3_5_U05"
+    ]
+  },
+  "秒": 535.7,
+  "result": {
+    "clause_id": "ppc_3_5_U05",
+    "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S046）",
+    "ir": {
+      "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S046）",
+      "clause_text": "(4)個人データに係る本人の数が千人を超える漏えい等が発生し、又は発生したおそれがある事態個人情報取扱事業者は、次の（1）から（4）までに掲げる事態（以下「報告対象事態」という。）を知ったときは、個人情報保護委員会に報告しなければならない（※1）（※2）。",
+      "axis1_result": {
+        "label": "ハード制約",
+        "confidence": 1.0,
+        "rationale": "第132回の試し（②は流さず、前段の既定のラベルを置いた）",
+        "evidence_quote": "",
+        "quote_verified": true
+      },
+      "axis2_result": {
+        "label": "宣言的",
+        "confidence": 1.0,
+        "rationale": "第132回の試し（②は流さず、前段の既定のラベルを置いた）",
+        "evidence_quote": "",
+        "quote_verified": true
+      },
+      "actor": "あおい",
+      "action": {
+        "surface": "報告対象事態を知ったとき個人情報保護委員会に報告",
+        "normalized": "報告",
+        "is_new": true,
+        "approved_by": null
+      },
+      "scope": "",
+      "target": {
+        "dmn_model": "ppc_3_5_U05",
+        "entry_decision_id": "decision_ppc_3_5_U05"
+      },
+      "facts": {
+        "new_facts": [
+          {
+            "variable": "data_breach_involvement",
+            "primitive": "passthrough",
+            "possible_values": [
+              "個人データ漏えい"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "data_breach_involvement"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "条文に該当しない状況を指す"
+          },
+          {
+            "variable": "reporting_timing",
+            "primitive": "passthrough",
+            "possible_values": [
+              "報告対象事態発生後"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "reporting_timing"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "条文に該当しない状況を指す"
+          }
+        ],
+        "referenced_facts": [],
+        "value_additions": {}
+      },
+      "level_determination": {
+        "atomic_fact": {
+          "covered": true,
+          "new_primitives": []
+        },
+        "intermediate": [],
+        "final": {
+          "compared_table_id": null,
+          "relation": null,
+          "action": "new_table"
+        }
+      },
+      "rule_row_additions": [],
+      "new_decision_tables": [
+        {
+          "decision_table_id": "dt_ppc_3_5_U05",
+          "decision_id": "decision_ppc_3_5_U05",
+          "decision_name": "報告可否判定",
+          "input_columns": [
+            "data_breach_involvement",
+            "reporting_timing"
+          ],
+          "knowledge_sources": [
+            "ks_action_request"
+          ],
+          "rule_rows": [
+            {
+              "row_id": "id_r_ppc_3_5_U05_1",
+              "decision_table_id": "dt_ppc_3_5_U05",
+              "position": 1,
+              "conditions": {
+                "data_breach_involvement": "個人データ漏えい",
+                "reporting_timing": "その他"
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_1"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_U05_2",
+              "decision_table_id": "dt_ppc_3_5_U05",
+              "position": 2,
+              "conditions": {
+                "data_breach_involvement": "-",
+                "reporting_timing": "-"
+              },
+              "outputs": {
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination"
+              }
+            }
+          ]
+        }
+      ],
+      "compound_fact_application": {
+        "rejected_in_primitive": false,
+        "rationale": "複合 fact は作らず、条件の組み合わせは決定表の1行の列として表す(複合fact禁止原則)。第3要素が組んだ行がそれに当たる"
+      },
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S046）",
+        "registered_by": "run_frontstage(通し運転。P63)",
+        "registered_at": "2027-01-02T09:26:22+00:00"
+      },
+      "human_review_status": "pending"
+    },
+    "human_review_status": "pending",
+    "columns": [
+      {
+        "variable": "data_breach_involvement",
+        "values": [
+          "個人データ漏えい"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "個人データに係る本人の数が千人を超える漏えい等"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "個人データ漏えい",
+          "その他"
+        ]
+      },
+      {
+        "variable": "reporting_timing",
+        "values": [
+          "報告対象事態発生後"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "報告対象事態を知ったとき"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "報告対象事態発生後",
+          "その他"
+        ]
+      }
+    ],
+    "gates": [
+      "new_action_unapproved",
+      "new_fact_unapproved",
+      "action_surface_unverified",
+      "fact_value_unverified",
+      "row_rule_deviation"
+    ],
+    "gate_reasons": [
+      "新規Actionが未承認",
+      "新規fact・既存factへの新規値・中間判定の新規出力値が未承認",
+      "様相を削った行為の語句が条文に逐語で実在しない",
+      "fact の値の根拠の語句が条文に逐語で実在しない",
+      "LLM の答えが規則だけの版と違う(典型でない条文という提案)"
+    ],
+    "gates_by_element": {
+      "ir": [
+        "new_action_unapproved",
+        "new_fact_unapproved"
+      ],
+      "element1": [
+        "action_surface_unverified"
+      ],
+      "element2": [
+        "fact_value_unverified"
+      ],
+      "element3": [
+        "row_rule_deviation"
+      ]
+    },
+    "comparison_values": [],
+    "elements": {
+      "element1": {
+        "action": {
+          "surface": "報告対象事態を知ったとき個人情報保護委員会に報告",
+          "normalized": "報告",
+          "is_new": true,
+          "approved_by": null
+        },
+        "parent_proposal": null,
+        "kind": "concrete",
+        "trace": {
+          "run": {
+            "temperature": 0.0,
+            "candidates": [
+              {
+                "raw": "報告対象事態を知ったとき個人情報保護委員会に報告しない",
+                "surface": "報告対象事態を知ったとき個人情報保護委員会に報告",
+                "removed_modality": [
+                  "しない"
+                ],
+                "in_clause": false,
+                "modality_found": [],
+                "core_verb": "報告"
+              }
+            ],
+            "surface": "報告対象事態を知ったとき個人情報保護委員会に報告",
+            "core_verb": "報告",
+            "removed_modality": [
+              "しない"
+            ],
+            "choice": "該当なし",
+            "reason": "動詞 '報告' と一致する過去の動詞が台帳に無い／同義語の提案も無い: 「報告」はAction台帳の「送信」と同じ行為とはみなされません。",
+            "definition_part": "",
+            "route": "4",
+            "considered": []
+          },
+          "verb_routing": {
+            "core_verb": "報告",
+            "matches": [],
+            "compared": {
+              "送信": []
+            },
+            "reason": "動詞 '報告' と一致する過去の動詞が台帳に無い"
+          },
+          "extraction_check": {
+            "core_verb": "報告",
+            "hits": [],
+            "flagged": false,
+            "short_hits": 0
+          },
+          "synonym_judgment": {
+            "core_verb": "報告",
+            "offered": {
+              "送信": []
+            },
+            "answer": null,
+            "reason": "「報告」はAction台帳の「送信」と同じ行為とはみなされません。",
+            "raw_answer": "該当なし",
+            "off_list": false
+          },
+          "candidates_considered": [],
+          "new_action_proposal": {
+            "name": "報告",
+            "definition": "特定の事態が発生したことを関連機関や団体に知らせること。",
+            "kind": "concrete",
+            "parent_suggestion": null,
+            "basis_quotes": [
+              "個人情報取扱事業者は、次の（1）から（4）までに掲げる事態を知ったときは、個人情報保護委員会に報告しなければならない"
+            ],
+            "basis_verified": [
+              false
+            ],
+            "name_modality": [],
+            "definition_modality": []
+          },
+          "duplicate_check": {
+            "closest": "送信",
+            "name_ratio": 0.0,
+            "definition_overlap": 0.041,
+            "flagged": false,
+            "reason": "しきい値を超える既存の Action は無い",
+            "thresholds": {
+              "name_ratio": 0.6,
+              "definition_overlap": 0.3,
+              "shared_suffix": 2
+            }
+          },
+          "elapsed_seconds": 159.5,
+          "llm_calls": 3
+        },
+        "gates": [
+          "new_action_unapproved",
+          "action_surface_unverified"
+        ],
+        "gate_reasons": [
+          "新規Actionが未承認",
+          "様相を削った行為の語句が条文に逐語で実在しない"
+        ]
+      },
+      "element2": {
+        "facts": {
+          "new_facts": [
+            {
+              "variable": "data_breach_involvement",
+              "primitive": "passthrough",
+              "possible_values": [
+                "個人データ漏えい"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "data_breach_involvement"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "条文に該当しない状況を指す"
+            },
+            {
+              "variable": "reporting_timing",
+              "primitive": "passthrough",
+              "possible_values": [
+                "報告対象事態発生後"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "reporting_timing"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "条文に該当しない状況を指す"
+            }
+          ],
+          "referenced_facts": [],
+          "value_additions": {}
+        },
+        "values_by_fact": {
+          "data_breach_involvement": [
+            "個人データ漏えい"
+          ],
+          "reporting_timing": [
+            "報告対象事態発生後"
+          ]
+        },
+        "trace": {
+          "temperature": 0.0,
+          "conditions": [
+            {
+              "quote": "個人データに係る本人の数が千人を超える漏えい等",
+              "value": "個人データ漏えい",
+              "raw_value": "個人データ漏えい（千人超）",
+              "kind": "状況",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": [
+                "括弧の除去"
+              ]
+            },
+            {
+              "quote": "報告対象事態を知ったとき",
+              "value": "報告対象事態発生後",
+              "raw_value": "報告対象事態発生後",
+              "kind": "状況",
+              "in_clause": false,
+              "in_context": false,
+              "context_where": "",
+              "source": "none",
+              "normalization": []
+            }
+          ],
+          "rationale": "手順Aで名詞句の候補を全て出しました。手順Bでは、行為そのものや様相の語、評価の判断が要る語などを外し、手順Cでは並べて書かれた語句をそれぞれ別の行に分けました。最後に手順Dで条件を整理しました。",
+          "matches": [
+            {
+              "value": "個人データ漏えい",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '個人データ漏えい' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "報告対象事態発生後",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '報告対象事態発生後' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            }
+          ],
+          "suggestions": [
+            {
+              "value": "個人データ漏えい",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件の値「個人データ漏えい」は既存の列と直接対応するものが見つかりません。",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "報告対象事態発生後",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件の値「報告対象事態発生後」は既存の列と直接対応するものが見つかりません。",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            }
+          ],
+          "proposals": [
+            {
+              "variable": "data_breach_involvement",
+              "primitive": "passthrough",
+              "values": [
+                "個人データ漏えい"
+              ],
+              "other_value_note": "条文に該当しない状況を指す",
+              "comparison_kind": null,
+              "quotes": [
+                "個人データに係る本人の数が千人を超える漏えい等"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "data_breach_involvement",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "reporting_timing",
+              "primitive": "passthrough",
+              "values": [
+                "報告対象事態発生後"
+              ],
+              "other_value_note": "条文に該当しない状況を指す",
+              "comparison_kind": null,
+              "quotes": [
+                "報告対象事態を知ったとき"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "reporting_timing",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            }
+          ],
+          "comparison_value_hits": [],
+          "out_of_scope_hits": [],
+          "reuse_scope": [],
+          "duplicate_scope_only": false,
+          "sources_note": "sources は前段では評価しない(P39)。from は action_request、path は fact の名前(比較型は <名前>.<引数名>)を機械的に置いた**仮の値**である。取得元の根拠は、エージェントの行動要求の形(U4)が決まってから付ける",
+          "elapsed_seconds": 288.6,
+          "llm_calls": 3
+        },
+        "gates": [
+          "new_fact_unapproved",
+          "fact_value_unverified"
+        ],
+        "gate_reasons": [
+          "新規fact・既存factへの新規値・中間判定の新規出力値が未承認",
+          "fact の値の根拠の語句が条文に逐語で実在しない"
+        ]
+      },
+      "element3": {
+        "table": {
+          "decision_table_id": "dt_ppc_3_5_U05",
+          "decision_id": "decision_ppc_3_5_U05",
+          "decision_name": "報告可否判定",
+          "input_columns": [
+            "data_breach_involvement",
+            "reporting_timing"
+          ],
+          "knowledge_sources": [
+            "ks_action_request"
+          ],
+          "rule_rows": [
+            {
+              "row_id": "id_r_ppc_3_5_U05_1",
+              "decision_table_id": "dt_ppc_3_5_U05",
+              "position": 1,
+              "conditions": {
+                "data_breach_involvement": "個人データ漏えい",
+                "reporting_timing": "その他"
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_1"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_U05_2",
+              "decision_table_id": "dt_ppc_3_5_U05",
+              "position": 2,
+              "conditions": {
+                "data_breach_involvement": "-",
+                "reporting_timing": "-"
+              },
+              "outputs": {
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination"
+              }
+            }
+          ]
+        },
+        "trace": {
+          "temperature": 0.0,
+          "columns": [
+            {
+              "variable": "data_breach_involvement",
+              "values": [
+                "個人データ漏えい"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "個人データに係る本人の数が千人を超える漏えい等"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "個人データ漏えい",
+                "その他"
+              ]
+            },
+            {
+              "variable": "reporting_timing",
+              "values": [
+                "報告対象事態発生後"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "報告対象事態を知ったとき"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "報告対象事態発生後",
+                "その他"
+              ]
+            }
+          ],
+          "exception_words": [],
+          "word_cue": {
+            "atypical": false,
+            "cues": [],
+            "negations": [
+              "ない",
+              "ならない"
+            ]
+          },
+          "answer": {
+            "columns": {
+              "data_breach_involvement": "forbidden",
+              "reporting_timing": "required"
+            },
+            "rows": [
+              {
+                "data_breach_involvement": [
+                  "個人データ漏えい"
+                ],
+                "reporting_timing": [
+                  "報告対象事態発生後"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "rationale": "条文は、個人データの漏洩が千人を超える場合に報告を義務付けており、その条件を満たすときには報告が必要であるため。",
+            "from_v018_format": false
+          },
+          "raw_answer": {
+            "columns": {
+              "data_breach_involvement": "forbidden",
+              "reporting_timing": "required"
+            },
+            "rows": [
+              {
+                "data_breach_involvement": [
+                  "個人データ漏えい"
+                ],
+                "reporting_timing": [
+                  "報告対象事態発生後"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "rationale": "条文は、個人データの漏洩が千人を超える場合に報告を義務付けており、その条件を満たすときには報告が必要であるため。"
+          },
+          "validated": {
+            "directions": {
+              "data_breach_involvement": "forbidden",
+              "reporting_timing": "required"
+            },
+            "rows": [
+              {
+                "data_breach_involvement": [
+                  "個人データ漏えい"
+                ],
+                "reporting_timing": [
+                  "報告対象事態発生後"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "deviations": [
+              "required_column"
+            ],
+            "fell_back_to_rule_only": false,
+            "invalid_reasons": [],
+            "unreadable_directions": [],
+            "missing_directions": [],
+            "unknown_row_columns": [],
+            "unknown_row_values": [],
+            "value_drops": [],
+            "invalid_level": ""
+          },
+          "build_notes": {
+            "complement_cells": [
+              {
+                "variable": "reporting_timing",
+                "required": [
+                  "報告対象事態発生後"
+                ],
+                "cell": [
+                  "その他"
+                ]
+              }
+            ],
+            "dropped_values": [],
+            "all_wildcard_rows_dropped": 0
+          },
+          "cell_violations": [],
+          "gate_reasons": [
+            "規則だけの版と違う: 必要な側の列がある"
+          ],
+          "rule_only": false,
+          "elapsed_seconds": 87.5,
+          "llm_calls": 1
+        },
+        "gates": [
+          "row_rule_deviation"
+        ]
+      },
+      "element4": {
+        "target": {
+          "dmn_model": "ppc_3_5_U05",
+          "entry_decision_id": "decision_ppc_3_5_U05"
+        },
+        "level_determination": {
+          "atomic_fact": {
+            "covered": true,
+            "new_primitives": []
+          },
+          "intermediate": [],
+          "final": {
+            "compared_table_id": null,
+            "relation": null,
+            "action": "new_table"
+          }
+        },
+        "gates": [],
+        "gate_reasons": [],
+        "compared_candidates": [],
+        "merge_suggestion": null,
+        "routing": {
+          "action": "報告",
+          "kind": "concrete",
+          "abstract": false,
+          "expands_to": [],
+          "note": "具体的な Action なので、ルーティング表に自分の行を作る"
+        }
+      }
+    },
+    "elapsed_seconds": 535.7,
+    "llm_calls": {
+      "element1": 3,
+      "element2": 3,
+      "element3": 1,
+      "element4": 0
+    }
+  }
+}

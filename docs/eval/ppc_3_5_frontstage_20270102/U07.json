@@ -1,0 +1,732 @@
+{
+  "単位": "U07",
+  "文": [
+    "S079"
+  ],
+  "属する表": "義務者",
+  "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S079）",
+  "字数": 66,
+  "error": null,
+  "配線": {
+    "型": true,
+    "生成器": true,
+    "止めた検査": null,
+    "判定": [
+      "decision_ppc_3_5_U07"
+    ]
+  },
+  "秒": 484.6,
+  "result": {
+    "clause_id": "ppc_3_5_U07",
+    "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S079）",
+    "ir": {
+      "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S079）",
+      "clause_text": "漏えい等報告の義務を負う主体は、原則として、漏えい等が発生し、又は発生したおそれがある個人データを取り扱う個人情報取扱事業者である。",
+      "axis1_result": {
+        "label": "ハード制約",
+        "confidence": 1.0,
+        "rationale": "第132回の試し（②は流さず、前段の既定のラベルを置いた）",
+        "evidence_quote": "",
+        "quote_verified": true
+      },
+      "axis2_result": {
+        "label": "宣言的",
+        "confidence": 1.0,
+        "rationale": "第132回の試し（②は流さず、前段の既定のラベルを置いた）",
+        "evidence_quote": "",
+        "quote_verified": true
+      },
+      "actor": "あおい",
+      "action": {
+        "surface": "漏えい等",
+        "normalized": "漏洩",
+        "is_new": true,
+        "approved_by": null
+      },
+      "scope": "",
+      "target": {
+        "dmn_model": "ppc_3_5_U07",
+        "entry_decision_id": "decision_ppc_3_5_U07"
+      },
+      "facts": {
+        "new_facts": [
+          {
+            "variable": "personal_data_handling",
+            "primitive": "passthrough",
+            "possible_values": [
+              "個人データ取り扱い"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "personal_data_handling"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "「その他」が指す状態の1文: 個人情報取扱事業者以外の主体"
+          },
+          {
+            "variable": "leakage_risk",
+            "primitive": "passthrough",
+            "possible_values": [
+              "漏洩または漏洩のおそれあり"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "leakage_risk"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "「その他」が指す状態の1文: 漏洩やそのおそれがない状況"
+          }
+        ],
+        "referenced_facts": [],
+        "value_additions": {}
+      },
+      "level_determination": {
+        "atomic_fact": {
+          "covered": true,
+          "new_primitives": []
+        },
+        "intermediate": [],
+        "final": {
+          "compared_table_id": null,
+          "relation": null,
+          "action": "new_table"
+        }
+      },
+      "rule_row_additions": [],
+      "new_decision_tables": [
+        {
+          "decision_table_id": "dt_ppc_3_5_U07",
+          "decision_id": "decision_ppc_3_5_U07",
+          "decision_name": "漏洩可否判定",
+          "input_columns": [
+            "personal_data_handling",
+            "leakage_risk"
+          ],
+          "knowledge_sources": [
+            "ks_action_request"
+          ],
+          "rule_rows": [
+            {
+              "row_id": "id_r_ppc_3_5_U07_1",
+              "decision_table_id": "dt_ppc_3_5_U07",
+              "position": 1,
+              "conditions": {
+                "personal_data_handling": "その他",
+                "leakage_risk": "その他"
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_1"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_U07_2",
+              "decision_table_id": "dt_ppc_3_5_U07",
+              "position": 2,
+              "conditions": {
+                "personal_data_handling": "-",
+                "leakage_risk": "-"
+              },
+              "outputs": {
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination"
+              }
+            }
+          ]
+        }
+      ],
+      "compound_fact_application": {
+        "rejected_in_primitive": false,
+        "rationale": "複合 fact は作らず、条件の組み合わせは決定表の1行の列として表す(複合fact禁止原則)。第3要素が組んだ行がそれに当たる"
+      },
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S079）",
+        "registered_by": "run_frontstage(通し運転。P63)",
+        "registered_at": "2027-01-02T09:42:49+00:00"
+      },
+      "human_review_status": "pending"
+    },
+    "human_review_status": "pending",
+    "columns": [
+      {
+        "variable": "personal_data_handling",
+        "values": [
+          "個人データ取り扱い"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "漏えい等が発生し、又は発生したおそれがある個人データを取り扱う"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "個人データ取り扱い",
+          "その他"
+        ]
+      },
+      {
+        "variable": "leakage_risk",
+        "values": [
+          "漏洩または漏洩のおそれあり"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "漏えい等が発生し、又は発生したおそれがある"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "漏洩または漏洩のおそれあり",
+          "その他"
+        ]
+      }
+    ],
+    "gates": [
+      "new_action_unapproved",
+      "new_fact_unapproved",
+      "row_rule_deviation",
+      "row_word_cue_atypical"
+    ],
+    "gate_reasons": [
+      "新規Actionが未承認",
+      "新規fact・既存factへの新規値・中間判定の新規出力値が未承認",
+      "LLM の答えが規則だけの版と違う(典型でない条文という提案)",
+      "条文の語の手がかりが「典型でない」と判定した(11.8節)"
+    ],
+    "gates_by_element": {
+      "ir": [
+        "new_action_unapproved",
+        "new_fact_unapproved"
+      ],
+      "element3": [
+        "row_rule_deviation",
+        "row_word_cue_atypical"
+      ]
+    },
+    "comparison_values": [],
+    "elements": {
+      "element1": {
+        "action": {
+          "surface": "漏えい等",
+          "normalized": "漏洩",
+          "is_new": true,
+          "approved_by": null
+        },
+        "parent_proposal": null,
+        "kind": "concrete",
+        "trace": {
+          "run": {
+            "temperature": 0.0,
+            "candidates": [
+              {
+                "raw": "漏えい等",
+                "surface": "漏えい等",
+                "removed_modality": [],
+                "in_clause": true,
+                "modality_found": [],
+                "core_verb": "漏えい"
+              }
+            ],
+            "surface": "漏えい等",
+            "core_verb": "漏えい",
+            "removed_modality": [],
+            "choice": "該当なし",
+            "reason": "動詞 '漏えい' と一致する過去の動詞が台帳に無い／同義語の提案も無い: 「漏えい」はAction台帳の「送信」と同じ行為とは判断できないため。",
+            "definition_part": "",
+            "route": "4",
+            "considered": []
+          },
+          "verb_routing": {
+            "core_verb": "漏えい",
+            "matches": [],
+            "compared": {
+              "送信": []
+            },
+            "reason": "動詞 '漏えい' と一致する過去の動詞が台帳に無い"
+          },
+          "extraction_check": {
+            "core_verb": "漏えい",
+            "hits": [],
+            "flagged": false,
+            "short_hits": 0
+          },
+          "synonym_judgment": {
+            "core_verb": "漏えい",
+            "offered": {
+              "送信": []
+            },
+            "answer": null,
+            "reason": "「漏えい」はAction台帳の「送信」と同じ行為とは判断できないため。",
+            "raw_answer": "該当なし",
+            "off_list": false
+          },
+          "candidates_considered": [],
+          "new_action_proposal": {
+            "name": "漏洩",
+            "definition": "個人データが意図せず外部に流出すること。",
+            "kind": "concrete",
+            "parent_suggestion": null,
+            "basis_quotes": [
+              "漏えい"
+            ],
+            "basis_verified": [
+              true
+            ],
+            "name_modality": [],
+            "definition_modality": []
+          },
+          "duplicate_check": {
+            "closest": "送信",
+            "name_ratio": 0.0,
+            "definition_overlap": 0.1,
+            "flagged": false,
+            "reason": "しきい値を超える既存の Action は無い",
+            "thresholds": {
+              "name_ratio": 0.6,
+              "definition_overlap": 0.3,
+              "shared_suffix": 2
+            }
+          },
+          "elapsed_seconds": 119.4,
+          "llm_calls": 3
+        },
+        "gates": [
+          "new_action_unapproved"
+        ],
+        "gate_reasons": [
+          "新規Actionが未承認"
+        ]
+      },
+      "element2": {
+        "facts": {
+          "new_facts": [
+            {
+              "variable": "personal_data_handling",
+              "primitive": "passthrough",
+              "possible_values": [
+                "個人データ取り扱い"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "personal_data_handling"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "「その他」が指す状態の1文: 個人情報取扱事業者以外の主体"
+            },
+            {
+              "variable": "leakage_risk",
+              "primitive": "passthrough",
+              "possible_values": [
+                "漏洩または漏洩のおそれあり"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "leakage_risk"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "「その他」が指す状態の1文: 漏洩やそのおそれがない状況"
+            }
+          ],
+          "referenced_facts": [],
+          "value_additions": {}
+        },
+        "values_by_fact": {
+          "personal_data_handling": [
+            "個人データ取り扱い"
+          ],
+          "leakage_risk": [
+            "漏洩または漏洩のおそれあり"
+          ]
+        },
+        "trace": {
+          "temperature": 0.0,
+          "conditions": [
+            {
+              "quote": "漏えい等が発生し、又は発生したおそれがある個人データを取り扱う",
+              "value": "個人データ取り扱い",
+              "raw_value": "個人データ取り扱い",
+              "kind": "主体の属性",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "漏えい等が発生し、又は発生したおそれがある",
+              "value": "漏洩または漏洩のおそれあり",
+              "raw_value": "漏洩または漏洩のおそれあり",
+              "kind": "状況",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            }
+          ],
+          "rationale": "条文から名詞句を抽出し、行為そのものや様相の語、評価の判断が要る語などを除いた。",
+          "matches": [
+            {
+              "value": "個人データ取り扱い",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '個人データ取り扱い' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "漏洩または漏洩のおそれあり",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '漏洩または漏洩のおそれあり' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            }
+          ],
+          "suggestions": [
+            {
+              "value": "個人データ取り扱い",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "",
+              "raw_answer": "",
+              "off_list": false,
+              "matched_by": "none"
+            },
+            {
+              "value": "漏洩または漏洩のおそれあり",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 漏洩または漏洩のおそれありは既存の列と直接対応するものが見つからないため、新たな列を検討する必要がある。",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            }
+          ],
+          "proposals": [
+            {
+              "variable": "personal_data_handling",
+              "primitive": "passthrough",
+              "values": [
+                "個人データ取り扱い"
+              ],
+              "other_value_note": "「その他」が指す状態の1文: 個人情報取扱事業者以外の主体",
+              "comparison_kind": null,
+              "quotes": [
+                "漏えい等が発生し、又は発生したおそれがある個人データを取り扱う"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "personal_data_handling",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "leakage_risk",
+              "primitive": "passthrough",
+              "values": [
+                "漏洩または漏洩のおそれあり"
+              ],
+              "other_value_note": "「その他」が指す状態の1文: 漏洩やそのおそれがない状況",
+              "comparison_kind": null,
+              "quotes": [
+                "漏えい等が発生し、又は発生したおそれがある"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "leakage_risk",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            }
+          ],
+          "comparison_value_hits": [],
+          "out_of_scope_hits": [],
+          "reuse_scope": [],
+          "duplicate_scope_only": false,
+          "sources_note": "sources は前段では評価しない(P39)。from は action_request、path は fact の名前(比較型は <名前>.<引数名>)を機械的に置いた**仮の値**である。取得元の根拠は、エージェントの行動要求の形(U4)が決まってから付ける",
+          "elapsed_seconds": 283.2,
+          "llm_calls": 3
+        },
+        "gates": [
+          "new_fact_unapproved"
+        ],
+        "gate_reasons": [
+          "新規fact・既存factへの新規値・中間判定の新規出力値が未承認"
+        ]
+      },
+      "element3": {
+        "table": {
+          "decision_table_id": "dt_ppc_3_5_U07",
+          "decision_id": "decision_ppc_3_5_U07",
+          "decision_name": "漏洩可否判定",
+          "input_columns": [
+            "personal_data_handling",
+            "leakage_risk"
+          ],
+          "knowledge_sources": [
+            "ks_action_request"
+          ],
+          "rule_rows": [
+            {
+              "row_id": "id_r_ppc_3_5_U07_1",
+              "decision_table_id": "dt_ppc_3_5_U07",
+              "position": 1,
+              "conditions": {
+                "personal_data_handling": "その他",
+                "leakage_risk": "その他"
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_1"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_U07_2",
+              "decision_table_id": "dt_ppc_3_5_U07",
+              "position": 2,
+              "conditions": {
+                "personal_data_handling": "-",
+                "leakage_risk": "-"
+              },
+              "outputs": {
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination"
+              }
+            }
+          ]
+        },
+        "trace": {
+          "temperature": 0.0,
+          "columns": [
+            {
+              "variable": "personal_data_handling",
+              "values": [
+                "個人データ取り扱い"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "漏えい等が発生し、又は発生したおそれがある個人データを取り扱う"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "個人データ取り扱い",
+                "その他"
+              ]
+            },
+            {
+              "variable": "leakage_risk",
+              "values": [
+                "漏洩または漏洩のおそれあり"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "漏えい等が発生し、又は発生したおそれがある"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "漏洩または漏洩のおそれあり",
+                "その他"
+              ]
+            }
+          ],
+          "exception_words": [],
+          "word_cue": {
+            "atypical": true,
+            "cues": [],
+            "negations": []
+          },
+          "answer": {
+            "columns": {
+              "personal_data_handling": "required",
+              "leakage_risk": "required"
+            },
+            "rows": [
+              {
+                "personal_data_handling": [
+                  "個人データ取り扱い"
+                ],
+                "leakage_risk": [
+                  "漏洩または漏洩のおそれあり"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "rationale": "条文は、個人データを取り扱う事業者が漏洩等が発生した場合に報告の義務があると定めています。",
+            "from_v018_format": false
+          },
+          "raw_answer": {
+            "columns": {
+              "personal_data_handling": "required",
+              "leakage_risk": "required"
+            },
+            "rows": [
+              {
+                "personal_data_handling": [
+                  "個人データ取り扱い"
+                ],
+                "leakage_risk": [
+                  "漏洩または漏洩のおそれあり"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "rationale": "条文は、個人データを取り扱う事業者が漏洩等が発生した場合に報告の義務があると定めています。"
+          },
+          "validated": {
+            "directions": {
+              "personal_data_handling": "required",
+              "leakage_risk": "required"
+            },
+            "rows": [
+              {
+                "personal_data_handling": [
+                  "個人データ取り扱い"
+                ],
+                "leakage_risk": [
+                  "漏洩または漏洩のおそれあり"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "deviations": [
+              "required_column"
+            ],
+            "fell_back_to_rule_only": false,
+            "invalid_reasons": [],
+            "unreadable_directions": [],
+            "missing_directions": [],
+            "unknown_row_columns": [],
+            "unknown_row_values": [],
+            "value_drops": [],
+            "invalid_level": ""
+          },
+          "build_notes": {
+            "complement_cells": [
+              {
+                "variable": "personal_data_handling",
+                "required": [
+                  "個人データ取り扱い"
+                ],
+                "cell": [
+                  "その他"
+                ]
+              },
+              {
+                "variable": "leakage_risk",
+                "required": [
+                  "漏洩または漏洩のおそれあり"
+                ],
+                "cell": [
+                  "その他"
+                ]
+              }
+            ],
+            "dropped_values": [],
+            "all_wildcard_rows_dropped": 0
+          },
+          "cell_violations": [],
+          "gate_reasons": [
+            "規則だけの版と違う: 必要な側の列がある",
+            "語の手がかり: 否定・禁止の語が1つも無い"
+          ],
+          "rule_only": false,
+          "elapsed_seconds": 82.0,
+          "llm_calls": 1
+        },
+        "gates": [
+          "row_rule_deviation",
+          "row_word_cue_atypical"
+        ]
+      },
+      "element4": {
+        "target": {
+          "dmn_model": "ppc_3_5_U07",
+          "entry_decision_id": "decision_ppc_3_5_U07"
+        },
+        "level_determination": {
+          "atomic_fact": {
+            "covered": true,
+            "new_primitives": []
+          },
+          "intermediate": [],
+          "final": {
+            "compared_table_id": null,
+            "relation": null,
+            "action": "new_table"
+          }
+        },
+        "gates": [],
+        "gate_reasons": [],
+        "compared_candidates": [],
+        "merge_suggestion": null,
+        "routing": {
+          "action": "漏洩",
+          "kind": "concrete",
+          "abstract": false,
+          "expands_to": [],
+          "note": "具体的な Action なので、ルーティング表に自分の行を作る"
+        }
+      }
+    },
+    "elapsed_seconds": 484.6,
+    "llm_calls": {
+      "element1": 3,
+      "element2": 3,
+      "element3": 1,
+      "element4": 0
+    }
+  }
+}

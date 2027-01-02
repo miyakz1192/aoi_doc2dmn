@@ -254,11 +254,12 @@ FLOW_SCENARIOS: list[dict] = [
         "steps": [("要否を判定した", {})],
         "expect": {
             "状態": "人に確かめる",
-            "要否": "escalate",
-            "reason": "unknown_fact_value",
+            "要否": None,
+            "reason": None,
             "義務者": None,
             "確報の期限": None,
-            "本人への通知": "決められない",
+            "本人への通知": None,
+            "未確定（参考）": {"要否": "escalate", "本人への通知": "決められない"},
             "記録": [],
         },
     },
@@ -297,7 +298,9 @@ FLOW_SCENARIOS: list[dict] = [
             "reason": None,
             "義務者": None,
             "確報の期限": None,
+            # 決定表の結論を読まずに決まった通知（S140）は確定のまま残す（付録2.1）
             "本人への通知": "要らない",
+            "未確定（参考）": {},
             "記録": ["速報"],
         },
     },
@@ -309,11 +312,16 @@ FLOW_SCENARIOS: list[dict] = [
         "steps": [("要否を判定した", {})],
         "expect": {
             "状態": "人に確かめる",
-            "要否": "報告要",
-            "reason": "rule7_1",
-            "義務者": "escalate",
+            "要否": None,
+            "reason": None,
+            "義務者": None,
             "確報の期限": None,
-            "本人への通知": "要る",
+            "本人への通知": None,
+            "未確定（参考）": {
+                "要否": "報告要",
+                "義務者": "escalate",
+                "本人への通知": "要る",
+            },
             "記録": [],
         },
     },
@@ -334,7 +342,8 @@ FLOW_SCENARIOS: list[dict] = [
             "reason": None,
             "義務者": None,
             "確報の期限": None,
-            "本人への通知": "決められない",
+            "本人への通知": None,
+            "未確定（参考）": {"本人への通知": "決められない"},
             "記録": [],
         },
     },
@@ -390,11 +399,12 @@ FLOW_SCENARIOS: list[dict] = [
         "steps": [("要否を判定した", {})],
         "expect": {
             "状態": "人に確かめる",
-            "要否": "報告要",
-            "reason": "rule7_2",
+            "要否": None,
+            "reason": None,
             "義務者": None,
             "確報の期限": None,
-            "本人への通知": "要る",
+            "本人への通知": None,
+            "未確定（参考）": {"要否": "報告要", "本人への通知": "要る"},
             "記録": [],
         },
     },
@@ -406,11 +416,12 @@ FLOW_SCENARIOS: list[dict] = [
         "steps": [("要否を判定した", {})],
         "expect": {
             "状態": "人に確かめる",
-            "要否": "報告要",
-            "reason": "rule7_1",
+            "要否": None,
+            "reason": None,
             "義務者": None,
             "確報の期限": None,
-            "本人への通知": "要る",
+            "本人への通知": None,
+            "未確定（参考）": {"要否": "報告要", "本人への通知": "要る"},
             "記録": [],
         },
     },
@@ -422,11 +433,12 @@ FLOW_SCENARIOS: list[dict] = [
         "steps": [("要否を判定した", {})],
         "expect": {
             "状態": "人に確かめる",
-            "要否": "報告要",
-            "reason": "rule7_1",
+            "要否": None,
+            "reason": None,
             "義務者": None,
             "確報の期限": None,
-            "本人への通知": "要る",
+            "本人への通知": None,
+            "未確定（参考）": {"要否": "報告要", "本人への通知": "要る"},
             "記録": [],
         },
     },
@@ -444,11 +456,16 @@ FLOW_SCENARIOS: list[dict] = [
         ],
         "expect": {
             "状態": "人に確かめる",
-            "要否": "報告要",
-            "reason": "rule7_2",
-            "義務者": "委託元と委託先（連名で報告できる）",
+            "要否": None,
+            "reason": None,
+            "義務者": None,
             "確報の期限": None,
-            "本人への通知": "要る",
+            "本人への通知": None,
+            "未確定（参考）": {
+                "要否": "報告要",
+                "義務者": "委託元と委託先（連名で報告できる）",
+                "本人への通知": "要る",
+            },
             "記録": [],
         },
     },
@@ -469,7 +486,8 @@ FLOW_SCENARIOS: list[dict] = [
             "reason": None,
             "義務者": None,
             "確報の期限": None,
-            "本人への通知": "決められない",
+            "本人への通知": None,
+            "未確定（参考）": {"本人への通知": "決められない"},
             "記録": [],
         },
     },
@@ -518,10 +536,31 @@ def _run_scenario(flow, tables, scenario: dict) -> dict:
         "義務者": (status["義務者"] or {}).get("decision"),
         "確報の期限": (status["確報の期限"] or {}).get("期限"),
         "本人への通知": status["本人への通知"]["結論"],
+        "未確定（参考）": {
+            name: _shown(value) for name, value in status["未確定（参考）"].items()
+        },
         "記録": [r["種類"] for r in status["記録"]],
         "_status": status,
         "_case": case,
     }
+
+
+def _shown(value: dict):
+    """「未確定（参考）」に入った欄の値（決定表は decision、本人への通知は 結論）。"""
+    return value.get("decision", value.get("結論"))
+
+
+def _function_code(path: Path, name: str) -> str:
+    """その関数の、説明の文を外したコードだけを返す。"""
+    import ast
+
+    tree = ast.parse(_code_without_docs(path))
+    found = next(
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef) and node.name == name
+    )
+    return ast.unparse(found)
 
 
 def _code_without_docs(path: Path) -> str:
@@ -1009,3 +1048,85 @@ def test_every_notice_row_is_marked_as_not_yet_a_table(flow):
     assert len(rows) == 5
     assert {row["印"] for row in rows} == {"まだ表にしていない条文の判定"}
     assert all(row.get("根拠") for row in rows)
+
+
+# --------------------------------------------------------------------------
+# 第132回 パートC：止まったときの表示（付録2.1）と、記録に残すきっかけの中身
+# --------------------------------------------------------------------------
+def test_the_stopped_case_shows_no_conclusion(flow, tables):
+    """止まったら、要否・義務者・本人への通知を結論として出さない（付録2.1）。"""
+    got = _run_scenario(flow, tables, scenario_by_id("F13"))
+    status = got["_status"]
+    assert status["要否"] is None
+    assert status["義務者"] is None
+    assert status["本人への通知"]["結論"] is None
+    # 移した値は「未確定（参考）」の側にある（結論の欄とは別の欄）
+    assert status["未確定（参考）"]["要否"]["decision"] == "報告要"
+    assert status["未確定（参考）"]["義務者"]["decision"] == "escalate"
+    assert status["未確定（参考）"]["本人への通知"]["結論"] == "要る"
+    # 参考（値を差し替えて問い直した結論）とは別の欄のままである
+    assert [h["fact"] for h in status["参考"]] == ["entrustment"]
+
+
+def test_a_withdrawn_conclusion_is_in_neither_column(flow, tables):
+    """取り消した結論は、結論の欄にも「未確定（参考）」にも出さない（F14）。"""
+    status = _run_scenario(flow, tables, scenario_by_id("F14"))["_status"]
+    assert sorted(status["取り消した"]) == sorted(["要否", "義務者"])
+    assert status["要否"] is None and status["義務者"] is None
+    assert list(status["未確定（参考）"]) == ["本人への通知"]
+
+
+def test_the_notice_that_reads_no_table_stays_a_conclusion(flow, tables):
+    """決定表の結論を読まずに決まった通知は、止まっても確定のまま残す（F12。S140）。"""
+    status = _run_scenario(flow, tables, scenario_by_id("F12"))["_status"]
+    assert status["本人への通知"]["結論"] == "要らない"
+    assert status["未確定（参考）"] == {}
+    # その行が読むのは「事案.」の記しだけ（決定表の結論を読まない）
+    assert list(status["本人への通知"]["当たった条件"]) == ["事案.報告対象事態でないと判明"]
+
+
+def test_the_cases_that_did_not_stop_keep_their_conclusions(flow, tables):
+    """完了・追完待ちで終わる場面の表示は変えない（付録2.1）。"""
+    ended = [
+        s for s in FLOW_SCENARIOS if s["expect"]["状態"] in ("完了", "追完待ち")
+    ]
+    assert [s["id"] for s in ended] == [
+        "F01", "F02", "F03", "F04", "F05", "F06", "F07", "F08", "F09", "F11",
+        "F15", "F16",
+    ]
+    for scenario in ended:
+        got = _run_scenario(flow, tables, scenario)
+        assert got["未確定（参考）"] == {}, scenario["id"]
+        assert got["本人への通知"] is not None, scenario["id"]
+
+
+def test_the_pending_column_is_turned_on_by_the_definition_not_by_the_code(flow, tables):
+    """どの状態でこの表示にするかは、流れの定義のデータで決める（パートC の3）。"""
+    marked = {s["id"] for s in flow.raw["状態"] if s.get("結論を未確定にする")}
+    assert marked == {"人に確かめる"}
+    code = _code_without_docs(ROOT / "src/procedure/case_flow.py")
+    assert "結論を未確定にする" in code
+    for word in ("人に確かめる", "報告対象事態でないと判明"):
+        assert word not in code, f"case_flow.py のコードに {word} があります"
+    # 欄の名前（要否・義務者）も、今の姿を組むところには書かない（定義の決定表から取る）
+    shown = _function_code(ROOT / "src/procedure/case_flow.py", "status")
+    for name in flow.決定表:
+        assert name not in shown, f"status() のコードに {name} があります"
+    # 欄は定義の決定表の名前で出る
+    status = _run_scenario(flow, tables, scenario_by_id("F13"))["_status"]
+    assert set(flow.決定表) <= set(status)
+
+
+
+def test_the_record_keeps_the_details_of_its_trigger(flow, tables):
+    """報告の記録に、そのきっかけで渡された中身を残す（パートC の4）。"""
+    got = _run_scenario(flow, tables, scenario_by_id("F04"))
+    records = got["_status"]["記録"]
+    assert [r["種類"] for r in records] == ["委託元への通知"]
+    assert records[0]["きっかけの中身"] == {"委託元は報告義務を負っている": True}
+    # 自動の段で残る記録は無い（中身は空のまま）
+    sent = _run_scenario(flow, tables, scenario_by_id("F01"))["_status"]["記録"]
+    assert [r["きっかけの中身"] for r in sent] == [
+        {"全事項を報告できた": False},
+        {"全事項が判明している": True},
+    ]

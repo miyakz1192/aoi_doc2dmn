@@ -1,0 +1,531 @@
+{
+  "単位": "U03",
+  "文": [
+    "S044"
+  ],
+  "属する表": "要否",
+  "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S044）",
+  "字数": 60,
+  "error": null,
+  "配線": {
+    "型": true,
+    "生成器": true,
+    "止めた検査": null,
+    "判定": [
+      "decision_ppc_3_5_U03"
+    ]
+  },
+  "秒": 593.2,
+  "result": {
+    "clause_id": "ppc_3_5_U03",
+    "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S044）",
+    "ir": {
+      "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S044）",
+      "clause_text": "(2)不正に利用されることにより財産的被害が生じるおそれがある個人データの漏えい等が発生し、又は発生したおそれがある事態",
+      "axis1_result": {
+        "label": "ハード制約",
+        "confidence": 1.0,
+        "rationale": "第132回の試し（②は流さず、前段の既定のラベルを置いた）",
+        "evidence_quote": "",
+        "quote_verified": true
+      },
+      "axis2_result": {
+        "label": "宣言的",
+        "confidence": 1.0,
+        "rationale": "第132回の試し（②は流さず、前段の既定のラベルを置いた）",
+        "evidence_quote": "",
+        "quote_verified": true
+      },
+      "actor": "あおい",
+      "action": {
+        "surface": "不正に利用されること",
+        "normalized": "利用",
+        "is_new": true,
+        "approved_by": null
+      },
+      "scope": "",
+      "target": {
+        "dmn_model": "ppc_3_5_U03",
+        "entry_decision_id": "decision_ppc_3_5_U03"
+      },
+      "facts": {
+        "new_facts": [],
+        "referenced_facts": [],
+        "value_additions": {}
+      },
+      "level_determination": {
+        "atomic_fact": {
+          "covered": true,
+          "new_primitives": []
+        },
+        "intermediate": [],
+        "final": {
+          "compared_table_id": null,
+          "relation": null,
+          "action": "new_table"
+        }
+      },
+      "rule_row_additions": [],
+      "new_decision_tables": [
+        {
+          "decision_table_id": "dt_ppc_3_5_U03",
+          "decision_id": "decision_ppc_3_5_U03",
+          "decision_name": "利用可否判定",
+          "input_columns": [],
+          "knowledge_sources": [],
+          "rule_rows": [
+            {
+              "row_id": "id_r_ppc_3_5_U03_1",
+              "decision_table_id": "dt_ppc_3_5_U03",
+              "position": 1,
+              "conditions": {},
+              "outputs": {
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination"
+              }
+            }
+          ]
+        }
+      ],
+      "compound_fact_application": {
+        "rejected_in_primitive": false,
+        "rationale": "複合 fact は作らず、条件の組み合わせは決定表の1行の列として表す(複合fact禁止原則)。第3要素が組んだ行がそれに当たる"
+      },
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S044）",
+        "registered_by": "run_frontstage(通し運転。P63)",
+        "registered_at": "2027-01-02T09:04:16+00:00"
+      },
+      "human_review_status": "pending"
+    },
+    "human_review_status": "pending",
+    "columns": [],
+    "gates": [
+      "new_action_unapproved",
+      "action_surface_ambiguous",
+      "fact_value_unverified",
+      "row_rule_deviation",
+      "row_word_cue_atypical"
+    ],
+    "gate_reasons": [
+      "新規Actionが未承認",
+      "行為の語句の候補が2つ出た(どちらが規制の対象か)",
+      "fact の値の根拠の語句が条文に逐語で実在しない",
+      "LLM の答えが規則だけの版と違う(典型でない条文という提案)",
+      "条文の語の手がかりが「典型でない」と判定した(11.8節)"
+    ],
+    "gates_by_element": {
+      "ir": [
+        "new_action_unapproved"
+      ],
+      "element1": [
+        "action_surface_ambiguous"
+      ],
+      "element2": [
+        "fact_value_unverified"
+      ],
+      "element3": [
+        "row_rule_deviation",
+        "row_word_cue_atypical"
+      ]
+    },
+    "comparison_values": [],
+    "elements": {
+      "element1": {
+        "action": {
+          "surface": "不正に利用されること",
+          "normalized": "利用",
+          "is_new": true,
+          "approved_by": null
+        },
+        "parent_proposal": null,
+        "kind": "concrete",
+        "trace": {
+          "run": {
+            "temperature": 0.0,
+            "candidates": [
+              {
+                "raw": "不正に利用されること",
+                "surface": "不正に利用されること",
+                "removed_modality": [],
+                "in_clause": true,
+                "modality_found": [],
+                "core_verb": "利用"
+              },
+              {
+                "raw": "漏えい等が発生する",
+                "surface": "漏えい等が発生する",
+                "removed_modality": [],
+                "in_clause": false,
+                "modality_found": [],
+                "core_verb": "漏えい"
+              }
+            ],
+            "surface": "不正に利用されること",
+            "core_verb": "利用",
+            "removed_modality": [],
+            "choice": "該当なし",
+            "reason": "動詞 '利用' と一致する過去の動詞が台帳に無い／同義語の提案も無い: 「利用」と「送信」は同じ行為を表す同義語とは判断されません。",
+            "definition_part": "",
+            "route": "4",
+            "considered": []
+          },
+          "verb_routing": {
+            "core_verb": "利用",
+            "matches": [],
+            "compared": {
+              "送信": []
+            },
+            "reason": "動詞 '利用' と一致する過去の動詞が台帳に無い"
+          },
+          "extraction_check": {
+            "core_verb": "利用",
+            "hits": [],
+            "flagged": false,
+            "short_hits": 0
+          },
+          "synonym_judgment": {
+            "core_verb": "利用",
+            "offered": {
+              "送信": []
+            },
+            "answer": null,
+            "reason": "「利用」と「送信」は同じ行為を表す同義語とは判断されません。",
+            "raw_answer": "該当なし",
+            "off_list": false
+          },
+          "candidates_considered": [],
+          "new_action_proposal": {
+            "name": "利用",
+            "definition": "個人データが不正な目的や方法で使用されること。",
+            "kind": "concrete",
+            "parent_suggestion": null,
+            "basis_quotes": [
+              "不正に利用されること"
+            ],
+            "basis_verified": [
+              true
+            ],
+            "name_modality": [],
+            "definition_modality": []
+          },
+          "duplicate_check": {
+            "closest": "送信",
+            "name_ratio": 0.0,
+            "definition_overlap": 0.093,
+            "flagged": false,
+            "reason": "しきい値を超える既存の Action は無い",
+            "thresholds": {
+              "name_ratio": 0.6,
+              "definition_overlap": 0.3,
+              "shared_suffix": 2
+            }
+          },
+          "elapsed_seconds": 154.7,
+          "llm_calls": 3
+        },
+        "gates": [
+          "new_action_unapproved",
+          "action_surface_ambiguous"
+        ],
+        "gate_reasons": [
+          "新規Actionが未承認",
+          "行為の語句の候補が2つ出た(どちらが規制の対象か)"
+        ]
+      },
+      "element2": {
+        "facts": {
+          "new_facts": [],
+          "referenced_facts": [],
+          "value_additions": {}
+        },
+        "values_by_fact": {},
+        "trace": {
+          "temperature": 0.0,
+          "conditions": [
+            {
+              "quote": "不正に利用されることにより財産的被害が生じるおそれがある個人データ",
+              "value": "財産的被害の可能性のある個人データ",
+              "raw_value": "財産的被害の可能性のある個人データ",
+              "kind": "対象",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "漏えい等が発生し、又は発生したおそれがある事態",
+              "value": "漏えいやその可能性がある事態",
+              "raw_value": "漏えいやその可能性がある事態",
+              "kind": "状況",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            }
+          ],
+          "rationale": "条文の条件を抽出する際には、名詞句や状況を対象とし、行為そのものや評価の判断が要る語は外す。",
+          "matches": [
+            {
+              "value": "財産的被害の可能性のある個人データ",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '財産的被害の可能性のある個人データ' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "漏えいやその可能性がある事態",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '漏えいやその可能性がある事態' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            }
+          ],
+          "suggestions": [
+            {
+              "value": "財産的被害の可能性のある個人データ",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件の値が既存の列に対応するものではないため",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "漏えいやその可能性がある事態",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件の値が既存の列に対応するものではないため",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            }
+          ],
+          "proposals": [
+            {
+              "variable": "financial_risk_data",
+              "primitive": "passthrough",
+              "values": [],
+              "other_value_note": "条文に該当しない個人データの種類",
+              "comparison_kind": null,
+              "quotes": [],
+              "dropped_values": [
+                "含む",
+                "含まない"
+              ],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "financial_risk_data",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "breach_situation",
+              "primitive": "passthrough",
+              "values": [],
+              "other_value_note": "条文に該当しない事態",
+              "comparison_kind": null,
+              "quotes": [],
+              "dropped_values": [
+                "漏えい",
+                "漏えいの可能性"
+              ],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "breach_situation",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            }
+          ],
+          "comparison_value_hits": [],
+          "out_of_scope_hits": [],
+          "reuse_scope": [],
+          "duplicate_scope_only": false,
+          "sources_note": "sources は前段では評価しない(P39)。from は action_request、path は fact の名前(比較型は <名前>.<引数名>)を機械的に置いた**仮の値**である。取得元の根拠は、エージェントの行動要求の形(U4)が決まってから付ける",
+          "elapsed_seconds": 338.0,
+          "llm_calls": 3
+        },
+        "gates": [
+          "fact_value_unverified"
+        ],
+        "gate_reasons": [
+          "fact の値の根拠の語句が条文に逐語で実在しない"
+        ]
+      },
+      "element3": {
+        "table": {
+          "decision_table_id": "dt_ppc_3_5_U03",
+          "decision_id": "decision_ppc_3_5_U03",
+          "decision_name": "利用可否判定",
+          "input_columns": [],
+          "knowledge_sources": [],
+          "rule_rows": [
+            {
+              "row_id": "id_r_ppc_3_5_U03_1",
+              "decision_table_id": "dt_ppc_3_5_U03",
+              "position": 1,
+              "conditions": {},
+              "outputs": {
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination"
+              }
+            }
+          ]
+        },
+        "trace": {
+          "temperature": 0.0,
+          "columns": [],
+          "exception_words": [],
+          "word_cue": {
+            "atypical": true,
+            "cues": [],
+            "negations": []
+          },
+          "answer": {
+            "columns": {},
+            "rows": [
+              {}
+            ],
+            "level": "禁止",
+            "rationale": "規則だけの版(11.4節)。全列を禁止の側として、全値を1行にする",
+            "from_v018_format": false
+          },
+          "raw_answer": {
+            "columns": {
+              "利用": "forbidden"
+            },
+            "rows": [
+              {
+                "利用": [
+                  "不正に利用されることにより財産的被害が生じるおそれがある個人データの漏えい等が発生し、又は発生したおそれがある事態"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "rationale": "条文は不正な利用行為を直接的に禁止しています。"
+          },
+          "validated": {
+            "directions": {},
+            "rows": [],
+            "level": "禁止",
+            "deviations": [
+              "answer_invalid"
+            ],
+            "fell_back_to_rule_only": true,
+            "invalid_reasons": [
+              "facts に無い列を行に入れた: 利用",
+              "行が1つも読めなかった"
+            ],
+            "unreadable_directions": [],
+            "missing_directions": [],
+            "unknown_row_columns": [
+              "利用"
+            ],
+            "unknown_row_values": [],
+            "value_drops": [],
+            "invalid_level": ""
+          },
+          "build_notes": {
+            "complement_cells": [],
+            "dropped_values": [],
+            "all_wildcard_rows_dropped": 0
+          },
+          "cell_violations": [],
+          "gate_reasons": [
+            "規則だけの版と違う: 答えが読めない(規則だけの版に落とした)",
+            "答えを捨てて規則だけの版に落とした: facts に無い列を行に入れた: 利用／行が1つも読めなかった",
+            "語の手がかり: 否定・禁止の語が1つも無い"
+          ],
+          "rule_only": false,
+          "elapsed_seconds": 100.5,
+          "llm_calls": 1
+        },
+        "gates": [
+          "row_rule_deviation",
+          "row_word_cue_atypical"
+        ]
+      },
+      "element4": {
+        "target": {
+          "dmn_model": "ppc_3_5_U03",
+          "entry_decision_id": "decision_ppc_3_5_U03"
+        },
+        "level_determination": {
+          "atomic_fact": {
+            "covered": true,
+            "new_primitives": []
+          },
+          "intermediate": [],
+          "final": {
+            "compared_table_id": null,
+            "relation": null,
+            "action": "new_table"
+          }
+        },
+        "gates": [],
+        "gate_reasons": [],
+        "compared_candidates": [],
+        "merge_suggestion": null,
+        "routing": {
+          "action": "利用",
+          "kind": "concrete",
+          "abstract": false,
+          "expands_to": [],
+          "note": "具体的な Action なので、ルーティング表に自分の行を作る"
+        }
+      }
+    },
+    "elapsed_seconds": 593.2,
+    "llm_calls": {
+      "element1": 3,
+      "element2": 3,
+      "element3": 1,
+      "element4": 0
+    }
+  }
+}

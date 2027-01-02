@@ -1,0 +1,1081 @@
+{
+  "単位": "U04",
+  "文": [
+    "S045"
+  ],
+  "属する表": "要否",
+  "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S045）",
+  "字数": 140,
+  "error": null,
+  "配線": {
+    "型": true,
+    "生成器": true,
+    "止めた検査": null,
+    "判定": [
+      "decision_ppc_3_5_U04"
+    ]
+  },
+  "秒": 790.0,
+  "result": {
+    "clause_id": "ppc_3_5_U04",
+    "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S045）",
+    "ir": {
+      "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S045）",
+      "clause_text": "(3)不正の目的をもって行われたおそれがある当該個人情報取扱事業者に対する行為による個人データ（当該個人情報取扱事業者が取得し、又は取得しようとしている個人情報であって、個人データとして取り扱われることが予定されているものを含む。）の漏えい等が発生し、又は発生したおそれがある事態",
+      "axis1_result": {
+        "label": "ハード制約",
+        "confidence": 1.0,
+        "rationale": "第132回の試し（②は流さず、前段の既定のラベルを置いた）",
+        "evidence_quote": "",
+        "quote_verified": true
+      },
+      "axis2_result": {
+        "label": "宣言的",
+        "confidence": 1.0,
+        "rationale": "第132回の試し（②は流さず、前段の既定のラベルを置いた）",
+        "evidence_quote": "",
+        "quote_verified": true
+      },
+      "actor": "あおい",
+      "action": {
+        "surface": "不正の目的をもって行われたおそれがある当該個人情報取扱事業者に対する行為",
+        "normalized": "脅迫",
+        "is_new": true,
+        "approved_by": null
+      },
+      "scope": "",
+      "target": {
+        "dmn_model": "ppc_3_5_U04",
+        "entry_decision_id": "decision_ppc_3_5_U04"
+      },
+      "facts": {
+        "new_facts": [
+          {
+            "variable": "malicious_purpose",
+            "primitive": "passthrough",
+            "possible_values": [
+              "不正目的の行為"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "malicious_purpose"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "条文に該当しない他の状況"
+          },
+          {
+            "variable": "data_leak_risk",
+            "primitive": "passthrough",
+            "possible_values": [
+              "漏えいや漏洩のおそれのある事態"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "data_leak_risk"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "条文に該当しない他の状況"
+          },
+          {
+            "variable": "subject_attribute",
+            "primitive": "passthrough",
+            "possible_values": [
+              "個人情報取扱事業者"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "subject_attribute"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "条文に該当しない他の主体の属性"
+          },
+          {
+            "variable": "target_data",
+            "primitive": "passthrough",
+            "possible_values": [
+              "取得または取得予定の個人情報",
+              "個人データとして取り扱われる予定のもの"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "target_data"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "条文に該当しない他の対象"
+          }
+        ],
+        "referenced_facts": [],
+        "value_additions": {}
+      },
+      "level_determination": {
+        "atomic_fact": {
+          "covered": true,
+          "new_primitives": []
+        },
+        "intermediate": [],
+        "final": {
+          "compared_table_id": null,
+          "relation": null,
+          "action": "new_table"
+        }
+      },
+      "rule_row_additions": [],
+      "new_decision_tables": [
+        {
+          "decision_table_id": "dt_ppc_3_5_U04",
+          "decision_id": "decision_ppc_3_5_U04",
+          "decision_name": "脅迫可否判定",
+          "input_columns": [
+            "malicious_purpose",
+            "data_leak_risk",
+            "subject_attribute",
+            "target_data"
+          ],
+          "knowledge_sources": [
+            "ks_action_request"
+          ],
+          "rule_rows": [
+            {
+              "row_id": "id_r_ppc_3_5_U04_1",
+              "decision_table_id": "dt_ppc_3_5_U04",
+              "position": 1,
+              "conditions": {
+                "malicious_purpose": "不正目的の行為",
+                "data_leak_risk": "漏えいや漏洩のおそれのある事態",
+                "subject_attribute": "個人情報取扱事業者",
+                "target_data": "\"取得または取得予定の個人情報\",\"個人データとして取り扱われる予定のもの\""
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_1"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_U04_2",
+              "decision_table_id": "dt_ppc_3_5_U04",
+              "position": 2,
+              "conditions": {
+                "malicious_purpose": "-",
+                "data_leak_risk": "-",
+                "subject_attribute": "-",
+                "target_data": "-"
+              },
+              "outputs": {
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination"
+              }
+            }
+          ]
+        }
+      ],
+      "compound_fact_application": {
+        "rejected_in_primitive": false,
+        "rationale": "複合 fact は作らず、条件の組み合わせは決定表の1行の列として表す(複合fact禁止原則)。第3要素が組んだ行がそれに当たる"
+      },
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S045）",
+        "registered_by": "run_frontstage(通し運転。P63)",
+        "registered_at": "2027-01-02T09:17:26+00:00"
+      },
+      "human_review_status": "pending"
+    },
+    "human_review_status": "pending",
+    "columns": [
+      {
+        "variable": "malicious_purpose",
+        "values": [
+          "不正目的の行為"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "不正の目的をもって行われたおそれがある当該個人情報取扱事業者に対する行為"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "不正目的の行為",
+          "その他"
+        ]
+      },
+      {
+        "variable": "data_leak_risk",
+        "values": [
+          "漏えいや漏洩のおそれのある事態"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "漏えい等が発生し、又は発生したおそれがある事態"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "漏えいや漏洩のおそれのある事態",
+          "その他"
+        ]
+      },
+      {
+        "variable": "subject_attribute",
+        "values": [
+          "個人情報取扱事業者"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "個人情報取扱事業者"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "個人情報取扱事業者",
+          "その他"
+        ]
+      },
+      {
+        "variable": "target_data",
+        "values": [
+          "取得または取得予定の個人情報",
+          "個人データとして取り扱われる予定のもの"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "取得し、又は取得しようとしている個人情報",
+          "個人データとして取り扱われることが予定されているもの"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "取得または取得予定の個人情報",
+          "個人データとして取り扱われる予定のもの",
+          "その他"
+        ]
+      }
+    ],
+    "gates": [
+      "new_action_unapproved",
+      "new_fact_unapproved",
+      "action_surface_ambiguous",
+      "fact_value_unverified",
+      "row_rule_deviation",
+      "row_word_cue_atypical"
+    ],
+    "gate_reasons": [
+      "新規Actionが未承認",
+      "新規fact・既存factへの新規値・中間判定の新規出力値が未承認",
+      "行為の語句の候補が2つ出た(どちらが規制の対象か)",
+      "fact の値の根拠の語句が条文に逐語で実在しない",
+      "LLM の答えが規則だけの版と違う(典型でない条文という提案)",
+      "条文の語の手がかりが「典型でない」と判定した(11.8節)"
+    ],
+    "gates_by_element": {
+      "ir": [
+        "new_action_unapproved",
+        "new_fact_unapproved"
+      ],
+      "element1": [
+        "action_surface_ambiguous"
+      ],
+      "element2": [
+        "fact_value_unverified"
+      ],
+      "element3": [
+        "row_rule_deviation",
+        "row_word_cue_atypical"
+      ]
+    },
+    "comparison_values": [],
+    "elements": {
+      "element1": {
+        "action": {
+          "surface": "不正の目的をもって行われたおそれがある当該個人情報取扱事業者に対する行為",
+          "normalized": "脅迫",
+          "is_new": true,
+          "approved_by": null
+        },
+        "parent_proposal": "侵害",
+        "kind": "concrete",
+        "trace": {
+          "run": {
+            "temperature": 0.0,
+            "candidates": [
+              {
+                "raw": "不正の目的をもって行われたおそれがある当該個人情報取扱事業者に対する行為",
+                "surface": "不正の目的をもって行われたおそれがある当該個人情報取扱事業者に対する行為",
+                "removed_modality": [],
+                "in_clause": true,
+                "modality_found": [],
+                "core_verb": "行われる"
+              },
+              {
+                "raw": "漏えい等が発生し、又は発生したおそれがある事態",
+                "surface": "漏えい等が発生し、又は発生したおそれがある事態",
+                "removed_modality": [],
+                "in_clause": true,
+                "modality_found": [],
+                "core_verb": "発生する"
+              }
+            ],
+            "surface": "不正の目的をもって行われたおそれがある当該個人情報取扱事業者に対する行為",
+            "core_verb": "行われる",
+            "removed_modality": [],
+            "choice": "該当なし",
+            "reason": "動詞 '行われる' と一致する過去の動詞が台帳に無い／同義語の提案も無い: 「行われる」は具体的な行為動詞ではなく、一般的な表現であり、台帳にある特定の行動名である「送信」などの同義語とは判断できないため。",
+            "definition_part": "",
+            "route": "4",
+            "considered": []
+          },
+          "verb_routing": {
+            "core_verb": "行われる",
+            "matches": [],
+            "compared": {
+              "送信": []
+            },
+            "reason": "動詞 '行われる' と一致する過去の動詞が台帳に無い"
+          },
+          "extraction_check": {
+            "core_verb": "行われる",
+            "hits": [],
+            "flagged": false,
+            "short_hits": 0
+          },
+          "synonym_judgment": {
+            "core_verb": "行われる",
+            "offered": {
+              "送信": []
+            },
+            "answer": null,
+            "reason": "「行われる」は具体的な行為動詞ではなく、一般的な表現であり、台帳にある特定の行動名である「送信」などの同義語とは判断できないため。",
+            "raw_answer": "該当なし",
+            "off_list": false
+          },
+          "candidates_considered": [],
+          "new_action_proposal": {
+            "name": "脅迫",
+            "definition": "不正な目的で行われる、個人情報取扱事業者に対する威圧行為",
+            "kind": "concrete",
+            "parent_suggestion": "侵害",
+            "basis_quotes": [
+              "不正の目的をもって行われたおそれがある当該個人情報取扱事業者に対する行為"
+            ],
+            "basis_verified": [
+              true
+            ],
+            "name_modality": [],
+            "definition_modality": []
+          },
+          "duplicate_check": {
+            "closest": "送信",
+            "name_ratio": 0.0,
+            "definition_overlap": 0.02,
+            "flagged": false,
+            "reason": "しきい値を超える既存の Action は無い",
+            "thresholds": {
+              "name_ratio": 0.6,
+              "definition_overlap": 0.3,
+              "shared_suffix": 2
+            }
+          },
+          "elapsed_seconds": 289.8,
+          "llm_calls": 3
+        },
+        "gates": [
+          "new_action_unapproved",
+          "action_surface_ambiguous"
+        ],
+        "gate_reasons": [
+          "新規Actionが未承認",
+          "行為の語句の候補が2つ出た(どちらが規制の対象か)"
+        ]
+      },
+      "element2": {
+        "facts": {
+          "new_facts": [
+            {
+              "variable": "malicious_purpose",
+              "primitive": "passthrough",
+              "possible_values": [
+                "不正目的の行為"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "malicious_purpose"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "条文に該当しない他の状況"
+            },
+            {
+              "variable": "data_leak_risk",
+              "primitive": "passthrough",
+              "possible_values": [
+                "漏えいや漏洩のおそれのある事態"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "data_leak_risk"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "条文に該当しない他の状況"
+            },
+            {
+              "variable": "subject_attribute",
+              "primitive": "passthrough",
+              "possible_values": [
+                "個人情報取扱事業者"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "subject_attribute"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "条文に該当しない他の主体の属性"
+            },
+            {
+              "variable": "target_data",
+              "primitive": "passthrough",
+              "possible_values": [
+                "取得または取得予定の個人情報",
+                "個人データとして取り扱われる予定のもの"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "target_data"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "条文に該当しない他の対象"
+            }
+          ],
+          "referenced_facts": [],
+          "value_additions": {}
+        },
+        "values_by_fact": {
+          "malicious_purpose": [
+            "不正目的の行為"
+          ],
+          "data_leak_risk": [
+            "漏えいや漏洩のおそれのある事態"
+          ],
+          "subject_attribute": [
+            "個人情報取扱事業者"
+          ],
+          "target_data": [
+            "取得または取得予定の個人情報",
+            "個人データとして取り扱われる予定のもの"
+          ]
+        },
+        "trace": {
+          "temperature": 0.0,
+          "conditions": [
+            {
+              "quote": "不正の目的をもって行われたおそれがある当該個人情報取扱事業者に対する行為",
+              "value": "不正目的の行為",
+              "raw_value": "不正目的の行為",
+              "kind": "状況",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "漏えい等が発生し、又は発生したおそれがある事態",
+              "value": "漏えいや漏洩のおそれのある事態",
+              "raw_value": "漏えいや漏洩のおそれのある事態",
+              "kind": "状況",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "個人情報取扱事業者",
+              "value": "個人情報取扱事業者",
+              "raw_value": "個人情報取扱事業者",
+              "kind": "主体の属性",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "取得し、又は取得しようとしている個人情報",
+              "value": "取得または取得予定の個人情報",
+              "raw_value": "取得または取得予定の個人情報",
+              "kind": "対象",
+              "in_clause": false,
+              "in_context": false,
+              "context_where": "",
+              "source": "none",
+              "normalization": []
+            },
+            {
+              "quote": "個人データとして取り扱われることが予定されているもの",
+              "value": "個人データとして取り扱われる予定のもの",
+              "raw_value": "個人データとして取り扱われる予定のもの",
+              "kind": "状態",
+              "in_clause": false,
+              "in_context": false,
+              "context_where": "",
+              "source": "none",
+              "normalization": []
+            }
+          ],
+          "rationale": "条文から名詞句を抽出し、行為の対象や主体の属性、状況、状態を分類しました。",
+          "matches": [
+            {
+              "value": "不正目的の行為",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '不正目的の行為' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "漏えいや漏洩のおそれのある事態",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '漏えいや漏洩のおそれのある事態' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "個人情報取扱事業者",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '個人情報取扱事業者' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "取得または取得予定の個人情報",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '取得または取得予定の個人情報' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "個人データとして取り扱われる予定のもの",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '個人データとして取り扱われる予定のもの' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            }
+          ],
+          "suggestions": [
+            {
+              "value": "不正目的の行為",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 不正目的の行為は既存の列と直接対応するものが見つかりません",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "漏えいや漏洩のおそれのある事態",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 漏えいや漏洩のおそれのある事態は既存の列と直接対応するものが見つかりません",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "個人情報取扱事業者",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 個人情報取扱事業者は既存の列と直接対応するものが見つかりません",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "取得または取得予定の個人情報",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取得または取得予定の個人情報は既存の列と直接対応するものが見つかりません",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "個人データとして取り扱われる予定のもの",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 個人データとして取り扱われる予定のものは既存の列と直接対応するものが見つかりません",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            }
+          ],
+          "proposals": [
+            {
+              "variable": "malicious_purpose",
+              "primitive": "passthrough",
+              "values": [
+                "不正目的の行為"
+              ],
+              "other_value_note": "条文に該当しない他の状況",
+              "comparison_kind": null,
+              "quotes": [
+                "不正の目的をもって行われたおそれがある当該個人情報取扱事業者に対する行為"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "malicious_purpose",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "data_leak_risk",
+              "primitive": "passthrough",
+              "values": [
+                "漏えいや漏洩のおそれのある事態"
+              ],
+              "other_value_note": "条文に該当しない他の状況",
+              "comparison_kind": null,
+              "quotes": [
+                "漏えい等が発生し、又は発生したおそれがある事態"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "data_leak_risk",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "subject_attribute",
+              "primitive": "passthrough",
+              "values": [
+                "個人情報取扱事業者"
+              ],
+              "other_value_note": "条文に該当しない他の主体の属性",
+              "comparison_kind": null,
+              "quotes": [
+                "個人情報取扱事業者"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "subject_attribute",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "target_data",
+              "primitive": "passthrough",
+              "values": [
+                "取得または取得予定の個人情報",
+                "個人データとして取り扱われる予定のもの"
+              ],
+              "other_value_note": "条文に該当しない他の対象",
+              "comparison_kind": null,
+              "quotes": [
+                "取得し、又は取得しようとしている個人情報",
+                "個人データとして取り扱われることが予定されているもの"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "target_data",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            }
+          ],
+          "comparison_value_hits": [],
+          "out_of_scope_hits": [],
+          "reuse_scope": [],
+          "duplicate_scope_only": false,
+          "sources_note": "sources は前段では評価しない(P39)。from は action_request、path は fact の名前(比較型は <名前>.<引数名>)を機械的に置いた**仮の値**である。取得元の根拠は、エージェントの行動要求の形(U4)が決まってから付ける",
+          "elapsed_seconds": 411.9,
+          "llm_calls": 3
+        },
+        "gates": [
+          "new_fact_unapproved",
+          "fact_value_unverified"
+        ],
+        "gate_reasons": [
+          "新規fact・既存factへの新規値・中間判定の新規出力値が未承認",
+          "fact の値の根拠の語句が条文に逐語で実在しない"
+        ]
+      },
+      "element3": {
+        "table": {
+          "decision_table_id": "dt_ppc_3_5_U04",
+          "decision_id": "decision_ppc_3_5_U04",
+          "decision_name": "脅迫可否判定",
+          "input_columns": [
+            "malicious_purpose",
+            "data_leak_risk",
+            "subject_attribute",
+            "target_data"
+          ],
+          "knowledge_sources": [
+            "ks_action_request"
+          ],
+          "rule_rows": [
+            {
+              "row_id": "id_r_ppc_3_5_U04_1",
+              "decision_table_id": "dt_ppc_3_5_U04",
+              "position": 1,
+              "conditions": {
+                "malicious_purpose": "不正目的の行為",
+                "data_leak_risk": "漏えいや漏洩のおそれのある事態",
+                "subject_attribute": "個人情報取扱事業者",
+                "target_data": "\"取得または取得予定の個人情報\",\"個人データとして取り扱われる予定のもの\""
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_1"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_U04_2",
+              "decision_table_id": "dt_ppc_3_5_U04",
+              "position": 2,
+              "conditions": {
+                "malicious_purpose": "-",
+                "data_leak_risk": "-",
+                "subject_attribute": "-",
+                "target_data": "-"
+              },
+              "outputs": {
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination"
+              }
+            }
+          ]
+        },
+        "trace": {
+          "temperature": 0.0,
+          "columns": [
+            {
+              "variable": "malicious_purpose",
+              "values": [
+                "不正目的の行為"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "不正の目的をもって行われたおそれがある当該個人情報取扱事業者に対する行為"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "不正目的の行為",
+                "その他"
+              ]
+            },
+            {
+              "variable": "data_leak_risk",
+              "values": [
+                "漏えいや漏洩のおそれのある事態"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "漏えい等が発生し、又は発生したおそれがある事態"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "漏えいや漏洩のおそれのある事態",
+                "その他"
+              ]
+            },
+            {
+              "variable": "subject_attribute",
+              "values": [
+                "個人情報取扱事業者"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "個人情報取扱事業者"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "個人情報取扱事業者",
+                "その他"
+              ]
+            },
+            {
+              "variable": "target_data",
+              "values": [
+                "取得または取得予定の個人情報",
+                "個人データとして取り扱われる予定のもの"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "取得し、又は取得しようとしている個人情報",
+                "個人データとして取り扱われることが予定されているもの"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "取得または取得予定の個人情報",
+                "個人データとして取り扱われる予定のもの",
+                "その他"
+              ]
+            }
+          ],
+          "exception_words": [],
+          "word_cue": {
+            "atypical": true,
+            "cues": [],
+            "negations": []
+          },
+          "answer": {
+            "columns": {
+              "malicious_purpose": "forbidden",
+              "data_leak_risk": "forbidden",
+              "subject_attribute": "forbidden",
+              "target_data": "forbidden"
+            },
+            "rows": [
+              {
+                "malicious_purpose": [
+                  "不正目的の行為"
+                ],
+                "data_leak_risk": [
+                  "漏えいや漏洩のおそれのある事態"
+                ],
+                "subject_attribute": [
+                  "個人情報取扱事業者"
+                ],
+                "target_data": [
+                  "取得または取得予定の個人情報",
+                  "個人データとして取り扱われる予定のもの"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "rationale": "規則だけの版(11.4節)。全列を禁止の側として、全値を1行にする",
+            "from_v018_format": false
+          },
+          "raw_answer": {
+            "columns": {
+              "malicious_purpose": "forbidden",
+              "data_leak_risk": "forbidden"
+            },
+            "rows": [
+              {
+                "malicious_purpose": [
+                  "不正目的の行為"
+                ],
+                "data_leak_risk": [
+                  "漏えいや漏洩のおそれのある事態"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "rationale": "条文は、不正目的の行為による個人データの漏えい等が発生するおそれがある場合を禁止しています。"
+          },
+          "validated": {
+            "directions": {
+              "malicious_purpose": "forbidden",
+              "data_leak_risk": "forbidden",
+              "subject_attribute": "forbidden",
+              "target_data": "forbidden"
+            },
+            "rows": [
+              {
+                "malicious_purpose": [
+                  "不正目的の行為"
+                ],
+                "data_leak_risk": [
+                  "漏えいや漏洩のおそれのある事態"
+                ],
+                "subject_attribute": [
+                  "個人情報取扱事業者"
+                ],
+                "target_data": [
+                  "取得または取得予定の個人情報",
+                  "個人データとして取り扱われる予定のもの"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "deviations": [
+              "answer_invalid"
+            ],
+            "fell_back_to_rule_only": true,
+            "invalid_reasons": [
+              "向きの欄が無い列: subject_attribute・target_data"
+            ],
+            "unreadable_directions": [],
+            "missing_directions": [
+              "subject_attribute",
+              "target_data"
+            ],
+            "unknown_row_columns": [],
+            "unknown_row_values": [],
+            "value_drops": [],
+            "invalid_level": ""
+          },
+          "build_notes": {
+            "complement_cells": [],
+            "dropped_values": [],
+            "all_wildcard_rows_dropped": 0
+          },
+          "cell_violations": [],
+          "gate_reasons": [
+            "規則だけの版と違う: 答えが読めない(規則だけの版に落とした)",
+            "答えを捨てて規則だけの版に落とした: 向きの欄が無い列: subject_attribute・target_data",
+            "語の手がかり: 否定・禁止の語が1つも無い"
+          ],
+          "rule_only": false,
+          "elapsed_seconds": 88.3,
+          "llm_calls": 1
+        },
+        "gates": [
+          "row_rule_deviation",
+          "row_word_cue_atypical"
+        ]
+      },
+      "element4": {
+        "target": {
+          "dmn_model": "ppc_3_5_U04",
+          "entry_decision_id": "decision_ppc_3_5_U04"
+        },
+        "level_determination": {
+          "atomic_fact": {
+            "covered": true,
+            "new_primitives": []
+          },
+          "intermediate": [],
+          "final": {
+            "compared_table_id": null,
+            "relation": null,
+            "action": "new_table"
+          }
+        },
+        "gates": [],
+        "gate_reasons": [],
+        "compared_candidates": [],
+        "merge_suggestion": null,
+        "routing": {
+          "action": "脅迫",
+          "kind": "concrete",
+          "abstract": false,
+          "expands_to": [],
+          "note": "具体的な Action なので、ルーティング表に自分の行を作る"
+        }
+      }
+    },
+    "elapsed_seconds": 790.0,
+    "llm_calls": {
+      "element1": 3,
+      "element2": 3,
+      "element3": 1,
+      "element4": 0
+    }
+  }
+}

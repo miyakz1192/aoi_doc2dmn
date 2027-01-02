@@ -1,0 +1,1191 @@
+{
+  "単位": "U01",
+  "文": [
+    "S041"
+  ],
+  "属する表": "要否",
+  "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S041）",
+  "字数": 138,
+  "error": null,
+  "配線": {
+    "型": true,
+    "生成器": true,
+    "止めた検査": null,
+    "判定": [
+      "decision_ppc_3_5_U01"
+    ]
+  },
+  "秒": 746.3,
+  "result": {
+    "clause_id": "ppc_3_5_U01",
+    "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S041）",
+    "ir": {
+      "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S041）",
+      "clause_text": "ただし、当該個人情報取扱事業者が、他の個人情報取扱事業者又は行政機関等から当該個人データの取扱いの全部又は一部の委託を受けた場合であって、個人情報保護委員会規則で定めるところにより、当該事態が生じた旨を当該他の個人情報取扱事業者又は行政機関等に通知したときは、この限りでない。",
+      "axis1_result": {
+        "label": "ハード制約",
+        "confidence": 1.0,
+        "rationale": "第132回の試し（②は流さず、前段の既定のラベルを置いた）",
+        "evidence_quote": "",
+        "quote_verified": true
+      },
+      "axis2_result": {
+        "label": "宣言的",
+        "confidence": 1.0,
+        "rationale": "第132回の試し（②は流さず、前段の既定のラベルを置いた）",
+        "evidence_quote": "",
+        "quote_verified": true
+      },
+      "actor": "あおい",
+      "action": {
+        "surface": "通知した",
+        "normalized": "通知",
+        "is_new": true,
+        "approved_by": null
+      },
+      "scope": "",
+      "target": {
+        "dmn_model": "ppc_3_5_U01",
+        "entry_decision_id": "decision_ppc_3_5_U01"
+      },
+      "facts": {
+        "new_facts": [
+          {
+            "variable": "personal_info_handler_role",
+            "primitive": "passthrough",
+            "possible_values": [
+              "個人情報取扱事業者"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "personal_info_handler_role"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "「その他」が指す状態の1文"
+          },
+          {
+            "variable": "third_party_or_admin_authority",
+            "primitive": "passthrough",
+            "possible_values": [
+              "他の個人情報取扱事業者または行政機関等"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "third_party_or_admin_authority"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "「その他」が指す状態の1文"
+          },
+          {
+            "variable": "data_handling_situation",
+            "primitive": "passthrough",
+            "possible_values": [
+              "個人データの取扱いの全部または一部の委託を受けた場合"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "data_handling_situation"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "「その他」が指す状態の1文"
+          },
+          {
+            "variable": "notification_by_regulation",
+            "primitive": "passthrough",
+            "possible_values": [
+              "個人情報保護委員会規則による"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "notification_by_regulation"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "「その他」が指す状態の1文"
+          },
+          {
+            "variable": "incident_notification_status",
+            "primitive": "passthrough",
+            "possible_values": [
+              "事態の発生を通知した"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "incident_notification_status"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "「その他」が指す状態の1文"
+          }
+        ],
+        "referenced_facts": [],
+        "value_additions": {}
+      },
+      "level_determination": {
+        "atomic_fact": {
+          "covered": true,
+          "new_primitives": []
+        },
+        "intermediate": [],
+        "final": {
+          "compared_table_id": null,
+          "relation": null,
+          "action": "new_table"
+        }
+      },
+      "rule_row_additions": [],
+      "new_decision_tables": [
+        {
+          "decision_table_id": "dt_ppc_3_5_U01",
+          "decision_id": "decision_ppc_3_5_U01",
+          "decision_name": "通知可否判定",
+          "input_columns": [
+            "personal_info_handler_role",
+            "third_party_or_admin_authority",
+            "data_handling_situation",
+            "notification_by_regulation",
+            "incident_notification_status"
+          ],
+          "knowledge_sources": [
+            "ks_action_request"
+          ],
+          "rule_rows": [
+            {
+              "row_id": "id_r_ppc_3_5_U01_1",
+              "decision_table_id": "dt_ppc_3_5_U01",
+              "position": 1,
+              "conditions": {
+                "personal_info_handler_role": "個人情報取扱事業者",
+                "third_party_or_admin_authority": "他の個人情報取扱事業者または行政機関等",
+                "data_handling_situation": "個人データの取扱いの全部または一部の委託を受けた場合",
+                "notification_by_regulation": "その他",
+                "incident_notification_status": "その他"
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_1"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_U01_2",
+              "decision_table_id": "dt_ppc_3_5_U01",
+              "position": 2,
+              "conditions": {
+                "personal_info_handler_role": "-",
+                "third_party_or_admin_authority": "-",
+                "data_handling_situation": "-",
+                "notification_by_regulation": "-",
+                "incident_notification_status": "-"
+              },
+              "outputs": {
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination"
+              }
+            }
+          ]
+        }
+      ],
+      "compound_fact_application": {
+        "rejected_in_primitive": false,
+        "rationale": "複合 fact は作らず、条件の組み合わせは決定表の1行の列として表す(複合fact禁止原則)。第3要素が組んだ行がそれに当たる"
+      },
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S041）",
+        "registered_by": "run_frontstage(通し運転。P63)",
+        "registered_at": "2027-01-02T08:45:17+00:00"
+      },
+      "human_review_status": "pending"
+    },
+    "human_review_status": "pending",
+    "columns": [
+      {
+        "variable": "personal_info_handler_role",
+        "values": [
+          "個人情報取扱事業者"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "当該個人情報取扱事業者"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "個人情報取扱事業者",
+          "その他"
+        ]
+      },
+      {
+        "variable": "third_party_or_admin_authority",
+        "values": [
+          "他の個人情報取扱事業者または行政機関等"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "他の個人情報取扱事業者又は行政機関等"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "他の個人情報取扱事業者または行政機関等",
+          "その他"
+        ]
+      },
+      {
+        "variable": "data_handling_situation",
+        "values": [
+          "個人データの取扱いの全部または一部の委託を受けた場合"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "当該個人データの取扱いの全部又は一部の委託を受けた場合"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "個人データの取扱いの全部または一部の委託を受けた場合",
+          "その他"
+        ]
+      },
+      {
+        "variable": "notification_by_regulation",
+        "values": [
+          "個人情報保護委員会規則による"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "個人情報保護委員会規則で定めるところにより"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "個人情報保護委員会規則による",
+          "その他"
+        ]
+      },
+      {
+        "variable": "incident_notification_status",
+        "values": [
+          "事態の発生を通知した"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "当該事態が生じた旨を通知した"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "事態の発生を通知した",
+          "その他"
+        ]
+      }
+    ],
+    "gates": [
+      "new_action_unapproved",
+      "new_fact_unapproved",
+      "fact_value_unverified",
+      "row_rule_deviation",
+      "row_exception_detected"
+    ],
+    "gate_reasons": [
+      "新規Actionが未承認",
+      "新規fact・既存factへの新規値・中間判定の新規出力値が未承認",
+      "fact の値の根拠の語句が条文に逐語で実在しない",
+      "LLM の答えが規則だけの版と違う(典型でない条文という提案)",
+      "条文に例外の語(除き・ただし・この限りでない)がある"
+    ],
+    "gates_by_element": {
+      "ir": [
+        "new_action_unapproved",
+        "new_fact_unapproved"
+      ],
+      "element2": [
+        "fact_value_unverified"
+      ],
+      "element3": [
+        "row_rule_deviation",
+        "row_exception_detected"
+      ]
+    },
+    "comparison_values": [],
+    "elements": {
+      "element1": {
+        "action": {
+          "surface": "通知した",
+          "normalized": "通知",
+          "is_new": true,
+          "approved_by": null
+        },
+        "parent_proposal": "提供",
+        "kind": "concrete",
+        "trace": {
+          "run": {
+            "temperature": 0.0,
+            "candidates": [
+              {
+                "raw": "通知した",
+                "surface": "通知した",
+                "removed_modality": [],
+                "in_clause": true,
+                "modality_found": [],
+                "core_verb": "通知"
+              }
+            ],
+            "surface": "通知した",
+            "core_verb": "通知",
+            "removed_modality": [],
+            "choice": "該当なし",
+            "reason": "動詞 '通知' と一致する過去の動詞が台帳に無い／同義語の提案も無い: 「通知」と「送信」は同じ行為とはみなされないため、既存の台帳にあるAction名に該当しません。",
+            "definition_part": "",
+            "route": "4",
+            "considered": []
+          },
+          "verb_routing": {
+            "core_verb": "通知",
+            "matches": [],
+            "compared": {
+              "送信": []
+            },
+            "reason": "動詞 '通知' と一致する過去の動詞が台帳に無い"
+          },
+          "extraction_check": {
+            "core_verb": "通知",
+            "hits": [],
+            "flagged": false,
+            "short_hits": 0
+          },
+          "synonym_judgment": {
+            "core_verb": "通知",
+            "offered": {
+              "送信": []
+            },
+            "answer": null,
+            "reason": "「通知」と「送信」は同じ行為とはみなされないため、既存の台帳にあるAction名に該当しません。",
+            "raw_answer": "該当なし",
+            "off_list": false
+          },
+          "candidates_considered": [],
+          "new_action_proposal": {
+            "name": "通知",
+            "definition": "情報を他の者に知らせる行為",
+            "kind": "concrete",
+            "parent_suggestion": "提供",
+            "basis_quotes": [
+              "当該事態が生じた旨を当該他の個人情報取扱事業者又は行政機関等に通知した"
+            ],
+            "basis_verified": [
+              true
+            ],
+            "name_modality": [],
+            "definition_modality": []
+          },
+          "duplicate_check": {
+            "closest": "送信",
+            "name_ratio": 0.0,
+            "definition_overlap": 0.057,
+            "flagged": false,
+            "reason": "しきい値を超える既存の Action は無い",
+            "thresholds": {
+              "name_ratio": 0.6,
+              "definition_overlap": 0.3,
+              "shared_suffix": 2
+            }
+          },
+          "elapsed_seconds": 169.7,
+          "llm_calls": 3
+        },
+        "gates": [
+          "new_action_unapproved"
+        ],
+        "gate_reasons": [
+          "新規Actionが未承認"
+        ]
+      },
+      "element2": {
+        "facts": {
+          "new_facts": [
+            {
+              "variable": "personal_info_handler_role",
+              "primitive": "passthrough",
+              "possible_values": [
+                "個人情報取扱事業者"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "personal_info_handler_role"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "「その他」が指す状態の1文"
+            },
+            {
+              "variable": "third_party_or_admin_authority",
+              "primitive": "passthrough",
+              "possible_values": [
+                "他の個人情報取扱事業者または行政機関等"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "third_party_or_admin_authority"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "「その他」が指す状態の1文"
+            },
+            {
+              "variable": "data_handling_situation",
+              "primitive": "passthrough",
+              "possible_values": [
+                "個人データの取扱いの全部または一部の委託を受けた場合"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "data_handling_situation"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "「その他」が指す状態の1文"
+            },
+            {
+              "variable": "notification_by_regulation",
+              "primitive": "passthrough",
+              "possible_values": [
+                "個人情報保護委員会規則による"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "notification_by_regulation"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "「その他」が指す状態の1文"
+            },
+            {
+              "variable": "incident_notification_status",
+              "primitive": "passthrough",
+              "possible_values": [
+                "事態の発生を通知した"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "incident_notification_status"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "「その他」が指す状態の1文"
+            }
+          ],
+          "referenced_facts": [],
+          "value_additions": {}
+        },
+        "values_by_fact": {
+          "personal_info_handler_role": [
+            "個人情報取扱事業者"
+          ],
+          "third_party_or_admin_authority": [
+            "他の個人情報取扱事業者または行政機関等"
+          ],
+          "data_handling_situation": [
+            "個人データの取扱いの全部または一部の委託を受けた場合"
+          ],
+          "notification_by_regulation": [
+            "個人情報保護委員会規則による"
+          ],
+          "incident_notification_status": [
+            "事態の発生を通知した"
+          ]
+        },
+        "trace": {
+          "temperature": 0.0,
+          "conditions": [
+            {
+              "quote": "当該個人情報取扱事業者",
+              "value": "個人情報取扱事業者",
+              "raw_value": "個人情報取扱事業者",
+              "kind": "主体の属性",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "他の個人情報取扱事業者又は行政機関等",
+              "value": "他の個人情報取扱事業者または行政機関等",
+              "raw_value": "他の個人情報取扱事業者または行政機関等",
+              "kind": "状況",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "当該個人データの取扱いの全部又は一部の委託を受けた場合",
+              "value": "個人データの取扱いの全部または一部の委託を受けた場合",
+              "raw_value": "個人データの取扱いの全部または一部の委託を受けた場合",
+              "kind": "状況",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "個人情報保護委員会規則で定めるところにより",
+              "value": "個人情報保護委員会規則による",
+              "raw_value": "個人情報保護委員会規則による",
+              "kind": "状況",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "当該事態が生じた旨を通知した",
+              "value": "事態の発生を通知した",
+              "raw_value": "事態の発生を通知した",
+              "kind": "状況",
+              "in_clause": false,
+              "in_context": false,
+              "context_where": "",
+              "source": "none",
+              "normalization": []
+            }
+          ],
+          "rationale": "条文から名詞句を抽出し、行為そのものや様相の語、評価の判断が必要な語、規範の語尾、行為のきっかけなどを除いた。",
+          "matches": [
+            {
+              "value": "個人情報取扱事業者",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '個人情報取扱事業者' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "他の個人情報取扱事業者または行政機関等",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '他の個人情報取扱事業者または行政機関等' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "個人データの取扱いの全部または一部の委託を受けた場合",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '個人データの取扱いの全部または一部の委託を受けた場合' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "個人情報保護委員会規則による",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '個人情報保護委員会規則による' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "事態の発生を通知した",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '事態の発生を通知した' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            }
+          ],
+          "suggestions": [
+            {
+              "value": "個人情報取扱事業者",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件の値は既存の列に直接対応するものが見つかりません。",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "他の個人情報取扱事業者または行政機関等",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件の値は既存の列に直接対応するものが見つかりません。",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "個人データの取扱いの全部または一部の委託を受けた場合",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件の値は既存の列に直接対応するものが見つかりません。",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "個人情報保護委員会規則による",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] ",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "事態の発生を通知した",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件の値は既存の列に直接対応するものが見つかりません。",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            }
+          ],
+          "proposals": [
+            {
+              "variable": "personal_info_handler_role",
+              "primitive": "passthrough",
+              "values": [
+                "個人情報取扱事業者"
+              ],
+              "other_value_note": "「その他」が指す状態の1文",
+              "comparison_kind": null,
+              "quotes": [
+                "当該個人情報取扱事業者"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "personal_info_handler_role",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "third_party_or_admin_authority",
+              "primitive": "passthrough",
+              "values": [
+                "他の個人情報取扱事業者または行政機関等"
+              ],
+              "other_value_note": "「その他」が指す状態の1文",
+              "comparison_kind": null,
+              "quotes": [
+                "他の個人情報取扱事業者又は行政機関等"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "third_party_or_admin_authority",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "data_handling_situation",
+              "primitive": "passthrough",
+              "values": [
+                "個人データの取扱いの全部または一部の委託を受けた場合"
+              ],
+              "other_value_note": "「その他」が指す状態の1文",
+              "comparison_kind": null,
+              "quotes": [
+                "当該個人データの取扱いの全部又は一部の委託を受けた場合"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "data_handling_situation",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "notification_by_regulation",
+              "primitive": "passthrough",
+              "values": [
+                "個人情報保護委員会規則による"
+              ],
+              "other_value_note": "「その他」が指す状態の1文",
+              "comparison_kind": null,
+              "quotes": [
+                "個人情報保護委員会規則で定めるところにより"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "notification_by_regulation",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "incident_notification_status",
+              "primitive": "passthrough",
+              "values": [
+                "事態の発生を通知した"
+              ],
+              "other_value_note": "「その他」が指す状態の1文",
+              "comparison_kind": null,
+              "quotes": [
+                "当該事態が生じた旨を通知した"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "incident_notification_status",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            }
+          ],
+          "comparison_value_hits": [],
+          "out_of_scope_hits": [],
+          "reuse_scope": [],
+          "duplicate_scope_only": false,
+          "sources_note": "sources は前段では評価しない(P39)。from は action_request、path は fact の名前(比較型は <名前>.<引数名>)を機械的に置いた**仮の値**である。取得元の根拠は、エージェントの行動要求の形(U4)が決まってから付ける",
+          "elapsed_seconds": 452.0,
+          "llm_calls": 3
+        },
+        "gates": [
+          "new_fact_unapproved",
+          "fact_value_unverified"
+        ],
+        "gate_reasons": [
+          "新規fact・既存factへの新規値・中間判定の新規出力値が未承認",
+          "fact の値の根拠の語句が条文に逐語で実在しない"
+        ]
+      },
+      "element3": {
+        "table": {
+          "decision_table_id": "dt_ppc_3_5_U01",
+          "decision_id": "decision_ppc_3_5_U01",
+          "decision_name": "通知可否判定",
+          "input_columns": [
+            "personal_info_handler_role",
+            "third_party_or_admin_authority",
+            "data_handling_situation",
+            "notification_by_regulation",
+            "incident_notification_status"
+          ],
+          "knowledge_sources": [
+            "ks_action_request"
+          ],
+          "rule_rows": [
+            {
+              "row_id": "id_r_ppc_3_5_U01_1",
+              "decision_table_id": "dt_ppc_3_5_U01",
+              "position": 1,
+              "conditions": {
+                "personal_info_handler_role": "個人情報取扱事業者",
+                "third_party_or_admin_authority": "他の個人情報取扱事業者または行政機関等",
+                "data_handling_situation": "個人データの取扱いの全部または一部の委託を受けた場合",
+                "notification_by_regulation": "その他",
+                "incident_notification_status": "その他"
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_1"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_U01_2",
+              "decision_table_id": "dt_ppc_3_5_U01",
+              "position": 2,
+              "conditions": {
+                "personal_info_handler_role": "-",
+                "third_party_or_admin_authority": "-",
+                "data_handling_situation": "-",
+                "notification_by_regulation": "-",
+                "incident_notification_status": "-"
+              },
+              "outputs": {
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination"
+              }
+            }
+          ]
+        },
+        "trace": {
+          "temperature": 0.0,
+          "columns": [
+            {
+              "variable": "personal_info_handler_role",
+              "values": [
+                "個人情報取扱事業者"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "当該個人情報取扱事業者"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "個人情報取扱事業者",
+                "その他"
+              ]
+            },
+            {
+              "variable": "third_party_or_admin_authority",
+              "values": [
+                "他の個人情報取扱事業者または行政機関等"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "他の個人情報取扱事業者又は行政機関等"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "他の個人情報取扱事業者または行政機関等",
+                "その他"
+              ]
+            },
+            {
+              "variable": "data_handling_situation",
+              "values": [
+                "個人データの取扱いの全部または一部の委託を受けた場合"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "当該個人データの取扱いの全部又は一部の委託を受けた場合"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "個人データの取扱いの全部または一部の委託を受けた場合",
+                "その他"
+              ]
+            },
+            {
+              "variable": "notification_by_regulation",
+              "values": [
+                "個人情報保護委員会規則による"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "個人情報保護委員会規則で定めるところにより"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "個人情報保護委員会規則による",
+                "その他"
+              ]
+            },
+            {
+              "variable": "incident_notification_status",
+              "values": [
+                "事態の発生を通知した"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "当該事態が生じた旨を通知した"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "事態の発生を通知した",
+                "その他"
+              ]
+            }
+          ],
+          "exception_words": [
+            "ただし",
+            "この限りでない"
+          ],
+          "word_cue": {
+            "atypical": false,
+            "cues": [],
+            "negations": [
+              "ない"
+            ]
+          },
+          "answer": {
+            "columns": {
+              "personal_info_handler_role": "forbidden",
+              "third_party_or_admin_authority": "forbidden",
+              "data_handling_situation": "forbidden",
+              "notification_by_regulation": "required",
+              "incident_notification_status": "required"
+            },
+            "rows": [
+              {
+                "personal_info_handler_role": [
+                  "個人情報取扱事業者"
+                ],
+                "third_party_or_admin_authority": [
+                  "他の個人情報取扱事業者または行政機関等"
+                ],
+                "data_handling_situation": [
+                  "個人データの取扱いの全部または一部の委託を受けた場合"
+                ],
+                "notification_by_regulation": [
+                  "個人情報保護委員会規則による"
+                ],
+                "incident_notification_status": [
+                  "事態の発生を通知した"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "rationale": "条文は特定の条件下で、個人情報取扱事業者が他の事業者や行政機関に通知を行った場合について述べており、その条件が全て揃っているときには禁止の対象となります。",
+            "from_v018_format": false
+          },
+          "raw_answer": {
+            "columns": {
+              "personal_info_handler_role": "forbidden",
+              "third_party_or_admin_authority": "forbidden",
+              "data_handling_situation": "forbidden",
+              "notification_by_regulation": "required",
+              "incident_notification_status": "required"
+            },
+            "rows": [
+              {
+                "personal_info_handler_role": [
+                  "個人情報取扱事業者"
+                ],
+                "third_party_or_admin_authority": [
+                  "他の個人情報取扱事業者または行政機関等"
+                ],
+                "data_handling_situation": [
+                  "個人データの取扱いの全部または一部の委託を受けた場合"
+                ],
+                "notification_by_regulation": [
+                  "個人情報保護委員会規則による"
+                ],
+                "incident_notification_status": [
+                  "事態の発生を通知した"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "rationale": "条文は特定の条件下で、個人情報取扱事業者が他の事業者や行政機関に通知を行った場合について述べており、その条件が全て揃っているときには禁止の対象となります。"
+          },
+          "validated": {
+            "directions": {
+              "personal_info_handler_role": "forbidden",
+              "third_party_or_admin_authority": "forbidden",
+              "data_handling_situation": "forbidden",
+              "notification_by_regulation": "required",
+              "incident_notification_status": "required"
+            },
+            "rows": [
+              {
+                "personal_info_handler_role": [
+                  "個人情報取扱事業者"
+                ],
+                "third_party_or_admin_authority": [
+                  "他の個人情報取扱事業者または行政機関等"
+                ],
+                "data_handling_situation": [
+                  "個人データの取扱いの全部または一部の委託を受けた場合"
+                ],
+                "notification_by_regulation": [
+                  "個人情報保護委員会規則による"
+                ],
+                "incident_notification_status": [
+                  "事態の発生を通知した"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "deviations": [
+              "required_column"
+            ],
+            "fell_back_to_rule_only": false,
+            "invalid_reasons": [],
+            "unreadable_directions": [],
+            "missing_directions": [],
+            "unknown_row_columns": [],
+            "unknown_row_values": [],
+            "value_drops": [],
+            "invalid_level": ""
+          },
+          "build_notes": {
+            "complement_cells": [
+              {
+                "variable": "notification_by_regulation",
+                "required": [
+                  "個人情報保護委員会規則による"
+                ],
+                "cell": [
+                  "その他"
+                ]
+              },
+              {
+                "variable": "incident_notification_status",
+                "required": [
+                  "事態の発生を通知した"
+                ],
+                "cell": [
+                  "その他"
+                ]
+              }
+            ],
+            "dropped_values": [],
+            "all_wildcard_rows_dropped": 0
+          },
+          "cell_violations": [],
+          "gate_reasons": [
+            "規則だけの版と違う: 必要な側の列がある",
+            "例外の語: ただし・この限りでない"
+          ],
+          "rule_only": false,
+          "elapsed_seconds": 124.6,
+          "llm_calls": 1
+        },
+        "gates": [
+          "row_rule_deviation",
+          "row_exception_detected"
+        ]
+      },
+      "element4": {
+        "target": {
+          "dmn_model": "ppc_3_5_U01",
+          "entry_decision_id": "decision_ppc_3_5_U01"
+        },
+        "level_determination": {
+          "atomic_fact": {
+            "covered": true,
+            "new_primitives": []
+          },
+          "intermediate": [],
+          "final": {
+            "compared_table_id": null,
+            "relation": null,
+            "action": "new_table"
+          }
+        },
+        "gates": [],
+        "gate_reasons": [],
+        "compared_candidates": [],
+        "merge_suggestion": null,
+        "routing": {
+          "action": "通知",
+          "kind": "concrete",
+          "abstract": false,
+          "expands_to": [],
+          "note": "具体的な Action なので、ルーティング表に自分の行を作る"
+        }
+      }
+    },
+    "elapsed_seconds": 746.3,
+    "llm_calls": {
+      "element1": 3,
+      "element2": 3,
+      "element3": 1,
+      "element4": 0
+    }
+  }
+}

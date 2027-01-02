@@ -1,0 +1,916 @@
+{
+  "単位": "U11",
+  "文": [
+    "S116"
+  ],
+  "属する表": "義務者",
+  "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S116）",
+  "字数": 156,
+  "error": null,
+  "配線": {
+    "型": true,
+    "生成器": true,
+    "止めた検査": null,
+    "判定": [
+      "decision_ppc_3_5_U11"
+    ]
+  },
+  "秒": 628.3,
+  "result": {
+    "clause_id": "ppc_3_5_U11",
+    "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S116）",
+    "ir": {
+      "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S116）",
+      "clause_text": "委託先は、個人情報保護委員会（個人情報保護委員会が法第150条第1項の規定により報告を受理する権限を事業所管大臣に委任している場合には、当該事業所管大臣）への報告義務を負っている委託元に対し、3-5-3-3（1）から（9）までに掲げる事項のうち、その時点で把握しているものを通知したときは、報告義務を免除される。",
+      "axis1_result": {
+        "label": "ハード制約",
+        "confidence": 1.0,
+        "rationale": "第132回の試し（②は流さず、前段の既定のラベルを置いた）",
+        "evidence_quote": "",
+        "quote_verified": true
+      },
+      "axis2_result": {
+        "label": "宣言的",
+        "confidence": 1.0,
+        "rationale": "第132回の試し（②は流さず、前段の既定のラベルを置いた）",
+        "evidence_quote": "",
+        "quote_verified": true
+      },
+      "actor": "あおい",
+      "action": {
+        "surface": "通知",
+        "normalized": "通知",
+        "is_new": true,
+        "approved_by": null
+      },
+      "scope": "",
+      "target": {
+        "dmn_model": "ppc_3_5_U11",
+        "entry_decision_id": "decision_ppc_3_5_U11"
+      },
+      "facts": {
+        "new_facts": [
+          {
+            "variable": "trustee_attribute",
+            "primitive": "passthrough",
+            "possible_values": [
+              "委託先"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "trustee_attribute"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "条文に記載された主体属性以外の状態"
+          },
+          {
+            "variable": "current_knowledge_status",
+            "primitive": "passthrough",
+            "possible_values": [
+              "その時点での把握済み事項"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "current_knowledge_status"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "条文に記載された状態以外の状態"
+          }
+        ],
+        "referenced_facts": [],
+        "value_additions": {}
+      },
+      "level_determination": {
+        "atomic_fact": {
+          "covered": true,
+          "new_primitives": []
+        },
+        "intermediate": [],
+        "final": {
+          "compared_table_id": null,
+          "relation": null,
+          "action": "new_table"
+        }
+      },
+      "rule_row_additions": [],
+      "new_decision_tables": [
+        {
+          "decision_table_id": "dt_ppc_3_5_U11",
+          "decision_id": "decision_ppc_3_5_U11",
+          "decision_name": "通知可否判定",
+          "input_columns": [
+            "trustee_attribute",
+            "current_knowledge_status"
+          ],
+          "knowledge_sources": [
+            "ks_action_request"
+          ],
+          "rule_rows": [
+            {
+              "row_id": "id_r_ppc_3_5_U11_1",
+              "decision_table_id": "dt_ppc_3_5_U11",
+              "position": 1,
+              "conditions": {
+                "trustee_attribute": "委託先",
+                "current_knowledge_status": "-"
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_1"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_U11_2",
+              "decision_table_id": "dt_ppc_3_5_U11",
+              "position": 2,
+              "conditions": {
+                "trustee_attribute": "-",
+                "current_knowledge_status": "その他"
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_2"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_U11_3",
+              "decision_table_id": "dt_ppc_3_5_U11",
+              "position": 3,
+              "conditions": {
+                "trustee_attribute": "-",
+                "current_knowledge_status": "-"
+              },
+              "outputs": {
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination"
+              }
+            }
+          ]
+        }
+      ],
+      "compound_fact_application": {
+        "rejected_in_primitive": false,
+        "rationale": "複合 fact は作らず、条件の組み合わせは決定表の1行の列として表す(複合fact禁止原則)。第3要素が組んだ行がそれに当たる"
+      },
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S116）",
+        "registered_by": "run_frontstage(通し運転。P63)",
+        "registered_at": "2027-01-02T10:19:58+00:00"
+      },
+      "human_review_status": "pending"
+    },
+    "human_review_status": "pending",
+    "columns": [
+      {
+        "variable": "trustee_attribute",
+        "values": [
+          "委託先"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "委託先"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "委託先",
+          "その他"
+        ]
+      },
+      {
+        "variable": "current_knowledge_status",
+        "values": [
+          "その時点での把握済み事項"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "その時点で把握しているもの"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "その時点での把握済み事項",
+          "その他"
+        ]
+      }
+    ],
+    "gates": [
+      "new_action_unapproved",
+      "new_fact_unapproved",
+      "action_surface_ambiguous",
+      "fact_value_unverified",
+      "row_rule_deviation",
+      "row_multi_norm",
+      "row_word_cue_atypical"
+    ],
+    "gate_reasons": [
+      "新規Actionが未承認",
+      "新規fact・既存factへの新規値・中間判定の新規出力値が未承認",
+      "行為の語句の候補が2つ出た(どちらが規制の対象か)",
+      "fact の値の根拠の語句が条文に逐語で実在しない",
+      "LLM の答えが規則だけの版と違う(典型でない条文という提案)",
+      "別々の条件の組み合わせを規制していると判定し、行を分けた",
+      "条文の語の手がかりが「典型でない」と判定した(11.8節)"
+    ],
+    "gates_by_element": {
+      "ir": [
+        "new_action_unapproved",
+        "new_fact_unapproved"
+      ],
+      "element1": [
+        "action_surface_ambiguous"
+      ],
+      "element2": [
+        "fact_value_unverified"
+      ],
+      "element3": [
+        "row_rule_deviation",
+        "row_multi_norm",
+        "row_word_cue_atypical"
+      ]
+    },
+    "comparison_values": [],
+    "elements": {
+      "element1": {
+        "action": {
+          "surface": "通知",
+          "normalized": "通知",
+          "is_new": true,
+          "approved_by": null
+        },
+        "parent_proposal": "提供",
+        "kind": "concrete",
+        "trace": {
+          "run": {
+            "temperature": 0.0,
+            "candidates": [
+              {
+                "raw": "通知",
+                "surface": "通知",
+                "removed_modality": [],
+                "in_clause": true,
+                "modality_found": [],
+                "core_verb": "通知"
+              },
+              {
+                "raw": "報告",
+                "surface": "報告",
+                "removed_modality": [],
+                "in_clause": true,
+                "modality_found": [],
+                "core_verb": "報告"
+              }
+            ],
+            "surface": "通知",
+            "core_verb": "通知",
+            "removed_modality": [],
+            "choice": "該当なし",
+            "reason": "動詞 '通知' と一致する過去の動詞が台帳に無い／同義語の提案も無い: 「通知」と「送信」は同じ行為とはみなされないため、既存の台帳にあるAction名に該当しません。",
+            "definition_part": "",
+            "route": "4",
+            "considered": []
+          },
+          "verb_routing": {
+            "core_verb": "通知",
+            "matches": [],
+            "compared": {
+              "送信": []
+            },
+            "reason": "動詞 '通知' と一致する過去の動詞が台帳に無い"
+          },
+          "extraction_check": {
+            "core_verb": "通知",
+            "hits": [],
+            "flagged": false,
+            "short_hits": 0
+          },
+          "synonym_judgment": {
+            "core_verb": "通知",
+            "offered": {
+              "送信": []
+            },
+            "answer": null,
+            "reason": "「通知」と「送信」は同じ行為とはみなされないため、既存の台帳にあるAction名に該当しません。",
+            "raw_answer": "該当なし",
+            "off_list": false
+          },
+          "candidates_considered": [],
+          "new_action_proposal": {
+            "name": "通知",
+            "definition": "情報を相手方に知らせる行為",
+            "kind": "concrete",
+            "parent_suggestion": "提供",
+            "basis_quotes": [
+              "3-5-3-3（1）から（9）までに掲げる事項のうち、その時点で把握しているものを通知"
+            ],
+            "basis_verified": [
+              true
+            ],
+            "name_modality": [],
+            "definition_modality": []
+          },
+          "duplicate_check": {
+            "closest": "送信",
+            "name_ratio": 0.0,
+            "definition_overlap": 0.057,
+            "flagged": false,
+            "reason": "しきい値を超える既存の Action は無い",
+            "thresholds": {
+              "name_ratio": 0.6,
+              "definition_overlap": 0.3,
+              "shared_suffix": 2
+            }
+          },
+          "elapsed_seconds": 160.8,
+          "llm_calls": 3
+        },
+        "gates": [
+          "new_action_unapproved",
+          "action_surface_ambiguous"
+        ],
+        "gate_reasons": [
+          "新規Actionが未承認",
+          "行為の語句の候補が2つ出た(どちらが規制の対象か)"
+        ]
+      },
+      "element2": {
+        "facts": {
+          "new_facts": [
+            {
+              "variable": "trustee_attribute",
+              "primitive": "passthrough",
+              "possible_values": [
+                "委託先"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "trustee_attribute"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "条文に記載された主体属性以外の状態"
+            },
+            {
+              "variable": "current_knowledge_status",
+              "primitive": "passthrough",
+              "possible_values": [
+                "その時点での把握済み事項"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "current_knowledge_status"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "条文に記載された状態以外の状態"
+            }
+          ],
+          "referenced_facts": [],
+          "value_additions": {}
+        },
+        "values_by_fact": {
+          "trustee_attribute": [
+            "委託先"
+          ],
+          "current_knowledge_status": [
+            "その時点での把握済み事項"
+          ]
+        },
+        "trace": {
+          "temperature": 0.0,
+          "conditions": [
+            {
+              "quote": "委託先",
+              "value": "委託先",
+              "raw_value": "委託先",
+              "kind": "主体の属性",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "個人情報保護委員会（個人情報保護委員会が法第150条第1項の規定により報告を受理する権限を事業所管大臣に委任している場合には、当該事業所管大臣）",
+              "value": "個人情報保護委員会または事業所管大臣",
+              "raw_value": "個人情報保護委員会または事業所管大臣",
+              "kind": "主体の属性",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "3-5-3-3（1）から（9）までに掲げる事項",
+              "value": "3-5-3-3からまでの事項",
+              "raw_value": "3-5-3-3（1）から（9）までの事項",
+              "kind": "対象",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": [
+                "括弧の除去"
+              ]
+            },
+            {
+              "quote": "その時点で把握しているもの",
+              "value": "その時点での把握済み事項",
+              "raw_value": "その時点での把握済み事項",
+              "kind": "状態",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            }
+          ],
+          "rationale": "条文の内容を分析し、名詞句や属性、状況、状態を抽出しました。",
+          "matches": [
+            {
+              "value": "委託先",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '委託先' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "個人情報保護委員会または事業所管大臣",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '個人情報保護委員会または事業所管大臣' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "3-5-3-3からまでの事項",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '3-5-3-3からまでの事項' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "その時点での把握済み事項",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 'その時点での把握済み事項' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            }
+          ],
+          "suggestions": [
+            {
+              "value": "委託先",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件の値が既存の列に直接対応するものが見つかりません。",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "個人情報保護委員会または事業所管大臣",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件の値が既存の列に直接対応するものが見つかりません。",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "3-5-3-3からまでの事項",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件の値が既存の列に直接対応するものが見つかりません。",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "その時点での把握済み事項",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件の値が既存の列に直接対応するものが見つかりません。",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            }
+          ],
+          "proposals": [
+            {
+              "variable": "trustee_attribute",
+              "primitive": "passthrough",
+              "values": [
+                "委託先"
+              ],
+              "other_value_note": "条文に記載された主体属性以外の状態",
+              "comparison_kind": null,
+              "quotes": [
+                "委託先"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "trustee_attribute",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "authority_attribute",
+              "primitive": "passthrough",
+              "values": [],
+              "other_value_note": "条文に記載された主体属性以外の状態",
+              "comparison_kind": null,
+              "quotes": [],
+              "dropped_values": [
+                "個人情報保護委員会",
+                "事業所管大臣"
+              ],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "authority_attribute",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "notification_item",
+              "primitive": "passthrough",
+              "values": [],
+              "other_value_note": "条文に記載された通知対象以外の状態",
+              "comparison_kind": null,
+              "quotes": [],
+              "dropped_values": [
+                "3-5-3-3からまでに掲げる事項"
+              ],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "notification_item",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "current_knowledge_status",
+              "primitive": "passthrough",
+              "values": [
+                "その時点での把握済み事項"
+              ],
+              "other_value_note": "条文に記載された状態以外の状態",
+              "comparison_kind": null,
+              "quotes": [
+                "その時点で把握しているもの"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "current_knowledge_status",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            }
+          ],
+          "comparison_value_hits": [],
+          "out_of_scope_hits": [],
+          "reuse_scope": [],
+          "duplicate_scope_only": false,
+          "sources_note": "sources は前段では評価しない(P39)。from は action_request、path は fact の名前(比較型は <名前>.<引数名>)を機械的に置いた**仮の値**である。取得元の根拠は、エージェントの行動要求の形(U4)が決まってから付ける",
+          "elapsed_seconds": 383.5,
+          "llm_calls": 3
+        },
+        "gates": [
+          "new_fact_unapproved",
+          "fact_value_unverified"
+        ],
+        "gate_reasons": [
+          "新規fact・既存factへの新規値・中間判定の新規出力値が未承認",
+          "fact の値の根拠の語句が条文に逐語で実在しない"
+        ]
+      },
+      "element3": {
+        "table": {
+          "decision_table_id": "dt_ppc_3_5_U11",
+          "decision_id": "decision_ppc_3_5_U11",
+          "decision_name": "通知可否判定",
+          "input_columns": [
+            "trustee_attribute",
+            "current_knowledge_status"
+          ],
+          "knowledge_sources": [
+            "ks_action_request"
+          ],
+          "rule_rows": [
+            {
+              "row_id": "id_r_ppc_3_5_U11_1",
+              "decision_table_id": "dt_ppc_3_5_U11",
+              "position": 1,
+              "conditions": {
+                "trustee_attribute": "委託先",
+                "current_knowledge_status": "-"
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_1"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_U11_2",
+              "decision_table_id": "dt_ppc_3_5_U11",
+              "position": 2,
+              "conditions": {
+                "trustee_attribute": "-",
+                "current_knowledge_status": "その他"
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_2"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_U11_3",
+              "decision_table_id": "dt_ppc_3_5_U11",
+              "position": 3,
+              "conditions": {
+                "trustee_attribute": "-",
+                "current_knowledge_status": "-"
+              },
+              "outputs": {
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination"
+              }
+            }
+          ]
+        },
+        "trace": {
+          "temperature": 0.0,
+          "columns": [
+            {
+              "variable": "trustee_attribute",
+              "values": [
+                "委託先"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "委託先"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "委託先",
+                "その他"
+              ]
+            },
+            {
+              "variable": "current_knowledge_status",
+              "values": [
+                "その時点での把握済み事項"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "その時点で把握しているもの"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "その時点での把握済み事項",
+                "その他"
+              ]
+            }
+          ],
+          "exception_words": [],
+          "word_cue": {
+            "atypical": true,
+            "cues": [
+              "場合には"
+            ],
+            "negations": []
+          },
+          "answer": {
+            "columns": {
+              "trustee_attribute": "forbidden",
+              "current_knowledge_status": "required"
+            },
+            "rows": [
+              {
+                "trustee_attribute": [
+                  "委託先"
+                ]
+              },
+              {
+                "current_knowledge_status": [
+                  "その時点での把握済み事項"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "rationale": "条文は、委託先が特定の条件下で通知を行った場合に報告義務を免除するという内容であり、禁止ではなく免除の条件を述べている。",
+            "from_v018_format": false
+          },
+          "raw_answer": {
+            "columns": {
+              "trustee_attribute": "forbidden",
+              "current_knowledge_status": "required"
+            },
+            "rows": [
+              {
+                "trustee_attribute": [
+                  "委託先"
+                ]
+              },
+              {
+                "current_knowledge_status": [
+                  "その時点での把握済み事項"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "rationale": "条文は、委託先が特定の条件下で通知を行った場合に報告義務を免除するという内容であり、禁止ではなく免除の条件を述べている。"
+          },
+          "validated": {
+            "directions": {
+              "trustee_attribute": "forbidden",
+              "current_knowledge_status": "required"
+            },
+            "rows": [
+              {
+                "trustee_attribute": [
+                  "委託先"
+                ]
+              },
+              {
+                "current_knowledge_status": [
+                  "その時点での把握済み事項"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "deviations": [
+              "required_column",
+              "multi_row"
+            ],
+            "fell_back_to_rule_only": false,
+            "invalid_reasons": [],
+            "unreadable_directions": [],
+            "missing_directions": [],
+            "unknown_row_columns": [],
+            "unknown_row_values": [],
+            "value_drops": [],
+            "invalid_level": ""
+          },
+          "build_notes": {
+            "complement_cells": [
+              {
+                "variable": "current_knowledge_status",
+                "required": [
+                  "その時点での把握済み事項"
+                ],
+                "cell": [
+                  "その他"
+                ]
+              }
+            ],
+            "dropped_values": [],
+            "all_wildcard_rows_dropped": 0
+          },
+          "cell_violations": [],
+          "gate_reasons": [
+            "規則だけの版と違う: 必要な側の列がある・行を2つ以上に分けた",
+            "制限的な行が2行",
+            "語の手がかり: 場合には"
+          ],
+          "rule_only": false,
+          "elapsed_seconds": 84.0,
+          "llm_calls": 1
+        },
+        "gates": [
+          "row_rule_deviation",
+          "row_multi_norm",
+          "row_word_cue_atypical"
+        ]
+      },
+      "element4": {
+        "target": {
+          "dmn_model": "ppc_3_5_U11",
+          "entry_decision_id": "decision_ppc_3_5_U11"
+        },
+        "level_determination": {
+          "atomic_fact": {
+            "covered": true,
+            "new_primitives": []
+          },
+          "intermediate": [],
+          "final": {
+            "compared_table_id": null,
+            "relation": null,
+            "action": "new_table"
+          }
+        },
+        "gates": [],
+        "gate_reasons": [],
+        "compared_candidates": [],
+        "merge_suggestion": null,
+        "routing": {
+          "action": "通知",
+          "kind": "concrete",
+          "abstract": false,
+          "expands_to": [],
+          "note": "具体的な Action なので、ルーティング表に自分の行を作る"
+        }
+      }
+    },
+    "elapsed_seconds": 628.3,
+    "llm_calls": {
+      "element1": 3,
+      "element2": 3,
+      "element3": 1,
+      "element4": 0
+    }
+  }
+}

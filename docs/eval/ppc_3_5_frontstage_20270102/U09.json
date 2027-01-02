@@ -1,0 +1,1030 @@
+{
+  "単位": "U09",
+  "文": [
+    "S082"
+  ],
+  "属する表": "義務者",
+  "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S082）",
+  "字数": 28,
+  "error": null,
+  "配線": {
+    "型": true,
+    "生成器": true,
+    "止めた検査": null,
+    "判定": [
+      "decision_ppc_3_5_U09"
+    ]
+  },
+  "秒": 519.2,
+  "result": {
+    "clause_id": "ppc_3_5_U09",
+    "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S082）",
+    "ir": {
+      "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S082）",
+      "clause_text": "この場合、委託元及び委託先の連名で報告することができる。",
+      "axis1_result": {
+        "label": "ハード制約",
+        "confidence": 1.0,
+        "rationale": "第132回の試し（②は流さず、前段の既定のラベルを置いた）",
+        "evidence_quote": "",
+        "quote_verified": true
+      },
+      "axis2_result": {
+        "label": "宣言的",
+        "confidence": 1.0,
+        "rationale": "第132回の試し（②は流さず、前段の既定のラベルを置いた）",
+        "evidence_quote": "",
+        "quote_verified": true
+      },
+      "actor": "あおい",
+      "action": {
+        "surface": "報告することができる",
+        "normalized": "報告",
+        "is_new": true,
+        "approved_by": null
+      },
+      "scope": "",
+      "target": {
+        "dmn_model": "ppc_3_5_U09",
+        "entry_decision_id": "decision_ppc_3_5_U09"
+      },
+      "facts": {
+        "new_facts": [
+          {
+            "variable": "delegation_origin",
+            "primitive": "passthrough",
+            "possible_values": [
+              "委託元"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "delegation_origin"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "「その他」が指す状態の1文"
+          },
+          {
+            "variable": "conjunction",
+            "primitive": "passthrough",
+            "possible_values": [
+              "及び"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "conjunction"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "「その他」が指す状態の1文"
+          },
+          {
+            "variable": "delegation_destination",
+            "primitive": "passthrough",
+            "possible_values": [
+              "委託先"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "delegation_destination"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "「その他」が指す状態の1文"
+          },
+          {
+            "variable": "reporting_method",
+            "primitive": "passthrough",
+            "possible_values": [
+              "連名"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "reporting_method"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "「その他」が指す状態の1文"
+          }
+        ],
+        "referenced_facts": [],
+        "value_additions": {}
+      },
+      "level_determination": {
+        "atomic_fact": {
+          "covered": true,
+          "new_primitives": []
+        },
+        "intermediate": [],
+        "final": {
+          "compared_table_id": null,
+          "relation": null,
+          "action": "new_table"
+        }
+      },
+      "rule_row_additions": [],
+      "new_decision_tables": [
+        {
+          "decision_table_id": "dt_ppc_3_5_U09",
+          "decision_id": "decision_ppc_3_5_U09",
+          "decision_name": "報告可否判定",
+          "input_columns": [
+            "delegation_origin",
+            "conjunction",
+            "delegation_destination",
+            "reporting_method"
+          ],
+          "knowledge_sources": [
+            "ks_action_request"
+          ],
+          "rule_rows": [
+            {
+              "row_id": "id_r_ppc_3_5_U09_1",
+              "decision_table_id": "dt_ppc_3_5_U09",
+              "position": 1,
+              "conditions": {
+                "delegation_origin": "その他",
+                "conjunction": "及び",
+                "delegation_destination": "その他",
+                "reporting_method": "連名"
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_1"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_U09_2",
+              "decision_table_id": "dt_ppc_3_5_U09",
+              "position": 2,
+              "conditions": {
+                "delegation_origin": "-",
+                "conjunction": "-",
+                "delegation_destination": "-",
+                "reporting_method": "-"
+              },
+              "outputs": {
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination"
+              }
+            }
+          ]
+        }
+      ],
+      "compound_fact_application": {
+        "rejected_in_primitive": false,
+        "rationale": "複合 fact は作らず、条件の組み合わせは決定表の1行の列として表す(複合fact禁止原則)。第3要素が組んだ行がそれに当たる"
+      },
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S082）",
+        "registered_by": "run_frontstage(通し運転。P63)",
+        "registered_at": "2027-01-02T10:00:48+00:00"
+      },
+      "human_review_status": "pending"
+    },
+    "human_review_status": "pending",
+    "columns": [
+      {
+        "variable": "delegation_origin",
+        "values": [
+          "委託元"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "委託元"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "委託元",
+          "その他"
+        ]
+      },
+      {
+        "variable": "conjunction",
+        "values": [
+          "及び"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "及び"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "及び",
+          "その他"
+        ]
+      },
+      {
+        "variable": "delegation_destination",
+        "values": [
+          "委託先"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "委託先"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "委託先",
+          "その他"
+        ]
+      },
+      {
+        "variable": "reporting_method",
+        "values": [
+          "連名"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "連名で報告することができる"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "連名",
+          "その他"
+        ]
+      }
+    ],
+    "gates": [
+      "new_action_unapproved",
+      "new_fact_unapproved",
+      "row_rule_deviation",
+      "row_word_cue_atypical"
+    ],
+    "gate_reasons": [
+      "新規Actionが未承認",
+      "新規fact・既存factへの新規値・中間判定の新規出力値が未承認",
+      "LLM の答えが規則だけの版と違う(典型でない条文という提案)",
+      "条文の語の手がかりが「典型でない」と判定した(11.8節)"
+    ],
+    "gates_by_element": {
+      "ir": [
+        "new_action_unapproved",
+        "new_fact_unapproved"
+      ],
+      "element3": [
+        "row_rule_deviation",
+        "row_word_cue_atypical"
+      ]
+    },
+    "comparison_values": [],
+    "elements": {
+      "element1": {
+        "action": {
+          "surface": "報告することができる",
+          "normalized": "報告",
+          "is_new": true,
+          "approved_by": null
+        },
+        "parent_proposal": null,
+        "kind": "concrete",
+        "trace": {
+          "run": {
+            "temperature": 0.0,
+            "candidates": [
+              {
+                "raw": "報告することができる",
+                "surface": "報告することができる",
+                "removed_modality": [],
+                "in_clause": true,
+                "modality_found": [],
+                "core_verb": "報告"
+              }
+            ],
+            "surface": "報告することができる",
+            "core_verb": "報告",
+            "removed_modality": [],
+            "choice": "該当なし",
+            "reason": "動詞 '報告' と一致する過去の動詞が台帳に無い／同義語の提案も無い: 「報告」はAction台帳の「送信」と同じ行為とはみなされません。",
+            "definition_part": "",
+            "route": "4",
+            "considered": []
+          },
+          "verb_routing": {
+            "core_verb": "報告",
+            "matches": [],
+            "compared": {
+              "送信": []
+            },
+            "reason": "動詞 '報告' と一致する過去の動詞が台帳に無い"
+          },
+          "extraction_check": {
+            "core_verb": "報告",
+            "hits": [],
+            "flagged": false,
+            "short_hits": 0
+          },
+          "synonym_judgment": {
+            "core_verb": "報告",
+            "offered": {
+              "送信": []
+            },
+            "answer": null,
+            "reason": "「報告」はAction台帳の「送信」と同じ行為とはみなされません。",
+            "raw_answer": "該当なし",
+            "off_list": false
+          },
+          "candidates_considered": [],
+          "new_action_proposal": {
+            "name": "報告",
+            "definition": "情報を文書や口頭で伝えること。",
+            "kind": "concrete",
+            "parent_suggestion": null,
+            "basis_quotes": [
+              "報告することができる"
+            ],
+            "basis_verified": [
+              true
+            ],
+            "name_modality": [],
+            "definition_modality": []
+          },
+          "duplicate_check": {
+            "closest": "送信",
+            "name_ratio": 0.0,
+            "definition_overlap": 0.114,
+            "flagged": false,
+            "reason": "しきい値を超える既存の Action は無い",
+            "thresholds": {
+              "name_ratio": 0.6,
+              "definition_overlap": 0.3,
+              "shared_suffix": 2
+            }
+          },
+          "elapsed_seconds": 105.2,
+          "llm_calls": 3
+        },
+        "gates": [
+          "new_action_unapproved"
+        ],
+        "gate_reasons": [
+          "新規Actionが未承認"
+        ]
+      },
+      "element2": {
+        "facts": {
+          "new_facts": [
+            {
+              "variable": "delegation_origin",
+              "primitive": "passthrough",
+              "possible_values": [
+                "委託元"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "delegation_origin"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "「その他」が指す状態の1文"
+            },
+            {
+              "variable": "conjunction",
+              "primitive": "passthrough",
+              "possible_values": [
+                "及び"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "conjunction"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "「その他」が指す状態の1文"
+            },
+            {
+              "variable": "delegation_destination",
+              "primitive": "passthrough",
+              "possible_values": [
+                "委託先"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "delegation_destination"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "「その他」が指す状態の1文"
+            },
+            {
+              "variable": "reporting_method",
+              "primitive": "passthrough",
+              "possible_values": [
+                "連名"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "reporting_method"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "「その他」が指す状態の1文"
+            }
+          ],
+          "referenced_facts": [],
+          "value_additions": {}
+        },
+        "values_by_fact": {
+          "delegation_origin": [
+            "委託元"
+          ],
+          "conjunction": [
+            "及び"
+          ],
+          "delegation_destination": [
+            "委託先"
+          ],
+          "reporting_method": [
+            "連名"
+          ]
+        },
+        "trace": {
+          "temperature": 0.0,
+          "conditions": [
+            {
+              "quote": "委託元",
+              "value": "委託元",
+              "raw_value": "委託元",
+              "kind": "主体の属性",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "及び",
+              "value": "及び",
+              "raw_value": "及び",
+              "kind": "状況",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "委託先",
+              "value": "委託先",
+              "raw_value": "委託先",
+              "kind": "主体の属性",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "連名で報告することができる",
+              "value": "連名",
+              "raw_value": "連名",
+              "kind": "状況",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            }
+          ],
+          "rationale": "手順Aでは条文本文から名詞句を候補として全て抽出し、その後手順Bで行為そのものや様相の語などを除きました。並びが「及び」で表されているため、それぞれの項を別々に出しています。",
+          "matches": [
+            {
+              "value": "委託元",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '委託元' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "及び",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '及び' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "委託先",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '委託先' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "連名",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '連名' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            }
+          ],
+          "suggestions": [
+            {
+              "value": "委託元",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件値が既存の列に対応するものがないため",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "及び",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件値が既存の列に対応するものがないため",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "委託先",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件値が既存の列に対応するものがないため",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "連名",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件値が既存の列に対応するものがないため",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            }
+          ],
+          "proposals": [
+            {
+              "variable": "delegation_origin",
+              "primitive": "passthrough",
+              "values": [
+                "委託元"
+              ],
+              "other_value_note": "「その他」が指す状態の1文",
+              "comparison_kind": null,
+              "quotes": [
+                "委託元"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "delegation_origin",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "conjunction",
+              "primitive": "passthrough",
+              "values": [
+                "及び"
+              ],
+              "other_value_note": "「その他」が指す状態の1文",
+              "comparison_kind": null,
+              "quotes": [
+                "及び"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "conjunction",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "delegation_destination",
+              "primitive": "passthrough",
+              "values": [
+                "委託先"
+              ],
+              "other_value_note": "「その他」が指す状態の1文",
+              "comparison_kind": null,
+              "quotes": [
+                "委託先"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "delegation_destination",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "reporting_method",
+              "primitive": "passthrough",
+              "values": [
+                "連名"
+              ],
+              "other_value_note": "「その他」が指す状態の1文",
+              "comparison_kind": null,
+              "quotes": [
+                "連名で報告することができる"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "reporting_method",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            }
+          ],
+          "comparison_value_hits": [],
+          "out_of_scope_hits": [],
+          "reuse_scope": [],
+          "duplicate_scope_only": false,
+          "sources_note": "sources は前段では評価しない(P39)。from は action_request、path は fact の名前(比較型は <名前>.<引数名>)を機械的に置いた**仮の値**である。取得元の根拠は、エージェントの行動要求の形(U4)が決まってから付ける",
+          "elapsed_seconds": 322.7,
+          "llm_calls": 3
+        },
+        "gates": [
+          "new_fact_unapproved"
+        ],
+        "gate_reasons": [
+          "新規fact・既存factへの新規値・中間判定の新規出力値が未承認"
+        ]
+      },
+      "element3": {
+        "table": {
+          "decision_table_id": "dt_ppc_3_5_U09",
+          "decision_id": "decision_ppc_3_5_U09",
+          "decision_name": "報告可否判定",
+          "input_columns": [
+            "delegation_origin",
+            "conjunction",
+            "delegation_destination",
+            "reporting_method"
+          ],
+          "knowledge_sources": [
+            "ks_action_request"
+          ],
+          "rule_rows": [
+            {
+              "row_id": "id_r_ppc_3_5_U09_1",
+              "decision_table_id": "dt_ppc_3_5_U09",
+              "position": 1,
+              "conditions": {
+                "delegation_origin": "その他",
+                "conjunction": "及び",
+                "delegation_destination": "その他",
+                "reporting_method": "連名"
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_1"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_U09_2",
+              "decision_table_id": "dt_ppc_3_5_U09",
+              "position": 2,
+              "conditions": {
+                "delegation_origin": "-",
+                "conjunction": "-",
+                "delegation_destination": "-",
+                "reporting_method": "-"
+              },
+              "outputs": {
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination"
+              }
+            }
+          ]
+        },
+        "trace": {
+          "temperature": 0.0,
+          "columns": [
+            {
+              "variable": "delegation_origin",
+              "values": [
+                "委託元"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "委託元"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "委託元",
+                "その他"
+              ]
+            },
+            {
+              "variable": "conjunction",
+              "values": [
+                "及び"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "及び"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "及び",
+                "その他"
+              ]
+            },
+            {
+              "variable": "delegation_destination",
+              "values": [
+                "委託先"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "委託先"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "委託先",
+                "その他"
+              ]
+            },
+            {
+              "variable": "reporting_method",
+              "values": [
+                "連名"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "連名で報告することができる"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "連名",
+                "その他"
+              ]
+            }
+          ],
+          "exception_words": [],
+          "word_cue": {
+            "atypical": true,
+            "cues": [],
+            "negations": []
+          },
+          "answer": {
+            "columns": {
+              "delegation_origin": "required",
+              "conjunction": "forbidden",
+              "delegation_destination": "required",
+              "reporting_method": "forbidden"
+            },
+            "rows": [
+              {
+                "delegation_origin": [
+                  "委託元"
+                ],
+                "conjunction": [
+                  "及び"
+                ],
+                "delegation_destination": [
+                  "委託先"
+                ],
+                "reporting_method": [
+                  "連名"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "rationale": "条文は報告の方法を規定しており、その特定の条件が揃ったときに報告することができるという許可を与えており、それ以外の場合はこの方法での報告は禁止される。",
+            "from_v018_format": false
+          },
+          "raw_answer": {
+            "columns": {
+              "delegation_origin": "required",
+              "conjunction": "forbidden",
+              "delegation_destination": "required",
+              "reporting_method": "forbidden"
+            },
+            "rows": [
+              {
+                "delegation_origin": [
+                  "委託元"
+                ],
+                "conjunction": [
+                  "及び"
+                ],
+                "delegation_destination": [
+                  "委託先"
+                ],
+                "reporting_method": [
+                  "連名"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "rationale": "条文は報告の方法を規定しており、その特定の条件が揃ったときに報告することができるという許可を与えており、それ以外の場合はこの方法での報告は禁止される。"
+          },
+          "validated": {
+            "directions": {
+              "delegation_origin": "required",
+              "conjunction": "forbidden",
+              "delegation_destination": "required",
+              "reporting_method": "forbidden"
+            },
+            "rows": [
+              {
+                "delegation_origin": [
+                  "委託元"
+                ],
+                "conjunction": [
+                  "及び"
+                ],
+                "delegation_destination": [
+                  "委託先"
+                ],
+                "reporting_method": [
+                  "連名"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "deviations": [
+              "required_column"
+            ],
+            "fell_back_to_rule_only": false,
+            "invalid_reasons": [],
+            "unreadable_directions": [],
+            "missing_directions": [],
+            "unknown_row_columns": [],
+            "unknown_row_values": [],
+            "value_drops": [],
+            "invalid_level": ""
+          },
+          "build_notes": {
+            "complement_cells": [
+              {
+                "variable": "delegation_origin",
+                "required": [
+                  "委託元"
+                ],
+                "cell": [
+                  "その他"
+                ]
+              },
+              {
+                "variable": "delegation_destination",
+                "required": [
+                  "委託先"
+                ],
+                "cell": [
+                  "その他"
+                ]
+              }
+            ],
+            "dropped_values": [],
+            "all_wildcard_rows_dropped": 0
+          },
+          "cell_violations": [],
+          "gate_reasons": [
+            "規則だけの版と違う: 必要な側の列がある",
+            "語の手がかり: 否定・禁止の語が1つも無い"
+          ],
+          "rule_only": false,
+          "elapsed_seconds": 91.4,
+          "llm_calls": 1
+        },
+        "gates": [
+          "row_rule_deviation",
+          "row_word_cue_atypical"
+        ]
+      },
+      "element4": {
+        "target": {
+          "dmn_model": "ppc_3_5_U09",
+          "entry_decision_id": "decision_ppc_3_5_U09"
+        },
+        "level_determination": {
+          "atomic_fact": {
+            "covered": true,
+            "new_primitives": []
+          },
+          "intermediate": [],
+          "final": {
+            "compared_table_id": null,
+            "relation": null,
+            "action": "new_table"
+          }
+        },
+        "gates": [],
+        "gate_reasons": [],
+        "compared_candidates": [],
+        "merge_suggestion": null,
+        "routing": {
+          "action": "報告",
+          "kind": "concrete",
+          "abstract": false,
+          "expands_to": [],
+          "note": "具体的な Action なので、ルーティング表に自分の行を作る"
+        }
+      }
+    },
+    "elapsed_seconds": 519.2,
+    "llm_calls": {
+      "element1": 3,
+      "element2": 3,
+      "element3": 1,
+      "element4": 0
+    }
+  }
+}

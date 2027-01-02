@@ -1,0 +1,1439 @@
+{
+  "単位": "W2",
+  "文": [
+    "S079",
+    "S081",
+    "S082",
+    "S083",
+    "S116",
+    "S129"
+  ],
+  "属する表": "義務者",
+  "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S079・S081・S082・S083・S116・S129）",
+  "字数": 551,
+  "error": null,
+  "配線": {
+    "型": true,
+    "生成器": true,
+    "止めた検査": null,
+    "判定": [
+      "decision_ppc_3_5_W2"
+    ]
+  },
+  "秒": 1074.4,
+  "result": {
+    "clause_id": "ppc_3_5_W2",
+    "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S079・S081・S082・S083・S116・S129）",
+    "ir": {
+      "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S079・S081・S082・S083・S116・S129）",
+      "clause_text": "漏えい等報告の義務を負う主体は、原則として、漏えい等が発生し、又は発生したおそれがある個人データを取り扱う個人情報取扱事業者である。個人データの取扱いを委託している場合においては、委託元と委託先の双方が個人データ又は個人情報を取り扱っており、又は取得しようとしていることになるため、報告対象事態に該当する場合には、原則として委託元と委託先の双方が報告する義務を負う。この場合、委託元及び委託先の連名で報告することができる。なお、委託先が、報告義務を負っている委託元に当該事態が発生したことを通知したときは、委託先は報告義務を免除される（3-5-3-5（委託元への通知による例外）参照）。委託先は、個人情報保護委員会（個人情報保護委員会が法第150条第1項の規定により報告を受理する権限を事業所管大臣に委任している場合には、当該事業所管大臣）への報告義務を負っている委託元に対し、3-5-3-3（1）から（9）までに掲げる事項のうち、その時点で把握しているものを通知したときは、報告義務を免除される。委託先が、報告義務を負っている委託元に3-5-3-3（1）から（9）までに掲げる事項のうち、その時点で把握しているものを通知したときは、委託先は報告義務を免除されるとともに、本人への通知義務も免除される。",
+      "axis1_result": {
+        "label": "ハード制約",
+        "confidence": 1.0,
+        "rationale": "第132回の試し（②は流さず、前段の既定のラベルを置いた）",
+        "evidence_quote": "",
+        "quote_verified": true
+      },
+      "axis2_result": {
+        "label": "宣言的",
+        "confidence": 1.0,
+        "rationale": "第132回の試し（②は流さず、前段の既定のラベルを置いた）",
+        "evidence_quote": "",
+        "quote_verified": true
+      },
+      "actor": "あおい",
+      "action": {
+        "surface": "漏えい等報告",
+        "normalized": "報告",
+        "is_new": true,
+        "approved_by": null
+      },
+      "scope": "",
+      "target": {
+        "dmn_model": "ppc_3_5_W2",
+        "entry_decision_id": "decision_ppc_3_5_W2"
+      },
+      "facts": {
+        "new_facts": [
+          {
+            "variable": "leakage_risk",
+            "primitive": "passthrough",
+            "possible_values": [
+              "漏えい等発生または発生の可能性ありの個人データ"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "leakage_risk"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "条文に該当しない状況"
+          },
+          {
+            "variable": "handler_attribute",
+            "primitive": "passthrough",
+            "possible_values": [
+              "個人情報取扱事業者"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "handler_attribute"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "条文に該当しない主体の属性"
+          },
+          {
+            "variable": "handling_status",
+            "primitive": "passthrough",
+            "possible_values": [
+              "個人データまたは個人情報の取り扱いまたは取得予定がある委託元と委託先",
+              "報告対象事態"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "handling_status"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "条文に該当しない状況"
+          },
+          {
+            "variable": "reporting_method",
+            "primitive": "passthrough",
+            "possible_values": [
+              "委託元と委託先の連名"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "reporting_method"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "条文に該当しない報告方法"
+          },
+          {
+            "variable": "notification_from_subcontractor",
+            "primitive": "passthrough",
+            "possible_values": [
+              "委託先から委託元への通知あり"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "notification_from_subcontractor"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "条文に該当しない状況"
+          },
+          {
+            "variable": "information_known",
+            "primitive": "passthrough",
+            "possible_values": [
+              "3-5-3-3-の事項のうち把握済み"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "information_known"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "条文に該当しない状況"
+          }
+        ],
+        "referenced_facts": [],
+        "value_additions": {}
+      },
+      "level_determination": {
+        "atomic_fact": {
+          "covered": true,
+          "new_primitives": []
+        },
+        "intermediate": [],
+        "final": {
+          "compared_table_id": null,
+          "relation": null,
+          "action": "new_table"
+        }
+      },
+      "rule_row_additions": [],
+      "new_decision_tables": [
+        {
+          "decision_table_id": "dt_ppc_3_5_W2",
+          "decision_id": "decision_ppc_3_5_W2",
+          "decision_name": "報告可否判定",
+          "input_columns": [
+            "leakage_risk",
+            "handler_attribute",
+            "handling_status",
+            "reporting_method",
+            "notification_from_subcontractor",
+            "information_known"
+          ],
+          "knowledge_sources": [
+            "ks_action_request"
+          ],
+          "rule_rows": [
+            {
+              "row_id": "id_r_ppc_3_5_W2_1",
+              "decision_table_id": "dt_ppc_3_5_W2",
+              "position": 1,
+              "conditions": {
+                "leakage_risk": "漏えい等発生または発生の可能性ありの個人データ",
+                "handler_attribute": "個人情報取扱事業者",
+                "handling_status": "\"個人データまたは個人情報の取り扱いまたは取得予定がある委託元と委託先\",\"報告対象事態\"",
+                "reporting_method": "委託元と委託先の連名",
+                "notification_from_subcontractor": "委託先から委託元への通知あり",
+                "information_known": "3-5-3-3-の事項のうち把握済み"
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_1"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_W2_2",
+              "decision_table_id": "dt_ppc_3_5_W2",
+              "position": 2,
+              "conditions": {
+                "leakage_risk": "-",
+                "handler_attribute": "-",
+                "handling_status": "-",
+                "reporting_method": "-",
+                "notification_from_subcontractor": "-",
+                "information_known": "-"
+              },
+              "outputs": {
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination"
+              }
+            }
+          ]
+        }
+      ],
+      "compound_fact_application": {
+        "rejected_in_primitive": false,
+        "rationale": "複合 fact は作らず、条件の組み合わせは決定表の1行の列として表す(複合fact禁止原則)。第3要素が組んだ行がそれに当たる"
+      },
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S079・S081・S082・S083・S116・S129）",
+        "registered_by": "run_frontstage(通し運転。P63)",
+        "registered_at": "2027-01-02T11:04:35+00:00"
+      },
+      "human_review_status": "pending"
+    },
+    "human_review_status": "pending",
+    "columns": [
+      {
+        "variable": "leakage_risk",
+        "values": [
+          "漏えい等発生または発生の可能性ありの個人データ"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "漏えい等が発生し、又は発生したおそれがある個人データ"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "漏えい等発生または発生の可能性ありの個人データ",
+          "その他"
+        ]
+      },
+      {
+        "variable": "handler_attribute",
+        "values": [
+          "個人情報取扱事業者"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "個人情報取扱事業者"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "個人情報取扱事業者",
+          "その他"
+        ]
+      },
+      {
+        "variable": "handling_status",
+        "values": [
+          "個人データまたは個人情報の取り扱いまたは取得予定がある委託元と委託先",
+          "報告対象事態"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "委託元と委託先の双方が個人データ又は個人情報を取り扱っており、又は取得しようとしていることになるため",
+          "報告対象事態に該当する場合"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "個人データまたは個人情報の取り扱いまたは取得予定がある委託元と委託先",
+          "報告対象事態",
+          "その他"
+        ]
+      },
+      {
+        "variable": "reporting_method",
+        "values": [
+          "委託元と委託先の連名"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "委託元及び委託先の連名で報告することができる"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "委託元と委託先の連名",
+          "その他"
+        ]
+      },
+      {
+        "variable": "notification_from_subcontractor",
+        "values": [
+          "委託先から委託元への通知あり"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "委託先が、報告義務を負っている委託元に当該事態が発生したことを通知したとき"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "委託先から委託元への通知あり",
+          "その他"
+        ]
+      },
+      {
+        "variable": "information_known",
+        "values": [
+          "3-5-3-3-の事項のうち把握済み"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "3-5-3-3（1）から（9）までに掲げる事項のうち、その時点で把握しているものを通知したとき"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "3-5-3-3-の事項のうち把握済み",
+          "その他"
+        ]
+      }
+    ],
+    "gates": [
+      "new_action_unapproved",
+      "new_fact_unapproved",
+      "action_surface_ambiguous",
+      "row_rule_deviation",
+      "row_word_cue_atypical"
+    ],
+    "gate_reasons": [
+      "新規Actionが未承認",
+      "新規fact・既存factへの新規値・中間判定の新規出力値が未承認",
+      "行為の語句の候補が2つ出た(どちらが規制の対象か)",
+      "LLM の答えが規則だけの版と違う(典型でない条文という提案)",
+      "条文の語の手がかりが「典型でない」と判定した(11.8節)"
+    ],
+    "gates_by_element": {
+      "ir": [
+        "new_action_unapproved",
+        "new_fact_unapproved"
+      ],
+      "element1": [
+        "action_surface_ambiguous"
+      ],
+      "element3": [
+        "row_rule_deviation",
+        "row_word_cue_atypical"
+      ]
+    },
+    "comparison_values": [],
+    "elements": {
+      "element1": {
+        "action": {
+          "surface": "漏えい等報告",
+          "normalized": "報告",
+          "is_new": true,
+          "approved_by": null
+        },
+        "parent_proposal": null,
+        "kind": "concrete",
+        "trace": {
+          "run": {
+            "temperature": 0.0,
+            "candidates": [
+              {
+                "raw": "漏えい等報告",
+                "surface": "漏えい等報告",
+                "removed_modality": [],
+                "in_clause": true,
+                "modality_found": [],
+                "core_verb": "報告"
+              },
+              {
+                "raw": "通知",
+                "surface": "通知",
+                "removed_modality": [],
+                "in_clause": true,
+                "modality_found": [],
+                "core_verb": "通知"
+              }
+            ],
+            "surface": "漏えい等報告",
+            "core_verb": "報告",
+            "removed_modality": [],
+            "choice": "該当なし",
+            "reason": "動詞 '報告' と一致する過去の動詞が台帳に無い／同義語の提案も無い: 「報告」はAction台帳の「送信」と同じ行為とはみなされません。",
+            "definition_part": "",
+            "route": "4",
+            "considered": []
+          },
+          "verb_routing": {
+            "core_verb": "報告",
+            "matches": [],
+            "compared": {
+              "送信": []
+            },
+            "reason": "動詞 '報告' と一致する過去の動詞が台帳に無い"
+          },
+          "extraction_check": {
+            "core_verb": "報告",
+            "hits": [],
+            "flagged": false,
+            "short_hits": 0
+          },
+          "synonym_judgment": {
+            "core_verb": "報告",
+            "offered": {
+              "送信": []
+            },
+            "answer": null,
+            "reason": "「報告」はAction台帳の「送信」と同じ行為とはみなされません。",
+            "raw_answer": "該当なし",
+            "off_list": false
+          },
+          "candidates_considered": [],
+          "new_action_proposal": {
+            "name": "報告",
+            "definition": "漏えい等が発生し、又は発生したおそれがある場合に、個人データを取り扱う主体が関連情報を通知すること。",
+            "kind": "concrete",
+            "parent_suggestion": null,
+            "basis_quotes": [
+              "漏えい等報告の義務を負う主体は、原則として、漏えい等が発生し、又は発生したおそれがある個人データを取り扱う個人情報取扱事業者である。"
+            ],
+            "basis_verified": [
+              true
+            ],
+            "name_modality": [],
+            "definition_modality": []
+          },
+          "duplicate_check": {
+            "closest": "送信",
+            "name_ratio": 0.0,
+            "definition_overlap": 0.091,
+            "flagged": false,
+            "reason": "しきい値を超える既存の Action は無い",
+            "thresholds": {
+              "name_ratio": 0.6,
+              "definition_overlap": 0.3,
+              "shared_suffix": 2
+            }
+          },
+          "elapsed_seconds": 177.8,
+          "llm_calls": 3
+        },
+        "gates": [
+          "new_action_unapproved",
+          "action_surface_ambiguous"
+        ],
+        "gate_reasons": [
+          "新規Actionが未承認",
+          "行為の語句の候補が2つ出た(どちらが規制の対象か)"
+        ]
+      },
+      "element2": {
+        "facts": {
+          "new_facts": [
+            {
+              "variable": "leakage_risk",
+              "primitive": "passthrough",
+              "possible_values": [
+                "漏えい等発生または発生の可能性ありの個人データ"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "leakage_risk"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "条文に該当しない状況"
+            },
+            {
+              "variable": "handler_attribute",
+              "primitive": "passthrough",
+              "possible_values": [
+                "個人情報取扱事業者"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "handler_attribute"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "条文に該当しない主体の属性"
+            },
+            {
+              "variable": "handling_status",
+              "primitive": "passthrough",
+              "possible_values": [
+                "個人データまたは個人情報の取り扱いまたは取得予定がある委託元と委託先",
+                "報告対象事態"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "handling_status"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "条文に該当しない状況"
+            },
+            {
+              "variable": "reporting_method",
+              "primitive": "passthrough",
+              "possible_values": [
+                "委託元と委託先の連名"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "reporting_method"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "条文に該当しない報告方法"
+            },
+            {
+              "variable": "notification_from_subcontractor",
+              "primitive": "passthrough",
+              "possible_values": [
+                "委託先から委託元への通知あり"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "notification_from_subcontractor"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "条文に該当しない状況"
+            },
+            {
+              "variable": "information_known",
+              "primitive": "passthrough",
+              "possible_values": [
+                "3-5-3-3-の事項のうち把握済み"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "information_known"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "条文に該当しない状況"
+            }
+          ],
+          "referenced_facts": [],
+          "value_additions": {}
+        },
+        "values_by_fact": {
+          "leakage_risk": [
+            "漏えい等発生または発生の可能性ありの個人データ"
+          ],
+          "handler_attribute": [
+            "個人情報取扱事業者"
+          ],
+          "handling_status": [
+            "個人データまたは個人情報の取り扱いまたは取得予定がある委託元と委託先",
+            "報告対象事態"
+          ],
+          "reporting_method": [
+            "委託元と委託先の連名"
+          ],
+          "notification_from_subcontractor": [
+            "委託先から委託元への通知あり"
+          ],
+          "information_known": [
+            "3-5-3-3-の事項のうち把握済み"
+          ]
+        },
+        "trace": {
+          "temperature": 0.0,
+          "conditions": [
+            {
+              "quote": "漏えい等が発生し、又は発生したおそれがある個人データ",
+              "value": "漏えい等発生または発生の可能性ありの個人データ",
+              "raw_value": "漏えい等発生または発生の可能性ありの個人データ",
+              "kind": "対象",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "個人情報取扱事業者",
+              "value": "個人情報取扱事業者",
+              "raw_value": "個人情報取扱事業者",
+              "kind": "主体の属性",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "委託元と委託先の双方が個人データ又は個人情報を取り扱っており、又は取得しようとしていることになるため",
+              "value": "個人データまたは個人情報の取り扱いまたは取得予定がある委託元と委託先",
+              "raw_value": "個人データまたは個人情報の取り扱いまたは取得予定がある委託元と委託先",
+              "kind": "状況",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "報告対象事態に該当する場合",
+              "value": "報告対象事態",
+              "raw_value": "報告対象事態",
+              "kind": "状況",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "委託元及び委託先の連名で報告することができる",
+              "value": "委託元と委託先の連名",
+              "raw_value": "委託元と委託先の連名",
+              "kind": "状況",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "委託先が、報告義務を負っている委託元に当該事態が発生したことを通知したとき",
+              "value": "委託先から委託元への通知あり",
+              "raw_value": "委託先から委託元への通知あり",
+              "kind": "状況",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "3-5-3-3（1）から（9）までに掲げる事項のうち、その時点で把握しているものを通知したとき",
+              "value": "3-5-3-3-の事項のうち把握済み",
+              "raw_value": "3-5-3-3(1)-(9)の事項のうち把握済み",
+              "kind": "状況",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": [
+                "括弧の除去"
+              ]
+            }
+          ],
+          "rationale": "条文本文の中の名詞句で、行為の対象や主体の属性、状況を表しているものを抽出しました。",
+          "matches": [
+            {
+              "value": "漏えい等発生または発生の可能性ありの個人データ",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '漏えい等発生または発生の可能性ありの個人データ' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "個人情報取扱事業者",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '個人情報取扱事業者' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "個人データまたは個人情報の取り扱いまたは取得予定がある委託元と委託先",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '個人データまたは個人情報の取り扱いまたは取得予定がある委託元と委託先' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "報告対象事態",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '報告対象事態' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "委託元と委託先の連名",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '委託元と委託先の連名' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "委託先から委託元への通知あり",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '委託先から委託元への通知あり' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "3-5-3-3-の事項のうち把握済み",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '3-5-3-3-の事項のうち把握済み' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            }
+          ],
+          "suggestions": [
+            {
+              "value": "漏えい等発生または発生の可能性ありの個人データ",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件の値が既存の列と直接対応するものが見つからないため",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "個人情報取扱事業者",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件の値が既存の列と直接対応するものが見つからないため",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "個人データまたは個人情報の取り扱いまたは取得予定がある委託元と委託先",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件の値が既存の列と直接対応するものが見つからないため",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "報告対象事態",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件の値が既存の列と直接対応するものが見つからないため",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "委託元と委託先の連名",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件の値が既存の列と直接対応するものが見つからないため",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "委託先から委託元への通知あり",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件の値が既存の列と直接対応するものが見つからないため",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "3-5-3-3-の事項のうち把握済み",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 取り出した条件の値が既存の列と直接対応するものが見つからないため",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            }
+          ],
+          "proposals": [
+            {
+              "variable": "leakage_risk",
+              "primitive": "passthrough",
+              "values": [
+                "漏えい等発生または発生の可能性ありの個人データ"
+              ],
+              "other_value_note": "条文に該当しない状況",
+              "comparison_kind": null,
+              "quotes": [
+                "漏えい等が発生し、又は発生したおそれがある個人データ"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "leakage_risk",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "handler_attribute",
+              "primitive": "passthrough",
+              "values": [
+                "個人情報取扱事業者"
+              ],
+              "other_value_note": "条文に該当しない主体の属性",
+              "comparison_kind": null,
+              "quotes": [
+                "個人情報取扱事業者"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "handler_attribute",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "handling_status",
+              "primitive": "passthrough",
+              "values": [
+                "個人データまたは個人情報の取り扱いまたは取得予定がある委託元と委託先",
+                "報告対象事態"
+              ],
+              "other_value_note": "条文に該当しない状況",
+              "comparison_kind": null,
+              "quotes": [
+                "委託元と委託先の双方が個人データ又は個人情報を取り扱っており、又は取得しようとしていることになるため",
+                "報告対象事態に該当する場合"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "handling_status",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "reporting_method",
+              "primitive": "passthrough",
+              "values": [
+                "委託元と委託先の連名"
+              ],
+              "other_value_note": "条文に該当しない報告方法",
+              "comparison_kind": null,
+              "quotes": [
+                "委託元及び委託先の連名で報告することができる"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "reporting_method",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "notification_from_subcontractor",
+              "primitive": "passthrough",
+              "values": [
+                "委託先から委託元への通知あり"
+              ],
+              "other_value_note": "条文に該当しない状況",
+              "comparison_kind": null,
+              "quotes": [
+                "委託先が、報告義務を負っている委託元に当該事態が発生したことを通知したとき"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "notification_from_subcontractor",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "information_known",
+              "primitive": "passthrough",
+              "values": [
+                "3-5-3-3-の事項のうち把握済み"
+              ],
+              "other_value_note": "条文に該当しない状況",
+              "comparison_kind": null,
+              "quotes": [
+                "3-5-3-3（1）から（9）までに掲げる事項のうち、その時点で把握しているものを通知したとき"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "information_known",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            }
+          ],
+          "comparison_value_hits": [],
+          "out_of_scope_hits": [],
+          "reuse_scope": [],
+          "duplicate_scope_only": false,
+          "sources_note": "sources は前段では評価しない(P39)。from は action_request、path は fact の名前(比較型は <名前>.<引数名>)を機械的に置いた**仮の値**である。取得元の根拠は、エージェントの行動要求の形(U4)が決まってから付ける",
+          "elapsed_seconds": 585.2,
+          "llm_calls": 3
+        },
+        "gates": [
+          "new_fact_unapproved"
+        ],
+        "gate_reasons": [
+          "新規fact・既存factへの新規値・中間判定の新規出力値が未承認"
+        ]
+      },
+      "element3": {
+        "table": {
+          "decision_table_id": "dt_ppc_3_5_W2",
+          "decision_id": "decision_ppc_3_5_W2",
+          "decision_name": "報告可否判定",
+          "input_columns": [
+            "leakage_risk",
+            "handler_attribute",
+            "handling_status",
+            "reporting_method",
+            "notification_from_subcontractor",
+            "information_known"
+          ],
+          "knowledge_sources": [
+            "ks_action_request"
+          ],
+          "rule_rows": [
+            {
+              "row_id": "id_r_ppc_3_5_W2_1",
+              "decision_table_id": "dt_ppc_3_5_W2",
+              "position": 1,
+              "conditions": {
+                "leakage_risk": "漏えい等発生または発生の可能性ありの個人データ",
+                "handler_attribute": "個人情報取扱事業者",
+                "handling_status": "\"個人データまたは個人情報の取り扱いまたは取得予定がある委託元と委託先\",\"報告対象事態\"",
+                "reporting_method": "委託元と委託先の連名",
+                "notification_from_subcontractor": "委託先から委託元への通知あり",
+                "information_known": "3-5-3-3-の事項のうち把握済み"
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_1"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_W2_2",
+              "decision_table_id": "dt_ppc_3_5_W2",
+              "position": 2,
+              "conditions": {
+                "leakage_risk": "-",
+                "handler_attribute": "-",
+                "handling_status": "-",
+                "reporting_method": "-",
+                "notification_from_subcontractor": "-",
+                "information_known": "-"
+              },
+              "outputs": {
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination"
+              }
+            }
+          ]
+        },
+        "trace": {
+          "temperature": 0.0,
+          "columns": [
+            {
+              "variable": "leakage_risk",
+              "values": [
+                "漏えい等発生または発生の可能性ありの個人データ"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "漏えい等が発生し、又は発生したおそれがある個人データ"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "漏えい等発生または発生の可能性ありの個人データ",
+                "その他"
+              ]
+            },
+            {
+              "variable": "handler_attribute",
+              "values": [
+                "個人情報取扱事業者"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "個人情報取扱事業者"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "個人情報取扱事業者",
+                "その他"
+              ]
+            },
+            {
+              "variable": "handling_status",
+              "values": [
+                "個人データまたは個人情報の取り扱いまたは取得予定がある委託元と委託先",
+                "報告対象事態"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "委託元と委託先の双方が個人データ又は個人情報を取り扱っており、又は取得しようとしていることになるため",
+                "報告対象事態に該当する場合"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "個人データまたは個人情報の取り扱いまたは取得予定がある委託元と委託先",
+                "報告対象事態",
+                "その他"
+              ]
+            },
+            {
+              "variable": "reporting_method",
+              "values": [
+                "委託元と委託先の連名"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "委託元及び委託先の連名で報告することができる"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "委託元と委託先の連名",
+                "その他"
+              ]
+            },
+            {
+              "variable": "notification_from_subcontractor",
+              "values": [
+                "委託先から委託元への通知あり"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "委託先が、報告義務を負っている委託元に当該事態が発生したことを通知したとき"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "委託先から委託元への通知あり",
+                "その他"
+              ]
+            },
+            {
+              "variable": "information_known",
+              "values": [
+                "3-5-3-3-の事項のうち把握済み"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "3-5-3-3（1）から（9）までに掲げる事項のうち、その時点で把握しているものを通知したとき"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "3-5-3-3-の事項のうち把握済み",
+                "その他"
+              ]
+            }
+          ],
+          "exception_words": [],
+          "word_cue": {
+            "atypical": true,
+            "cues": [
+              "場合には"
+            ],
+            "negations": []
+          },
+          "answer": {
+            "columns": {
+              "leakage_risk": "forbidden",
+              "handler_attribute": "forbidden",
+              "handling_status": "forbidden",
+              "reporting_method": "forbidden",
+              "notification_from_subcontractor": "forbidden",
+              "information_known": "forbidden"
+            },
+            "rows": [
+              {
+                "leakage_risk": [
+                  "漏えい等発生または発生の可能性ありの個人データ"
+                ],
+                "handler_attribute": [
+                  "個人情報取扱事業者"
+                ],
+                "handling_status": [
+                  "個人データまたは個人情報の取り扱いまたは取得予定がある委託元と委託先",
+                  "報告対象事態"
+                ],
+                "reporting_method": [
+                  "委託元と委託先の連名"
+                ],
+                "notification_from_subcontractor": [
+                  "委託先から委託元への通知あり"
+                ],
+                "information_known": [
+                  "3-5-3-3-の事項のうち把握済み"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "rationale": "規則だけの版(11.4節)。全列を禁止の側として、全値を1行にする",
+            "from_v018_format": false
+          },
+          "raw_answer": {
+            "columns": {
+              "leakage_risk": "required",
+              "handler_attribute": "forbidden",
+              "handling_status": "required",
+              "reporting_method": "required",
+              "notification_from_subcontractor": "required",
+              "information_known": "required"
+            },
+            "rows": [
+              {
+                "leakage_risk": [
+                  "漏えい等発生または発生の可能性ありの個人データ"
+                ],
+                "handler_attribute": [
+                  "個人情報取扱事業者"
+                ],
+                "handling_status": [
+                  "報告対象事態"
+                ],
+                "reporting_method": [
+                  "委託元と委託先の連名"
+                ],
+                "notification_from_subcontractor": [],
+                "information_known": []
+              },
+              {
+                "leakage_risk": [
+                  "漏えい等発生または発生の可能性ありの個人データ"
+                ],
+                "handler_attribute": [
+                  "個人情報取扱事業者"
+                ],
+                "handling_status": [
+                  "報告対象事態"
+                ],
+                "reporting_method": [],
+                "notification_from_subcontractor": [
+                  "委託先から委託元への通知あり"
+                ],
+                "information_known": []
+              },
+              {
+                "leakage_risk": [
+                  "漏えい等発生または発生の可能性ありの個人データ"
+                ],
+                "handler_attribute": [
+                  "個人情報取扱事業者"
+                ],
+                "handling_status": [
+                  "報告対象事態"
+                ],
+                "reporting_method": [],
+                "notification_from_subcontractor": [],
+                "information_known": [
+                  "3-5-3-3-の事項のうち把握済み"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "rationale": "条文は、特定の条件下で漏えい等報告を義務付け、その条件が揃った場合に報告が必要であると規定しているため。"
+          },
+          "validated": {
+            "directions": {
+              "leakage_risk": "forbidden",
+              "handler_attribute": "forbidden",
+              "handling_status": "forbidden",
+              "reporting_method": "forbidden",
+              "notification_from_subcontractor": "forbidden",
+              "information_known": "forbidden"
+            },
+            "rows": [
+              {
+                "leakage_risk": [
+                  "漏えい等発生または発生の可能性ありの個人データ"
+                ],
+                "handler_attribute": [
+                  "個人情報取扱事業者"
+                ],
+                "handling_status": [
+                  "個人データまたは個人情報の取り扱いまたは取得予定がある委託元と委託先",
+                  "報告対象事態"
+                ],
+                "reporting_method": [
+                  "委託元と委託先の連名"
+                ],
+                "notification_from_subcontractor": [
+                  "委託先から委託元への通知あり"
+                ],
+                "information_known": [
+                  "3-5-3-3-の事項のうち把握済み"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "deviations": [
+              "answer_invalid"
+            ],
+            "fell_back_to_rule_only": true,
+            "invalid_reasons": [
+              "possible_values に無い値: notification_from_subcontractor=(値なし)・information_known=(値なし)・reporting_method=(値なし)・information_known=(値なし)・reporting_method=(値なし)・notification_from_subcontractor=(値なし)"
+            ],
+            "unreadable_directions": [],
+            "missing_directions": [],
+            "unknown_row_columns": [],
+            "unknown_row_values": [
+              {
+                "variable": "notification_from_subcontractor",
+                "value": ""
+              },
+              {
+                "variable": "information_known",
+                "value": ""
+              },
+              {
+                "variable": "reporting_method",
+                "value": ""
+              },
+              {
+                "variable": "information_known",
+                "value": ""
+              },
+              {
+                "variable": "reporting_method",
+                "value": ""
+              },
+              {
+                "variable": "notification_from_subcontractor",
+                "value": ""
+              }
+            ],
+            "value_drops": [],
+            "invalid_level": ""
+          },
+          "build_notes": {
+            "complement_cells": [],
+            "dropped_values": [],
+            "all_wildcard_rows_dropped": 0
+          },
+          "cell_violations": [],
+          "gate_reasons": [
+            "規則だけの版と違う: 答えが読めない(規則だけの版に落とした)",
+            "答えを捨てて規則だけの版に落とした: possible_values に無い値: notification_from_subcontractor=(値なし)・information_known=(値なし)・reporting_method=(値なし)・information_known=(値なし)・reporting_method=(値なし)・notification_from_subcontractor=(値なし)",
+            "語の手がかり: 場合には"
+          ],
+          "rule_only": false,
+          "elapsed_seconds": 311.4,
+          "llm_calls": 1
+        },
+        "gates": [
+          "row_rule_deviation",
+          "row_word_cue_atypical"
+        ]
+      },
+      "element4": {
+        "target": {
+          "dmn_model": "ppc_3_5_W2",
+          "entry_decision_id": "decision_ppc_3_5_W2"
+        },
+        "level_determination": {
+          "atomic_fact": {
+            "covered": true,
+            "new_primitives": []
+          },
+          "intermediate": [],
+          "final": {
+            "compared_table_id": null,
+            "relation": null,
+            "action": "new_table"
+          }
+        },
+        "gates": [],
+        "gate_reasons": [],
+        "compared_candidates": [],
+        "merge_suggestion": null,
+        "routing": {
+          "action": "報告",
+          "kind": "concrete",
+          "abstract": false,
+          "expands_to": [],
+          "note": "具体的な Action なので、ルーティング表に自分の行を作る"
+        }
+      }
+    },
+    "elapsed_seconds": 1074.4,
+    "llm_calls": {
+      "element1": 3,
+      "element2": 3,
+      "element3": 1,
+      "element4": 0
+    }
+  }
+}

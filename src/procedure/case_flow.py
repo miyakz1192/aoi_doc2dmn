@@ -17,6 +17,7 @@
 | 知らない値で止まる | 決定表が `escalate` を返す → 「人に確かめる」へ送る遷移 |
 | きっかけの中身の取りこぼし | どの遷移の条件も読まない中身が渡されたら止める（第130回 パートA の2(a)） |
 | 止まったときの参考 | 「参考を添える」状態では、知らない値・欠けた値の fact と、値を差し替えて問い直した結論を添える（同 2(b)） |
+| 止まったときの表示 | 「結論を未確定にする」状態では、結論を「未確定（参考）」に移し、結論の欄を空にする（第132回 パートC の3。付録2.1） |
 """
 from __future__ import annotations
 
@@ -45,6 +46,9 @@ class ReportRecord:
     遷移: str = ""
     根拠: str = ""
     覚え書き: str = ""
+    #: その記録を残した遷移のきっかけで渡された中身(第132回 パートC の4)。
+    #: 不変条件を遷移の名前に頼らずに確かめられるようにするためのもの
+    きっかけの中身: dict = field(default_factory=dict)
 
     def to_json(self) -> dict:
         return {
@@ -53,6 +57,7 @@ class ReportRecord:
             "遷移": self.遷移,
             "根拠": self.根拠,
             "覚え書き": self.覚え書き,
+            "きっかけの中身": dict(self.きっかけの中身),
         }
 
 
@@ -171,11 +176,17 @@ class CaseFlow:
                 f"状態 {self.state} に、きっかけ {trigger!r} で当たる遷移がありません"
                 f"(渡された中身: {details})"
             )
-        self._apply(chosen, at=at)
+        self._apply(chosen, at=at, details=details)
         self._run_auto_steps()
         return self.status()
 
-    def _apply(self, t: Transition, *, at: Optional[date] = None) -> None:
+    def _apply(
+        self,
+        t: Transition,
+        *,
+        at: Optional[date] = None,
+        details: Optional[dict] = None,
+    ) -> None:
         if t.事実を更新:
             self.facts.update(t.事実を更新)
         if t.事案に記す:
@@ -193,6 +204,7 @@ class CaseFlow:
                     遷移=t.id,
                     根拠=t.根拠,
                     覚え書き=t.記録.get("覚え書き", ""),
+                    きっかけの中身=dict(details or {}),
                 )
             )
         self.跡.append(
@@ -267,6 +279,19 @@ class CaseFlow:
                 }
         return {"結論": "決められない", "根拠": "当たる行がありません", "当たった条件": {}}
 
+    # --------------------------------------------- 止まったときの未確定（参考）
+    def _states_that_hold_conclusions(self) -> set:
+        """結論を「未確定（参考）」に移す状態(流れの定義のデータで決める)。"""
+        return {
+            item["id"]
+            for item in self.flow.raw["状態"]
+            if item.get("結論を未確定にする")
+        }
+
+    def _reads_a_table_conclusion(self, conditions: dict) -> bool:
+        """その条件が、決定表の結論を1つでも読むか(読まなければ確定のまま残せる)。"""
+        return any(path.partition(".")[0] in self.flow.決定表 for path in conditions)
+
     # ------------------------------------------------------- 止まったときの参考
     def _states_with_hint(self) -> set:
         """参考を添える状態（流れの定義のデータで決める）。"""
@@ -322,7 +347,25 @@ class CaseFlow:
 
     # ------------------------------------------------------------------ 今の姿
     def status(self) -> dict:
+        """今の姿。止まった状態では、結論を「未確定（参考）」に移す(付録2.1)。
+
+        移すのは、その状態が流れの定義で「結論を未確定にする」と印されているときだけ
+        である。本人への通知は、当たった行が決定表の結論を読まない(「事案.」の記しだけを
+        読む)ときは、確定の結論のまま残す。取り消した結論は、結論の欄にも
+        「未確定（参考）」にも出さない。
+        """
         state = self.flow.state(self.state)
+        # 欄の名前は流れの定義の決定表の名前（部品のコードには書かない）
+        結論 = {name: self.結論.get(name) for name in self.flow.決定表}
+        通知 = self.本人への通知()
+        未確定: dict = {}
+        if self.state in self._states_that_hold_conclusions():
+            未確定 = {name: value for name, value in 結論.items() if value is not None}
+            結論 = dict.fromkeys(結論)
+            当たった = 通知.get("当たった条件") or {}
+            if not 当たった or self._reads_a_table_conclusion(当たった):
+                未確定["本人への通知"] = 通知
+                通知 = dict(通知, 結論=None)
         return {
             "事案": self.case_id,
             "状態": self.state,
@@ -330,9 +373,9 @@ class CaseFlow:
             "次に行うこと": state.次に行うこと,
             "終わり": state.終わり,
             "期限": self.期限(),
-            "要否": self.結論.get("要否"),
-            "義務者": self.結論.get("義務者"),
-            "本人への通知": self.本人への通知(),
+            **結論,
+            "本人への通知": 通知,
+            "未確定（参考）": 未確定,
             "確報の期限": (
                 self.確報の期限.to_json() if self.確報の期限 is not None else None
             ),

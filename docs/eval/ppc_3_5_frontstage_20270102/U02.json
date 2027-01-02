@@ -1,0 +1,844 @@
+{
+  "単位": "U02",
+  "文": [
+    "S043"
+  ],
+  "属する表": "要否",
+  "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S043）",
+  "字数": 141,
+  "error": null,
+  "配線": {
+    "型": true,
+    "生成器": true,
+    "止めた検査": null,
+    "判定": [
+      "decision_ppc_3_5_U02"
+    ]
+  },
+  "秒": 545.7,
+  "result": {
+    "clause_id": "ppc_3_5_U02",
+    "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S043）",
+    "ir": {
+      "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S043）",
+      "clause_text": "(1)要配慮個人情報が含まれる個人データ（高度な暗号化その他の個人の権利利益を保護するために必要な措置を講じたものを除く。以下この条及び次条第1項において同じ。）の漏えい、滅失若しくは毀損（以下この条及び次条第1項において「漏えい等」という。）が発生し、又は発生したおそれがある事態",
+      "axis1_result": {
+        "label": "ハード制約",
+        "confidence": 1.0,
+        "rationale": "第132回の試し（②は流さず、前段の既定のラベルを置いた）",
+        "evidence_quote": "",
+        "quote_verified": true
+      },
+      "axis2_result": {
+        "label": "宣言的",
+        "confidence": 1.0,
+        "rationale": "第132回の試し（②は流さず、前段の既定のラベルを置いた）",
+        "evidence_quote": "",
+        "quote_verified": true
+      },
+      "actor": "あおい",
+      "action": {
+        "surface": "漏えい等",
+        "normalized": "漏えい",
+        "is_new": true,
+        "approved_by": null
+      },
+      "scope": "",
+      "target": {
+        "dmn_model": "ppc_3_5_U02",
+        "entry_decision_id": "decision_ppc_3_5_U02"
+      },
+      "facts": {
+        "new_facts": [
+          {
+            "variable": "leakage_status",
+            "primitive": "passthrough",
+            "possible_values": [
+              "漏えい"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "leakage_status"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "漏えい以外の情報漏洩状況"
+          },
+          {
+            "variable": "occurrence_likelihood",
+            "primitive": "passthrough",
+            "possible_values": [
+              "発生または発生の可能性あり"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "occurrence_likelihood"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "漏えいやその可能性がない状態"
+          }
+        ],
+        "referenced_facts": [],
+        "value_additions": {}
+      },
+      "level_determination": {
+        "atomic_fact": {
+          "covered": true,
+          "new_primitives": []
+        },
+        "intermediate": [],
+        "final": {
+          "compared_table_id": null,
+          "relation": null,
+          "action": "new_table"
+        }
+      },
+      "rule_row_additions": [],
+      "new_decision_tables": [
+        {
+          "decision_table_id": "dt_ppc_3_5_U02",
+          "decision_id": "decision_ppc_3_5_U02",
+          "decision_name": "漏えい可否判定",
+          "input_columns": [
+            "leakage_status",
+            "occurrence_likelihood"
+          ],
+          "knowledge_sources": [
+            "ks_action_request"
+          ],
+          "rule_rows": [
+            {
+              "row_id": "id_r_ppc_3_5_U02_1",
+              "decision_table_id": "dt_ppc_3_5_U02",
+              "position": 1,
+              "conditions": {
+                "leakage_status": "漏えい",
+                "occurrence_likelihood": "-"
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_1"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_U02_2",
+              "decision_table_id": "dt_ppc_3_5_U02",
+              "position": 2,
+              "conditions": {
+                "leakage_status": "-",
+                "occurrence_likelihood": "その他"
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_2"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_U02_3",
+              "decision_table_id": "dt_ppc_3_5_U02",
+              "position": 3,
+              "conditions": {
+                "leakage_status": "-",
+                "occurrence_likelihood": "-"
+              },
+              "outputs": {
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination"
+              }
+            }
+          ]
+        }
+      ],
+      "compound_fact_application": {
+        "rejected_in_primitive": false,
+        "rationale": "複合 fact は作らず、条件の組み合わせは決定表の1行の列として表す(複合fact禁止原則)。第3要素が組んだ行がそれに当たる"
+      },
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S043）",
+        "registered_by": "run_frontstage(通し運転。P63)",
+        "registered_at": "2027-01-02T08:54:23+00:00"
+      },
+      "human_review_status": "pending"
+    },
+    "human_review_status": "pending",
+    "columns": [
+      {
+        "variable": "leakage_status",
+        "values": [
+          "漏えい"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "漏えい等"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "漏えい",
+          "その他"
+        ]
+      },
+      {
+        "variable": "occurrence_likelihood",
+        "values": [
+          "発生または発生の可能性あり"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "発生し、又は発生したおそれがある事態"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "発生または発生の可能性あり",
+          "その他"
+        ]
+      }
+    ],
+    "gates": [
+      "new_action_unapproved",
+      "new_fact_unapproved",
+      "action_surface_unverified",
+      "fact_value_unverified",
+      "fact_reuse_suggested",
+      "row_rule_deviation",
+      "row_multi_norm",
+      "row_word_cue_atypical"
+    ],
+    "gate_reasons": [
+      "新規Actionが未承認",
+      "新規fact・既存factへの新規値・中間判定の新規出力値が未承認",
+      "様相を削った行為の語句が条文に逐語で実在しない",
+      "fact の値の根拠の語句が条文に逐語で実在しない",
+      "既存の fact と同じ列かもしれないという提案がある(寄せてはいない)",
+      "LLM の答えが規則だけの版と違う(典型でない条文という提案)",
+      "別々の条件の組み合わせを規制していると判定し、行を分けた",
+      "条文の語の手がかりが「典型でない」と判定した(11.8節)"
+    ],
+    "gates_by_element": {
+      "ir": [
+        "new_action_unapproved",
+        "new_fact_unapproved"
+      ],
+      "element1": [
+        "action_surface_unverified"
+      ],
+      "element2": [
+        "fact_value_unverified",
+        "fact_reuse_suggested"
+      ],
+      "element3": [
+        "row_rule_deviation",
+        "row_multi_norm",
+        "row_word_cue_atypical"
+      ]
+    },
+    "comparison_values": [],
+    "elements": {
+      "element1": {
+        "action": {
+          "surface": "漏えい等",
+          "normalized": "漏えい",
+          "is_new": true,
+          "approved_by": null
+        },
+        "parent_proposal": null,
+        "kind": "concrete",
+        "trace": {
+          "run": {
+            "temperature": 0.0,
+            "candidates": [
+              {
+                "raw": "漏えい等",
+                "surface": "漏えい等",
+                "removed_modality": [],
+                "in_clause": false,
+                "modality_found": [],
+                "core_verb": "漏えい"
+              }
+            ],
+            "surface": "漏えい等",
+            "core_verb": "漏えい",
+            "removed_modality": [],
+            "choice": "該当なし",
+            "reason": "動詞 '漏えい' と一致する過去の動詞が台帳に無い／同義語の提案も無い: 「漏えい」は現在のAction台帳に挙げられている動詞とは異なる行為を表すため、同義語と判断されません。",
+            "definition_part": "",
+            "route": "4",
+            "considered": []
+          },
+          "verb_routing": {
+            "core_verb": "漏えい",
+            "matches": [],
+            "compared": {
+              "送信": []
+            },
+            "reason": "動詞 '漏えい' と一致する過去の動詞が台帳に無い"
+          },
+          "extraction_check": {
+            "core_verb": "漏えい",
+            "hits": [],
+            "flagged": false,
+            "short_hits": 0
+          },
+          "synonym_judgment": {
+            "core_verb": "漏えい",
+            "offered": {
+              "送信": []
+            },
+            "answer": null,
+            "reason": "「漏えい」は現在のAction台帳に挙げられている動詞とは異なる行為を表すため、同義語と判断されません。",
+            "raw_answer": "該当なし",
+            "off_list": false
+          },
+          "candidates_considered": [],
+          "new_action_proposal": {
+            "name": "漏えい",
+            "definition": "個人データが意図せず外部に流出すること。",
+            "kind": "concrete",
+            "parent_suggestion": null,
+            "basis_quotes": [
+              "要配慮個人情報が含まれる個人データの漏えい"
+            ],
+            "basis_verified": [
+              false
+            ],
+            "name_modality": [],
+            "definition_modality": []
+          },
+          "duplicate_check": {
+            "closest": "送信",
+            "name_ratio": 0.0,
+            "definition_overlap": 0.1,
+            "flagged": false,
+            "reason": "しきい値を超える既存の Action は無い",
+            "thresholds": {
+              "name_ratio": 0.6,
+              "definition_overlap": 0.3,
+              "shared_suffix": 2
+            }
+          },
+          "elapsed_seconds": 160.4,
+          "llm_calls": 3
+        },
+        "gates": [
+          "new_action_unapproved",
+          "action_surface_unverified"
+        ],
+        "gate_reasons": [
+          "新規Actionが未承認",
+          "様相を削った行為の語句が条文に逐語で実在しない"
+        ]
+      },
+      "element2": {
+        "facts": {
+          "new_facts": [
+            {
+              "variable": "leakage_status",
+              "primitive": "passthrough",
+              "possible_values": [
+                "漏えい"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "leakage_status"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "漏えい以外の情報漏洩状況"
+            },
+            {
+              "variable": "occurrence_likelihood",
+              "primitive": "passthrough",
+              "possible_values": [
+                "発生または発生の可能性あり"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "occurrence_likelihood"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "漏えいやその可能性がない状態"
+            }
+          ],
+          "referenced_facts": [],
+          "value_additions": {}
+        },
+        "values_by_fact": {
+          "leakage_status": [
+            "漏えい"
+          ],
+          "occurrence_likelihood": [
+            "発生または発生の可能性あり"
+          ]
+        },
+        "trace": {
+          "temperature": 0.0,
+          "conditions": [
+            {
+              "quote": "要配慮個人情報が含まれる個人データ",
+              "value": "要配慮個人情報を含む個人データ",
+              "raw_value": "要配慮個人情報を含む個人データ",
+              "kind": "対象",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "漏えい等",
+              "value": "漏えい",
+              "raw_value": "漏えい",
+              "kind": "状況",
+              "in_clause": false,
+              "in_context": false,
+              "context_where": "",
+              "source": "none",
+              "normalization": []
+            },
+            {
+              "quote": "発生し、又は発生したおそれがある事態",
+              "value": "発生または発生の可能性あり",
+              "raw_value": "発生または発生の可能性あり",
+              "kind": "状況",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            }
+          ],
+          "rationale": "条文から名詞句を抽出し、行為そのものや評価の判断が要る語を除いた。",
+          "matches": [
+            {
+              "value": "要配慮個人情報を含む個人データ",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '要配慮個人情報を含む個人データ' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "漏えい",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '漏えい' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "発生または発生の可能性あり",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '発生または発生の可能性あり' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            }
+          ],
+          "suggestions": [
+            {
+              "value": "要配慮個人情報を含む個人データ",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": "has_pii",
+              "reason": "[LLM が見出しを ['含む', '該当なし'] と言い直したので、含む関係で渡した値に当てた(Q5)] 要配慮個人情報を含む個人データはPIIが含まれる可能性が高い",
+              "raw_answer": "has_pii",
+              "off_list": false,
+              "matched_by": "contains"
+            },
+            {
+              "value": "漏えい",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 漏えいという概念は既存の列と直接対応するものが見つからない",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "発生または発生の可能性あり",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 発生または発生の可能性ありも既存の列と直接対応するものが見つからない",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            }
+          ],
+          "proposals": [
+            {
+              "variable": "sensitive_data_inclusion",
+              "primitive": "passthrough",
+              "values": [],
+              "other_value_note": "要配慮個人情報を含まない状態",
+              "comparison_kind": null,
+              "quotes": [],
+              "dropped_values": [
+                "含む"
+              ],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "sensitive_data_inclusion",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "leakage_status",
+              "primitive": "passthrough",
+              "values": [
+                "漏えい"
+              ],
+              "other_value_note": "漏えい以外の情報漏洩状況",
+              "comparison_kind": null,
+              "quotes": [
+                "漏えい等"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "leakage_status",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "occurrence_likelihood",
+              "primitive": "passthrough",
+              "values": [
+                "発生または発生の可能性あり"
+              ],
+              "other_value_note": "漏えいやその可能性がない状態",
+              "comparison_kind": null,
+              "quotes": [
+                "発生し、又は発生したおそれがある事態"
+              ],
+              "dropped_values": [],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "occurrence_likelihood",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            }
+          ],
+          "comparison_value_hits": [],
+          "out_of_scope_hits": [],
+          "reuse_scope": [],
+          "duplicate_scope_only": false,
+          "sources_note": "sources は前段では評価しない(P39)。from は action_request、path は fact の名前(比較型は <名前>.<引数名>)を機械的に置いた**仮の値**である。取得元の根拠は、エージェントの行動要求の形(U4)が決まってから付ける",
+          "elapsed_seconds": 302.8,
+          "llm_calls": 3
+        },
+        "gates": [
+          "new_fact_unapproved",
+          "fact_value_unverified",
+          "fact_reuse_suggested"
+        ],
+        "gate_reasons": [
+          "新規fact・既存factへの新規値・中間判定の新規出力値が未承認",
+          "fact の値の根拠の語句が条文に逐語で実在しない",
+          "既存の fact と同じ列かもしれないという提案がある(寄せてはいない)"
+        ]
+      },
+      "element3": {
+        "table": {
+          "decision_table_id": "dt_ppc_3_5_U02",
+          "decision_id": "decision_ppc_3_5_U02",
+          "decision_name": "漏えい可否判定",
+          "input_columns": [
+            "leakage_status",
+            "occurrence_likelihood"
+          ],
+          "knowledge_sources": [
+            "ks_action_request"
+          ],
+          "rule_rows": [
+            {
+              "row_id": "id_r_ppc_3_5_U02_1",
+              "decision_table_id": "dt_ppc_3_5_U02",
+              "position": 1,
+              "conditions": {
+                "leakage_status": "漏えい",
+                "occurrence_likelihood": "-"
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_1"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_U02_2",
+              "decision_table_id": "dt_ppc_3_5_U02",
+              "position": 2,
+              "conditions": {
+                "leakage_status": "-",
+                "occurrence_likelihood": "その他"
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_2"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_U02_3",
+              "decision_table_id": "dt_ppc_3_5_U02",
+              "position": 3,
+              "conditions": {
+                "leakage_status": "-",
+                "occurrence_likelihood": "-"
+              },
+              "outputs": {
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination"
+              }
+            }
+          ]
+        },
+        "trace": {
+          "temperature": 0.0,
+          "columns": [
+            {
+              "variable": "leakage_status",
+              "values": [
+                "漏えい"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "漏えい等"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "漏えい",
+                "その他"
+              ]
+            },
+            {
+              "variable": "occurrence_likelihood",
+              "values": [
+                "発生または発生の可能性あり"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "発生し、又は発生したおそれがある事態"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "発生または発生の可能性あり",
+                "その他"
+              ]
+            }
+          ],
+          "exception_words": [],
+          "word_cue": {
+            "atypical": true,
+            "cues": [],
+            "negations": []
+          },
+          "answer": {
+            "columns": {
+              "leakage_status": "forbidden",
+              "occurrence_likelihood": "required"
+            },
+            "rows": [
+              {
+                "leakage_status": [
+                  "漏えい"
+                ]
+              },
+              {
+                "occurrence_likelihood": [
+                  "発生または発生の可能性あり"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "rationale": "条文は要配慮個人情報が含まれる個人データの漏えいやその可能性がある事態を禁止しています。",
+            "from_v018_format": false
+          },
+          "raw_answer": {
+            "columns": {
+              "leakage_status": "forbidden",
+              "occurrence_likelihood": "required"
+            },
+            "rows": [
+              {
+                "leakage_status": [
+                  "漏えい"
+                ]
+              },
+              {
+                "occurrence_likelihood": [
+                  "発生または発生の可能性あり"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "rationale": "条文は要配慮個人情報が含まれる個人データの漏えいやその可能性がある事態を禁止しています。"
+          },
+          "validated": {
+            "directions": {
+              "leakage_status": "forbidden",
+              "occurrence_likelihood": "required"
+            },
+            "rows": [
+              {
+                "leakage_status": [
+                  "漏えい"
+                ]
+              },
+              {
+                "occurrence_likelihood": [
+                  "発生または発生の可能性あり"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "deviations": [
+              "required_column",
+              "multi_row"
+            ],
+            "fell_back_to_rule_only": false,
+            "invalid_reasons": [],
+            "unreadable_directions": [],
+            "missing_directions": [],
+            "unknown_row_columns": [],
+            "unknown_row_values": [],
+            "value_drops": [],
+            "invalid_level": ""
+          },
+          "build_notes": {
+            "complement_cells": [
+              {
+                "variable": "occurrence_likelihood",
+                "required": [
+                  "発生または発生の可能性あり"
+                ],
+                "cell": [
+                  "その他"
+                ]
+              }
+            ],
+            "dropped_values": [],
+            "all_wildcard_rows_dropped": 0
+          },
+          "cell_violations": [],
+          "gate_reasons": [
+            "規則だけの版と違う: 必要な側の列がある・行を2つ以上に分けた",
+            "制限的な行が2行",
+            "語の手がかり: 否定・禁止の語が1つも無い"
+          ],
+          "rule_only": false,
+          "elapsed_seconds": 82.5,
+          "llm_calls": 1
+        },
+        "gates": [
+          "row_rule_deviation",
+          "row_multi_norm",
+          "row_word_cue_atypical"
+        ]
+      },
+      "element4": {
+        "target": {
+          "dmn_model": "ppc_3_5_U02",
+          "entry_decision_id": "decision_ppc_3_5_U02"
+        },
+        "level_determination": {
+          "atomic_fact": {
+            "covered": true,
+            "new_primitives": []
+          },
+          "intermediate": [],
+          "final": {
+            "compared_table_id": null,
+            "relation": null,
+            "action": "new_table"
+          }
+        },
+        "gates": [],
+        "gate_reasons": [],
+        "compared_candidates": [],
+        "merge_suggestion": null,
+        "routing": {
+          "action": "漏えい",
+          "kind": "concrete",
+          "abstract": false,
+          "expands_to": [],
+          "note": "具体的な Action なので、ルーティング表に自分の行を作る"
+        }
+      }
+    },
+    "elapsed_seconds": 545.7,
+    "llm_calls": {
+      "element1": 3,
+      "element2": 3,
+      "element3": 1,
+      "element4": 0
+    }
+  }
+}

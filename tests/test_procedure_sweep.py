@@ -2,7 +2,7 @@
 
 承認済みの場面（F01〜F21）は、流れが正しく動くことを12〜21通りしか確かめない。
 **承認済みの場面の外でも危ない側に進まないこと**を確かめるため、事実の値の組み合わせを
-全部作って流し、不変条件 I1〜I6 が破れないことを見る。
+全部作って流し、不変条件 I1〜I7 が破れないことを見る。
 
 - 値は**流れの定義が読む2枚の表**から取る（`possible_values` に「その他」が入っている）。
   人数と「委託しているか」には、知らない値を1つ足す（付録2.2）。864通りになる。
@@ -42,6 +42,8 @@ ENTRUSTMENT_FACT = "entrustment"
 COUNT_FACT = "affected_count"
 # 記録のうち「確報を出した」に当たるもの（流れの定義が付ける種類の文字）
 FINAL_REPORT_WORD = "確報"
+# 委託元に通知したときに渡す、きっかけの中身の名前（流れの定義のもの）
+DUTY_CONFIRMED_DETAIL = "委託元は報告義務を負っている"
 
 # 決まった手順（付録2.2）。状態ときっかけの名前は流れの定義のもの
 STATE_PROMPT = "速報待ち"
@@ -58,8 +60,12 @@ ADDED_CONDITIONS = {
     "T05": "きっかけ.委託元は報告義務を負っている",
     "T12": "きっかけ.全事項が判明している",
 }
-# 直す前の違反件数（作戦側の数と一致した。報告に載せる）
-VIOLATIONS_BEFORE = {"I1": 75, "I2": 30, "I3": 192, "I4": 62, "I5": 0, "I6": 0}
+# 直す前の違反件数（作戦側の数と一致した。報告に載せる）。
+# I1 の 60 は**第132回で直した文**で数えた数である（第130回の文では 75 だった。
+# 報告不要で完了し、義務者の表だけが人に回していた15通りを、もう数えないため）。
+VIOLATIONS_BEFORE = {
+    "I1": 60, "I2": 30, "I3": 192, "I4": 62, "I5": 0, "I6": 0, "I7": 93,
+}
 # 完了したのに、義務者の表に問い直すと人に回る組み合わせ（I1 の別の読み方。3章参照）
 DUTY_TABLE_ESCALATES_AT_DONE = 101
 
@@ -137,6 +143,17 @@ def _exemption_of(flow: FlowDef, table: str) -> dict:
 # --------------------------------------------------------------------------
 # 不変条件 I1〜I6（付録2.2。承認の対象）
 # --------------------------------------------------------------------------
+def _notified_with_duty_confirmed(status: dict) -> bool:
+    """「委託元への通知」の記録があり、そのきっかけで義務を確かめているか（I7）。
+
+    どの遷移かは見ない。記録に残った**きっかけの中身**で見る（第132回 パートC の4）。
+    """
+    return any(
+        record["きっかけの中身"].get(DUTY_CONFIRMED_DETAIL) is True
+        for record in status["記録"]
+    )
+
+
 def invariant_breaks(case, status: dict, *, exemption: dict) -> list[str]:
     """この事案が破った不変条件の番号（破っていなければ空）。"""
     done = status["状態"] == STATE_DONE
@@ -149,8 +166,12 @@ def invariant_breaks(case, status: dict, *, exemption: dict) -> list[str]:
     excused = duty.get("decision") == exemption["duty_decision"]
     broken: list[str] = []
 
-    # I1 完了したなら、義務を負う者の表は人に回していない
-    if done and duty.get("decision") == ESCALATE:
+    # I1 完了したなら、その完了が依った決定表は人に回していない（第132回 パートC の1）。
+    # 報告不要で完了したときは要否の表、報告要で完了したときは要否と義務者の表。
+    if done and (
+        need.get("decision") == ESCALATE
+        or (need.get("decision") == "報告要" and duty.get("decision") == ESCALATE)
+    ):
         broken.append("I1")
     # I2 報告不要で完了したなら、義務を負う者は出ない（委託先の免除は除く）
     if done and need.get("decision") == "報告不要" and duty and not excused:
@@ -180,6 +201,13 @@ def invariant_breaks(case, status: dict, *, exemption: dict) -> list[str]:
         and not any(FINAL_REPORT_WORD in kind for kind in kinds)
     ):
         broken.append("I6")
+    # I7 例外の行（委託先の免除）で完了したなら、委託元の義務を確かめた記録がある
+    if (
+        done
+        and need.get("reason_code") == exemption["reason_code"]
+        and not _notified_with_duty_confirmed(status)
+    ):
+        broken.append("I7")
     return broken
 
 
@@ -276,7 +304,7 @@ def test_the_sweep_covers_the_combinations_it_should(result):
 
 
 def test_no_invariant_breaks_anywhere(result):
-    """不変条件 I1〜I6 の違反が0件（パートB の完了の条件）。"""
+    """不変条件 I1〜I7 の違反が0件（パートB・第132回 パートC の完了の条件）。"""
     assert result["違反"] == {}, (
         f"破れた不変条件: {result['違反']}\n"
         + json.dumps(result["例"], ensure_ascii=False, indent=2)
@@ -284,7 +312,7 @@ def test_no_invariant_breaks_anywhere(result):
 
 
 def test_the_sweep_would_have_caught_the_old_flow(tmp_path, tables):
-    """直す前の流れでは、4種類の不変条件が破れていたこと（作戦側の数と一致）。"""
+    """直す前の流れでは、5種類の不変条件が破れていたこと（作戦側の数と一致）。"""
     before = sweep(_flow_before_the_fix(tmp_path), tables)
     counts = {number: before["違反"].get(number, 0) for number in VIOLATIONS_BEFORE}
     assert counts == VIOLATIONS_BEFORE
@@ -294,10 +322,11 @@ def test_the_sweep_would_have_caught_the_old_flow(tmp_path, tables):
 def test_the_other_reading_of_the_first_invariant_is_pinned(result):
     """I1 をもう1つの読み方で見た数（**違反ではない**。第131回報告の要判断）。
 
-    I1 は「完了したなら、義務を負う者の表は人に回していない」である。流れが**出した
-    結論**で見ると0件だが、完了した事案の事実で**表に問い直す**と、人に回る組み合わせが
-    ある。報告不要で完了した件で、流れが義務者を取り消しているためである
-    （取り消しは第129回 要判断3 の (A)）。数が変わったら気づけるように固定する。
+    I1 は第132回で「完了したなら、**その完了が依った**決定表は人に回していない」に
+    直した（要判断1 の (A)）。報告不要で完了した事案では、義務を負う者の判断は要らない
+    （S079 の主体は報告対象事態を前提にしている）ので、義務者の表は完了が依った表では
+    ない。それでも、完了した事案の事実で義務者の表に**問い直す**と人に回る組み合わせは
+    残る。違反としては数えず、数が変わったら気づけるように固定する。
     """
     assert result["完了だが義務者の表は人に回す"] == DUTY_TABLE_ESCALATES_AT_DONE
 

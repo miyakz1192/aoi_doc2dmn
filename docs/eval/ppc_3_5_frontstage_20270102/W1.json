@@ -1,0 +1,1632 @@
+{
+  "単位": "W1",
+  "文": [
+    "S041",
+    "S043",
+    "S044",
+    "S045",
+    "S046",
+    "S078"
+  ],
+  "属する表": "要否",
+  "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S041・S043・S044・S045・S046・S078）",
+  "字数": 724,
+  "error": null,
+  "配線": {
+    "型": true,
+    "生成器": true,
+    "止めた検査": null,
+    "判定": [
+      "decision_ppc_3_5_W1"
+    ]
+  },
+  "秒": 984.9,
+  "result": {
+    "clause_id": "ppc_3_5_W1",
+    "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S041・S043・S044・S045・S046・S078）",
+    "ir": {
+      "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S041・S043・S044・S045・S046・S078）",
+      "clause_text": "ただし、当該個人情報取扱事業者が、他の個人情報取扱事業者又は行政機関等から当該個人データの取扱いの全部又は一部の委託を受けた場合であって、個人情報保護委員会規則で定めるところにより、当該事態が生じた旨を当該他の個人情報取扱事業者又は行政機関等に通知したときは、この限りでない。(1)要配慮個人情報が含まれる個人データ（高度な暗号化その他の個人の権利利益を保護するために必要な措置を講じたものを除く。以下この条及び次条第1項において同じ。）の漏えい、滅失若しくは毀損（以下この条及び次条第1項において「漏えい等」という。）が発生し、又は発生したおそれがある事態(2)不正に利用されることにより財産的被害が生じるおそれがある個人データの漏えい等が発生し、又は発生したおそれがある事態(3)不正の目的をもって行われたおそれがある当該個人情報取扱事業者に対する行為による個人データ（当該個人情報取扱事業者が取得し、又は取得しようとしている個人情報であって、個人データとして取り扱われることが予定されているものを含む。）の漏えい等が発生し、又は発生したおそれがある事態(4)個人データに係る本人の数が千人を超える漏えい等が発生し、又は発生したおそれがある事態個人情報取扱事業者は、次の（1）から（4）までに掲げる事態（以下「報告対象事態」という。）を知ったときは、個人情報保護委員会に報告しなければならない（※1）（※2）。なお、漏えい等が発生し、又は発生したおそれがある個人データ又は個人情報について、高度な暗号化等の秘匿化がされている場合等、「高度な暗号化その他の個人の権利利益を保護するために必要な措置」が講じられている場合については、報告を要しない。",
+      "axis1_result": {
+        "label": "ハード制約",
+        "confidence": 1.0,
+        "rationale": "第132回の試し（②は流さず、前段の既定のラベルを置いた）",
+        "evidence_quote": "",
+        "quote_verified": true
+      },
+      "axis2_result": {
+        "label": "宣言的",
+        "confidence": 1.0,
+        "rationale": "第132回の試し（②は流さず、前段の既定のラベルを置いた）",
+        "evidence_quote": "",
+        "quote_verified": true
+      },
+      "actor": "あおい",
+      "action": {
+        "surface": "漏えい等",
+        "normalized": "漏えい",
+        "is_new": true,
+        "approved_by": null
+      },
+      "scope": "",
+      "target": {
+        "dmn_model": "ppc_3_5_W1",
+        "entry_decision_id": "decision_ppc_3_5_W1"
+      },
+      "facts": {
+        "new_facts": [
+          {
+            "variable": "external_delegate",
+            "primitive": "passthrough",
+            "possible_values": [
+              "通知あり"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "external_delegate"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "外部委託元以外の状況"
+          },
+          {
+            "variable": "notification_status",
+            "primitive": "passthrough",
+            "possible_values": [
+              "通知あり"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "notification_status"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "通知以外の事態"
+          },
+          {
+            "variable": "sensitive_data_inclusion",
+            "primitive": "passthrough",
+            "possible_values": [
+              "要配慮個人情報含む"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "sensitive_data_inclusion"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "要配慮個人情報を含まないデータの状態"
+          },
+          {
+            "variable": "encryption_status",
+            "primitive": "passthrough",
+            "possible_values": [
+              "高度な暗号化なし"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "encryption_status"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "高度な暗号化が施されている状態"
+          },
+          {
+            "variable": "leakage_status",
+            "primitive": "passthrough",
+            "possible_values": [
+              "漏えい等発生または可能性あり"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "leakage_status"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "漏えいやその可能性がない状態"
+          },
+          {
+            "variable": "financial_risk",
+            "primitive": "passthrough",
+            "possible_values": [
+              "財産的被害可能性あり"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "financial_risk"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "不正利用による財産的被害の可能性がない状態"
+          },
+          {
+            "variable": "malicious_intent",
+            "primitive": "passthrough",
+            "possible_values": [
+              "不正目的可能性あり"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "malicious_intent"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "不正目的による行為の可能性がない状態"
+          },
+          {
+            "variable": "impact_scope",
+            "primitive": "passthrough",
+            "possible_values": [
+              "影響範囲1000人超"
+            ],
+            "sources": {
+              "value": {
+                "from": "action_request",
+                "path": "impact_scope"
+              }
+            },
+            "approved_by": null,
+            "other_value_note": "影響が1000人に及ばない状態"
+          }
+        ],
+        "referenced_facts": [],
+        "value_additions": {}
+      },
+      "level_determination": {
+        "atomic_fact": {
+          "covered": true,
+          "new_primitives": []
+        },
+        "intermediate": [],
+        "final": {
+          "compared_table_id": null,
+          "relation": null,
+          "action": "new_table"
+        }
+      },
+      "rule_row_additions": [],
+      "new_decision_tables": [
+        {
+          "decision_table_id": "dt_ppc_3_5_W1",
+          "decision_id": "decision_ppc_3_5_W1",
+          "decision_name": "漏えい可否判定",
+          "input_columns": [
+            "external_delegate",
+            "notification_status",
+            "sensitive_data_inclusion",
+            "encryption_status",
+            "leakage_status",
+            "financial_risk",
+            "malicious_intent",
+            "impact_scope"
+          ],
+          "knowledge_sources": [
+            "ks_action_request"
+          ],
+          "rule_rows": [
+            {
+              "row_id": "id_r_ppc_3_5_W1_1",
+              "decision_table_id": "dt_ppc_3_5_W1",
+              "position": 1,
+              "conditions": {
+                "external_delegate": "通知あり",
+                "notification_status": "通知あり",
+                "sensitive_data_inclusion": "要配慮個人情報含む",
+                "encryption_status": "高度な暗号化なし",
+                "leakage_status": "漏えい等発生または可能性あり",
+                "financial_risk": "財産的被害可能性あり",
+                "malicious_intent": "不正目的可能性あり",
+                "impact_scope": "影響範囲1000人超"
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_1"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_W1_2",
+              "decision_table_id": "dt_ppc_3_5_W1",
+              "position": 2,
+              "conditions": {
+                "external_delegate": "-",
+                "notification_status": "-",
+                "sensitive_data_inclusion": "-",
+                "encryption_status": "-",
+                "leakage_status": "-",
+                "financial_risk": "-",
+                "malicious_intent": "-",
+                "impact_scope": "-"
+              },
+              "outputs": {
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination"
+              }
+            }
+          ]
+        }
+      ],
+      "compound_fact_application": {
+        "rejected_in_primitive": false,
+        "rationale": "複合 fact は作らず、条件の組み合わせは決定表の1行の列として表す(複合fact禁止原則)。第3要素が組んだ行がそれに当たる"
+      },
+      "provenance": {
+        "origin": "regulation_clause",
+        "clause_ref": "個人情報保護法ガイドライン（通則編）3-5（S041・S043・S044・S045・S046・S078）",
+        "registered_by": "run_frontstage(通し運転。P63)",
+        "registered_at": "2027-01-02T10:46:40+00:00"
+      },
+      "human_review_status": "pending"
+    },
+    "human_review_status": "pending",
+    "columns": [
+      {
+        "variable": "external_delegate",
+        "values": [
+          "通知あり"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "当該事態が生じた旨を当該他の個人情報取扱事業者又は行政機関等に通知したとき"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "通知あり",
+          "その他"
+        ]
+      },
+      {
+        "variable": "notification_status",
+        "values": [
+          "通知あり"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "当該事態が生じた旨を当該他の個人情報取扱事業者又は行政機関等に通知したとき"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "通知あり",
+          "その他"
+        ]
+      },
+      {
+        "variable": "sensitive_data_inclusion",
+        "values": [
+          "要配慮個人情報含む"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "要配慮個人情報が含まれる個人データ"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "要配慮個人情報含む",
+          "その他"
+        ]
+      },
+      {
+        "variable": "encryption_status",
+        "values": [
+          "高度な暗号化なし"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "高度な暗号化その他の個人の権利利益を保護するために必要な措置を講じたものを除く"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "高度な暗号化なし",
+          "その他"
+        ]
+      },
+      {
+        "variable": "leakage_status",
+        "values": [
+          "漏えい等発生または可能性あり"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "漏えい等が発生し、又は発生したおそれがある事態"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "漏えい等発生または可能性あり",
+          "その他"
+        ]
+      },
+      {
+        "variable": "financial_risk",
+        "values": [
+          "財産的被害可能性あり"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "不正に利用されることにより財産的被害が生じるおそれがある個人データの漏えい等"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "財産的被害可能性あり",
+          "その他"
+        ]
+      },
+      {
+        "variable": "malicious_intent",
+        "values": [
+          "不正目的可能性あり"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "不正の目的をもって行われたおそれがある当該個人情報取扱事業者に対する行為による個人データ"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "不正目的可能性あり",
+          "その他"
+        ]
+      },
+      {
+        "variable": "impact_scope",
+        "values": [
+          "影響範囲1000人超"
+        ],
+        "primitive": "passthrough",
+        "quotes": [
+          "個人データに係る本人の数が千人を超える漏えい等"
+        ],
+        "kind": "",
+        "all_values": [],
+        "domain": [
+          "影響範囲1000人超",
+          "その他"
+        ]
+      }
+    ],
+    "gates": [
+      "new_action_unapproved",
+      "new_fact_unapproved",
+      "fact_value_unverified",
+      "fact_reuse_suggested",
+      "row_rule_deviation",
+      "row_exception_detected"
+    ],
+    "gate_reasons": [
+      "新規Actionが未承認",
+      "新規fact・既存factへの新規値・中間判定の新規出力値が未承認",
+      "fact の値の根拠の語句が条文に逐語で実在しない",
+      "既存の fact と同じ列かもしれないという提案がある(寄せてはいない)",
+      "LLM の答えが規則だけの版と違う(典型でない条文という提案)",
+      "条文に例外の語(除き・ただし・この限りでない)がある"
+    ],
+    "gates_by_element": {
+      "ir": [
+        "new_action_unapproved",
+        "new_fact_unapproved"
+      ],
+      "element2": [
+        "fact_value_unverified",
+        "fact_reuse_suggested"
+      ],
+      "element3": [
+        "row_rule_deviation",
+        "row_exception_detected"
+      ]
+    },
+    "comparison_values": [],
+    "elements": {
+      "element1": {
+        "action": {
+          "surface": "漏えい等",
+          "normalized": "漏えい",
+          "is_new": true,
+          "approved_by": null
+        },
+        "parent_proposal": null,
+        "kind": "concrete",
+        "trace": {
+          "run": {
+            "temperature": 0.0,
+            "candidates": [
+              {
+                "raw": "漏えい等",
+                "surface": "漏えい等",
+                "removed_modality": [],
+                "in_clause": true,
+                "modality_found": [],
+                "core_verb": "漏えい"
+              }
+            ],
+            "surface": "漏えい等",
+            "core_verb": "漏えい",
+            "removed_modality": [],
+            "choice": "該当なし",
+            "reason": "動詞 '漏えい' と一致する過去の動詞が台帳に無い／同義語の提案も無い: 「漏えい」は現在のAction台帳に挙げられている動詞とは異なる行為を表すため、同義語と判断されません。",
+            "definition_part": "",
+            "route": "4",
+            "considered": []
+          },
+          "verb_routing": {
+            "core_verb": "漏えい",
+            "matches": [],
+            "compared": {
+              "送信": []
+            },
+            "reason": "動詞 '漏えい' と一致する過去の動詞が台帳に無い"
+          },
+          "extraction_check": {
+            "core_verb": "漏えい",
+            "hits": [],
+            "flagged": false,
+            "short_hits": 0
+          },
+          "synonym_judgment": {
+            "core_verb": "漏えい",
+            "offered": {
+              "送信": []
+            },
+            "answer": null,
+            "reason": "「漏えい」は現在のAction台帳に挙げられている動詞とは異なる行為を表すため、同義語と判断されません。",
+            "raw_answer": "該当なし",
+            "off_list": false
+          },
+          "candidates_considered": [],
+          "new_action_proposal": {
+            "name": "漏えい",
+            "definition": "個人データが意図せず外部に流出すること。",
+            "kind": "concrete",
+            "parent_suggestion": null,
+            "basis_quotes": [
+              "当該個人情報取扱事業者が、他の個人情報取扱事業者又は行政機関等から当該個人データの取扱いの全部又は一部の委託を受けた場合であって、個人情報保護委員会規則で定めるところにより、当該事態が生じた旨を当該他の個人情報取扱事業者又は行政機関等に通知したときは、この限りでない。(1)要配慮個人情報が含まれる個人データ（高度な暗号化その他の個人の権利利益を保護するために必要な措置を講じたものを除く。以下この条及び次条第1項において同じ。）の漏えい、滅失若しくは毀損（以下この条及び次条第1項において「漏えい等」という。）が発生し、又は発生したおそれがある事態"
+            ],
+            "basis_verified": [
+              true
+            ],
+            "name_modality": [],
+            "definition_modality": []
+          },
+          "duplicate_check": {
+            "closest": "送信",
+            "name_ratio": 0.0,
+            "definition_overlap": 0.1,
+            "flagged": false,
+            "reason": "しきい値を超える既存の Action は無い",
+            "thresholds": {
+              "name_ratio": 0.6,
+              "definition_overlap": 0.3,
+              "shared_suffix": 2
+            }
+          },
+          "elapsed_seconds": 250.1,
+          "llm_calls": 3
+        },
+        "gates": [
+          "new_action_unapproved"
+        ],
+        "gate_reasons": [
+          "新規Actionが未承認"
+        ]
+      },
+      "element2": {
+        "facts": {
+          "new_facts": [
+            {
+              "variable": "external_delegate",
+              "primitive": "passthrough",
+              "possible_values": [
+                "通知あり"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "external_delegate"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "外部委託元以外の状況"
+            },
+            {
+              "variable": "notification_status",
+              "primitive": "passthrough",
+              "possible_values": [
+                "通知あり"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "notification_status"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "通知以外の事態"
+            },
+            {
+              "variable": "sensitive_data_inclusion",
+              "primitive": "passthrough",
+              "possible_values": [
+                "要配慮個人情報含む"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "sensitive_data_inclusion"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "要配慮個人情報を含まないデータの状態"
+            },
+            {
+              "variable": "encryption_status",
+              "primitive": "passthrough",
+              "possible_values": [
+                "高度な暗号化なし"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "encryption_status"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "高度な暗号化が施されている状態"
+            },
+            {
+              "variable": "leakage_status",
+              "primitive": "passthrough",
+              "possible_values": [
+                "漏えい等発生または可能性あり"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "leakage_status"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "漏えいやその可能性がない状態"
+            },
+            {
+              "variable": "financial_risk",
+              "primitive": "passthrough",
+              "possible_values": [
+                "財産的被害可能性あり"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "financial_risk"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "不正利用による財産的被害の可能性がない状態"
+            },
+            {
+              "variable": "malicious_intent",
+              "primitive": "passthrough",
+              "possible_values": [
+                "不正目的可能性あり"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "malicious_intent"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "不正目的による行為の可能性がない状態"
+            },
+            {
+              "variable": "impact_scope",
+              "primitive": "passthrough",
+              "possible_values": [
+                "影響範囲1000人超"
+              ],
+              "sources": {
+                "value": {
+                  "from": "action_request",
+                  "path": "impact_scope"
+                }
+              },
+              "approved_by": null,
+              "other_value_note": "影響が1000人に及ばない状態"
+            }
+          ],
+          "referenced_facts": [],
+          "value_additions": {}
+        },
+        "values_by_fact": {
+          "external_delegate": [
+            "通知あり"
+          ],
+          "notification_status": [
+            "通知あり"
+          ],
+          "sensitive_data_inclusion": [
+            "要配慮個人情報含む"
+          ],
+          "encryption_status": [
+            "高度な暗号化なし"
+          ],
+          "leakage_status": [
+            "漏えい等発生または可能性あり"
+          ],
+          "financial_risk": [
+            "財産的被害可能性あり"
+          ],
+          "malicious_intent": [
+            "不正目的可能性あり"
+          ],
+          "impact_scope": [
+            "影響範囲1000人超"
+          ]
+        },
+        "trace": {
+          "temperature": 0.0,
+          "conditions": [
+            {
+              "quote": "他の個人情報取扱事業者又は行政機関等から",
+              "value": "外部委託元",
+              "raw_value": "外部委託元",
+              "kind": "状況",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "当該事態が生じた旨を当該他の個人情報取扱事業者又は行政機関等に通知したとき",
+              "value": "通知あり",
+              "raw_value": "通知あり",
+              "kind": "状況",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "要配慮個人情報が含まれる個人データ",
+              "value": "要配慮個人情報含む",
+              "raw_value": "要配慮個人情報含む",
+              "kind": "対象",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "高度な暗号化その他の個人の権利利益を保護するために必要な措置を講じたものを除く",
+              "value": "高度な暗号化なし",
+              "raw_value": "高度な暗号化なし",
+              "kind": "状態",
+              "in_clause": false,
+              "in_context": false,
+              "context_where": "",
+              "source": "none",
+              "normalization": []
+            },
+            {
+              "quote": "漏えい等が発生し、又は発生したおそれがある事態",
+              "value": "漏えい等発生または可能性あり",
+              "raw_value": "漏えい等発生または可能性あり",
+              "kind": "状況",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "不正に利用されることにより財産的被害が生じるおそれがある個人データの漏えい等",
+              "value": "財産的被害可能性あり",
+              "raw_value": "財産的被害可能性あり",
+              "kind": "対象",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "不正の目的をもって行われたおそれがある当該個人情報取扱事業者に対する行為による個人データ",
+              "value": "不正目的可能性あり",
+              "raw_value": "不正目的可能性あり",
+              "kind": "状況",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            },
+            {
+              "quote": "個人データに係る本人の数が千人を超える漏えい等",
+              "value": "影響範囲1000人超",
+              "raw_value": "影響範囲1000人超",
+              "kind": "対象",
+              "in_clause": true,
+              "in_context": false,
+              "context_where": "",
+              "source": "clause",
+              "normalization": []
+            }
+          ],
+          "rationale": "条文本文から名詞句を抽出し、手順Bで外すべき項目を除き、並べてある語句は別々の行に分けました。",
+          "matches": [
+            {
+              "value": "外部委託元",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '外部委託元' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "通知あり",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '通知あり' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "要配慮個人情報含む",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '要配慮個人情報含む' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "高度な暗号化なし",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '高度な暗号化なし' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "漏えい等発生または可能性あり",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '漏えい等発生または可能性あり' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "財産的被害可能性あり",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '財産的被害可能性あり' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "不正目的可能性あり",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '不正目的可能性あり' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            },
+            {
+              "value": "影響範囲1000人超",
+              "matches": [],
+              "chosen": null,
+              "ambiguous": false,
+              "reason": "値 '影響範囲1000人超' と完全一致する値が層3の passthrough の fact に無い",
+              "out_of_scope": [],
+              "scope": []
+            }
+          ],
+          "suggestions": [
+            {
+              "value": "外部委託元",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 外部委託元は既存の列と一致するものがありません",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "通知あり",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 通知ありは既存の列と一致するものがありません",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "要配慮個人情報含む",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": "has_pii",
+              "reason": "[LLM が見出しを ['該当なし', '含む', '可能'] と言い直したので、含む関係で渡した値に当てた(Q5)] 要配慮個人情報含むはhas_pii列の値に該当します",
+              "raw_answer": "has_pii",
+              "off_list": false,
+              "matched_by": "contains"
+            },
+            {
+              "value": "高度な暗号化なし",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 高度な暗号化なしは既存の列と一致するものがありません",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            },
+            {
+              "value": "漏えい等発生または可能性あり",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": "identifiable",
+              "reason": "[LLM が見出しを ['該当なし', '含む', '可能'] と言い直したので、含む関係で渡した値に当てた(Q5)] 不正目的可能性ありはidentifiable列の値に該当します",
+              "raw_answer": "identifiable",
+              "off_list": false,
+              "matched_by": "contains"
+            },
+            {
+              "value": "財産的被害可能性あり",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": "identifiable",
+              "reason": "[LLM が見出しを ['該当なし', '含む', '可能'] と言い直したので、含む関係で渡した値に当てた(Q5)] 不正目的可能性ありはidentifiable列の値に該当します",
+              "raw_answer": "identifiable",
+              "off_list": false,
+              "matched_by": "contains"
+            },
+            {
+              "value": "不正目的可能性あり",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": "identifiable",
+              "reason": "[LLM が見出しを ['該当なし', '含む', '可能'] と言い直したので、含む関係で渡した値に当てた(Q5)] 不正目的可能性ありはidentifiable列の値に該当します",
+              "raw_answer": "identifiable",
+              "off_list": false,
+              "matched_by": "contains"
+            },
+            {
+              "value": "影響範囲1000人超",
+              "offered": [
+                "name_match",
+                "birth_match",
+                "phone_match",
+                "has_medical",
+                "has_pii",
+                "identifiable",
+                "contact_consent"
+              ],
+              "answer": null,
+              "reason": "[LLM が見出しにも「該当なし」と書いたので、並び順で当てた（答えは「該当なし」なので提案は作らない。K71）] 影響範囲1000人超は既存の列と一致するものがありません",
+              "raw_answer": "該当なし",
+              "off_list": false,
+              "matched_by": "no_match_answer"
+            }
+          ],
+          "proposals": [
+            {
+              "variable": "external_delegate",
+              "primitive": "passthrough",
+              "values": [
+                "通知あり"
+              ],
+              "other_value_note": "外部委託元以外の状況",
+              "comparison_kind": null,
+              "quotes": [
+                "当該事態が生じた旨を当該他の個人情報取扱事業者又は行政機関等に通知したとき"
+              ],
+              "dropped_values": [
+                "通知なし"
+              ],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "external_delegate",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "notification_status",
+              "primitive": "passthrough",
+              "values": [
+                "通知あり"
+              ],
+              "other_value_note": "通知以外の事態",
+              "comparison_kind": null,
+              "quotes": [
+                "当該事態が生じた旨を当該他の個人情報取扱事業者又は行政機関等に通知したとき"
+              ],
+              "dropped_values": [
+                "通知なし"
+              ],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "notification_status",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "sensitive_data_inclusion",
+              "primitive": "passthrough",
+              "values": [
+                "要配慮個人情報含む"
+              ],
+              "other_value_note": "要配慮個人情報を含まないデータの状態",
+              "comparison_kind": null,
+              "quotes": [
+                "要配慮個人情報が含まれる個人データ"
+              ],
+              "dropped_values": [
+                "要配慮個人情報含まない"
+              ],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "sensitive_data_inclusion",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "encryption_status",
+              "primitive": "passthrough",
+              "values": [
+                "高度な暗号化なし"
+              ],
+              "other_value_note": "高度な暗号化が施されている状態",
+              "comparison_kind": null,
+              "quotes": [
+                "高度な暗号化その他の個人の権利利益を保護するために必要な措置を講じたものを除く"
+              ],
+              "dropped_values": [
+                "高度な暗号化あり"
+              ],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "encryption_status",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "leakage_status",
+              "primitive": "passthrough",
+              "values": [
+                "漏えい等発生または可能性あり"
+              ],
+              "other_value_note": "漏えいやその可能性がない状態",
+              "comparison_kind": null,
+              "quotes": [
+                "漏えい等が発生し、又は発生したおそれがある事態"
+              ],
+              "dropped_values": [
+                "漏えい等なし"
+              ],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "leakage_status",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "financial_risk",
+              "primitive": "passthrough",
+              "values": [
+                "財産的被害可能性あり"
+              ],
+              "other_value_note": "不正利用による財産的被害の可能性がない状態",
+              "comparison_kind": null,
+              "quotes": [
+                "不正に利用されることにより財産的被害が生じるおそれがある個人データの漏えい等"
+              ],
+              "dropped_values": [
+                "財産的被害可能性なし"
+              ],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "financial_risk",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "malicious_intent",
+              "primitive": "passthrough",
+              "values": [
+                "不正目的可能性あり"
+              ],
+              "other_value_note": "不正目的による行為の可能性がない状態",
+              "comparison_kind": null,
+              "quotes": [
+                "不正の目的をもって行われたおそれがある当該個人情報取扱事業者に対する行為による個人データ"
+              ],
+              "dropped_values": [
+                "不正目的可能性なし"
+              ],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "malicious_intent",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            },
+            {
+              "variable": "impact_scope",
+              "primitive": "passthrough",
+              "values": [
+                "影響範囲1000人超"
+              ],
+              "other_value_note": "影響が1000人に及ばない状態",
+              "comparison_kind": null,
+              "quotes": [
+                "個人データに係る本人の数が千人を超える漏えい等"
+              ],
+              "dropped_values": [
+                "影響範囲1000人以下"
+              ],
+              "comparison_values_ignored": [],
+              "reused_values": [],
+              "primitive_demoted_from": null,
+              "demote_reason": "",
+              "duplicate": {
+                "variable": "impact_scope",
+                "closest": null,
+                "name_ratio": 0.0,
+                "collides": false,
+                "shared_values": [],
+                "out_of_scope_facts": [],
+                "flagged": false,
+                "scope_check_only": false,
+                "reason": "",
+                "threshold": 0.3333333333333333
+              }
+            }
+          ],
+          "comparison_value_hits": [],
+          "out_of_scope_hits": [],
+          "reuse_scope": [],
+          "duplicate_scope_only": false,
+          "sources_note": "sources は前段では評価しない(P39)。from は action_request、path は fact の名前(比較型は <名前>.<引数名>)を機械的に置いた**仮の値**である。取得元の根拠は、エージェントの行動要求の形(U4)が決まってから付ける",
+          "elapsed_seconds": 620.2,
+          "llm_calls": 3
+        },
+        "gates": [
+          "new_fact_unapproved",
+          "fact_value_unverified",
+          "fact_reuse_suggested"
+        ],
+        "gate_reasons": [
+          "新規fact・既存factへの新規値・中間判定の新規出力値が未承認",
+          "fact の値の根拠の語句が条文に逐語で実在しない",
+          "既存の fact と同じ列かもしれないという提案がある(寄せてはいない)"
+        ]
+      },
+      "element3": {
+        "table": {
+          "decision_table_id": "dt_ppc_3_5_W1",
+          "decision_id": "decision_ppc_3_5_W1",
+          "decision_name": "漏えい可否判定",
+          "input_columns": [
+            "external_delegate",
+            "notification_status",
+            "sensitive_data_inclusion",
+            "encryption_status",
+            "leakage_status",
+            "financial_risk",
+            "malicious_intent",
+            "impact_scope"
+          ],
+          "knowledge_sources": [
+            "ks_action_request"
+          ],
+          "rule_rows": [
+            {
+              "row_id": "id_r_ppc_3_5_W1_1",
+              "decision_table_id": "dt_ppc_3_5_W1",
+              "position": 1,
+              "conditions": {
+                "external_delegate": "通知あり",
+                "notification_status": "通知あり",
+                "sensitive_data_inclusion": "要配慮個人情報含む",
+                "encryption_status": "高度な暗号化なし",
+                "leakage_status": "漏えい等発生または可能性あり",
+                "financial_risk": "財産的被害可能性あり",
+                "malicious_intent": "不正目的可能性あり",
+                "impact_scope": "影響範囲1000人超"
+              },
+              "outputs": {
+                "decision": "禁止",
+                "reason_code": "prohibited_combination_1"
+              }
+            },
+            {
+              "row_id": "id_r_ppc_3_5_W1_2",
+              "decision_table_id": "dt_ppc_3_5_W1",
+              "position": 2,
+              "conditions": {
+                "external_delegate": "-",
+                "notification_status": "-",
+                "sensitive_data_inclusion": "-",
+                "encryption_status": "-",
+                "leakage_status": "-",
+                "financial_risk": "-",
+                "malicious_intent": "-",
+                "impact_scope": "-"
+              },
+              "outputs": {
+                "decision": "許可",
+                "reason_code": "not_prohibited_combination"
+              }
+            }
+          ]
+        },
+        "trace": {
+          "temperature": 0.0,
+          "columns": [
+            {
+              "variable": "external_delegate",
+              "values": [
+                "通知あり"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "当該事態が生じた旨を当該他の個人情報取扱事業者又は行政機関等に通知したとき"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "通知あり",
+                "その他"
+              ]
+            },
+            {
+              "variable": "notification_status",
+              "values": [
+                "通知あり"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "当該事態が生じた旨を当該他の個人情報取扱事業者又は行政機関等に通知したとき"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "通知あり",
+                "その他"
+              ]
+            },
+            {
+              "variable": "sensitive_data_inclusion",
+              "values": [
+                "要配慮個人情報含む"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "要配慮個人情報が含まれる個人データ"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "要配慮個人情報含む",
+                "その他"
+              ]
+            },
+            {
+              "variable": "encryption_status",
+              "values": [
+                "高度な暗号化なし"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "高度な暗号化その他の個人の権利利益を保護するために必要な措置を講じたものを除く"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "高度な暗号化なし",
+                "その他"
+              ]
+            },
+            {
+              "variable": "leakage_status",
+              "values": [
+                "漏えい等発生または可能性あり"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "漏えい等が発生し、又は発生したおそれがある事態"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "漏えい等発生または可能性あり",
+                "その他"
+              ]
+            },
+            {
+              "variable": "financial_risk",
+              "values": [
+                "財産的被害可能性あり"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "不正に利用されることにより財産的被害が生じるおそれがある個人データの漏えい等"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "財産的被害可能性あり",
+                "その他"
+              ]
+            },
+            {
+              "variable": "malicious_intent",
+              "values": [
+                "不正目的可能性あり"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "不正の目的をもって行われたおそれがある当該個人情報取扱事業者に対する行為による個人データ"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "不正目的可能性あり",
+                "その他"
+              ]
+            },
+            {
+              "variable": "impact_scope",
+              "values": [
+                "影響範囲1000人超"
+              ],
+              "primitive": "passthrough",
+              "quotes": [
+                "個人データに係る本人の数が千人を超える漏えい等"
+              ],
+              "kind": "",
+              "all_values": [],
+              "domain": [
+                "影響範囲1000人超",
+                "その他"
+              ]
+            }
+          ],
+          "exception_words": [
+            "ただし",
+            "この限りでない"
+          ],
+          "word_cue": {
+            "atypical": false,
+            "cues": [],
+            "negations": [
+              "ない",
+              "ならない"
+            ]
+          },
+          "answer": {
+            "columns": {
+              "external_delegate": "forbidden",
+              "notification_status": "forbidden",
+              "sensitive_data_inclusion": "forbidden",
+              "encryption_status": "forbidden",
+              "leakage_status": "forbidden",
+              "financial_risk": "forbidden",
+              "malicious_intent": "forbidden",
+              "impact_scope": "forbidden"
+            },
+            "rows": [
+              {
+                "external_delegate": [
+                  "通知あり"
+                ],
+                "notification_status": [
+                  "通知あり"
+                ],
+                "sensitive_data_inclusion": [
+                  "要配慮個人情報含む"
+                ],
+                "encryption_status": [
+                  "高度な暗号化なし"
+                ],
+                "leakage_status": [
+                  "漏えい等発生または可能性あり"
+                ],
+                "financial_risk": [
+                  "財産的被害可能性あり"
+                ],
+                "malicious_intent": [
+                  "不正目的可能性あり"
+                ],
+                "impact_scope": [
+                  "影響範囲1000人超"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "rationale": "規則だけの版(11.4節)。全列を禁止の側として、全値を1行にする",
+            "from_v018_format": false
+          },
+          "raw_answer": {
+            "columns": {
+              "external_delegate": "required",
+              "notification_status": "required",
+              "sensitive_data_inclusion": "forbidden",
+              "encryption_status": "forbidden",
+              "leakage_status": "forbidden"
+            },
+            "rows": [
+              {
+                "external_delegate": [
+                  "通知あり"
+                ],
+                "notification_status": [
+                  "通知あり"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "rationale": "条文は、外部委託を受けた場合で且つその事態を通知したときに漏えい等が発生または可能性がある場合に報告が必要と規定している。"
+          },
+          "validated": {
+            "directions": {
+              "external_delegate": "forbidden",
+              "notification_status": "forbidden",
+              "sensitive_data_inclusion": "forbidden",
+              "encryption_status": "forbidden",
+              "leakage_status": "forbidden",
+              "financial_risk": "forbidden",
+              "malicious_intent": "forbidden",
+              "impact_scope": "forbidden"
+            },
+            "rows": [
+              {
+                "external_delegate": [
+                  "通知あり"
+                ],
+                "notification_status": [
+                  "通知あり"
+                ],
+                "sensitive_data_inclusion": [
+                  "要配慮個人情報含む"
+                ],
+                "encryption_status": [
+                  "高度な暗号化なし"
+                ],
+                "leakage_status": [
+                  "漏えい等発生または可能性あり"
+                ],
+                "financial_risk": [
+                  "財産的被害可能性あり"
+                ],
+                "malicious_intent": [
+                  "不正目的可能性あり"
+                ],
+                "impact_scope": [
+                  "影響範囲1000人超"
+                ]
+              }
+            ],
+            "level": "禁止",
+            "deviations": [
+              "answer_invalid"
+            ],
+            "fell_back_to_rule_only": true,
+            "invalid_reasons": [
+              "向きの欄が無い列: financial_risk・malicious_intent・impact_scope"
+            ],
+            "unreadable_directions": [],
+            "missing_directions": [
+              "financial_risk",
+              "malicious_intent",
+              "impact_scope"
+            ],
+            "unknown_row_columns": [],
+            "unknown_row_values": [],
+            "value_drops": [],
+            "invalid_level": ""
+          },
+          "build_notes": {
+            "complement_cells": [],
+            "dropped_values": [],
+            "all_wildcard_rows_dropped": 0
+          },
+          "cell_violations": [],
+          "gate_reasons": [
+            "規則だけの版と違う: 答えが読めない(規則だけの版に落とした)",
+            "答えを捨てて規則だけの版に落とした: 向きの欄が無い列: financial_risk・malicious_intent・impact_scope",
+            "例外の語: ただし・この限りでない"
+          ],
+          "rule_only": false,
+          "elapsed_seconds": 114.6,
+          "llm_calls": 1
+        },
+        "gates": [
+          "row_rule_deviation",
+          "row_exception_detected"
+        ]
+      },
+      "element4": {
+        "target": {
+          "dmn_model": "ppc_3_5_W1",
+          "entry_decision_id": "decision_ppc_3_5_W1"
+        },
+        "level_determination": {
+          "atomic_fact": {
+            "covered": true,
+            "new_primitives": []
+          },
+          "intermediate": [],
+          "final": {
+            "compared_table_id": null,
+            "relation": null,
+            "action": "new_table"
+          }
+        },
+        "gates": [],
+        "gate_reasons": [],
+        "compared_candidates": [],
+        "merge_suggestion": null,
+        "routing": {
+          "action": "漏えい",
+          "kind": "concrete",
+          "abstract": false,
+          "expands_to": [],
+          "note": "具体的な Action なので、ルーティング表に自分の行を作る"
+        }
+      }
+    },
+    "elapsed_seconds": 984.9,
+    "llm_calls": {
+      "element1": 3,
+      "element2": 3,
+      "element3": 1,
+      "element4": 0
+    }
+  }
+}
